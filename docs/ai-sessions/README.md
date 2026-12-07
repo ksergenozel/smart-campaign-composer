@@ -1,5 +1,5 @@
-# AI session exports
+# Yapay zekâ oturum kayıtları
 
-Add raw exports of all case work, including Pi and any other tools used. Record the tool and session in the file name or this index. Note if another tool wrote a prompt. Before committing, mask keys, passwords and personal data without summarizing or deleting the conversation. Explain any unavailable export here. Changes after the latest export also need session coverage.
+Pi dahil, çalışma boyunca kullanılan tüm araçların ham oturum kayıtlarını ekle. Aracı ve oturumu dosya adında veya bu dizinde belirt. Bir istemi başka bir araç yazdıysa bunu not et. Commit öncesinde anahtarları, parolaları ve kişisel bilgileri maskele; konuşmayı özetleme veya silme. Paylaşılamayan oturumların nedenini burada açıkla. Son dışa aktarmadan sonraki değişiklikler de bir oturum kaydında yer almalı.
 
-No exports have been added yet.
+Henüz oturum kaydı eklenmedi.

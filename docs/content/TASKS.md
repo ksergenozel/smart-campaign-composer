@@ -1,4 +1,4 @@
-# Content tasks
+# İçerik görevleri
 
-- [ ] Stream a valid SMS and email draft in the keyless flow.
-- [ ] Cover invalid output, variables and lengths; wire the Claude adapter.
+- [ ] API anahtarı olmadan çalışan akışta geçerli bir SMS ve e-posta taslağını parça parça göster.
+- [ ] Geçersiz model çıktısını, değişkenleri ve uzunluk sınırlarını test et; Claude bağdaştırıcısını bağla.

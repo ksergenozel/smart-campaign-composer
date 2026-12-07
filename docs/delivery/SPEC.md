@@ -1,6 +1,6 @@
-# Delivery spec
+# Gönderim gereksinimleri
 
-- Asynchronous work sends approved messages to a mock provider, only for users with consent on that channel.
-- At most 100 messages/s per channel. Define retry behavior, prevent duplicates, and let the provider exercise errors, latency and 429.
+- Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
+- Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
-**Bonus:** Scheduled delivery.
+**Bonus:** Zamanlanmış gönderim.

@@ -1,4 +1,4 @@
-# Handoff tasks
+# Teslim görevleri
 
-- [ ] Keep decision notes and reviewed session exports current.
-- [ ] Rehearse setup, tests and demo from a clean checkout; audit the public files.
+- [ ] Karar notlarını ve incelenmiş oturum kayıtlarını güncel tut.
+- [ ] Deponun temiz bir kopyasından kurulumu, testleri ve demoyu prova et; herkese açık dosyaları denetle.

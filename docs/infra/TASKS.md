@@ -1,4 +1,4 @@
-# Infra tasks
+# Altyapı görevleri
 
-- [x] Choose and document the stack for the first keyless slice. See [Decisions](../DECISIONS.md).
-- [ ] **Active:** Boot the keyless app in Compose and generate a validated draft from the Vue screen. Verify the Docker-backed test command.
+- [x] API anahtarı gerektirmeyen ilk dilimin teknoloji seçimini yap ve belgele. Bkz. [Kararlar](../DECISIONS.md).
+- [ ] **Etkin:** Uygulamayı Compose ile API anahtarı olmadan başlat ve Vue ekranından doğrulanmış bir taslak oluştur. Test komutunun Docker içinde çalıştığını doğrula.

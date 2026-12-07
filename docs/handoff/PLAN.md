@@ -1,5 +1,5 @@
-# Handoff plan
+# Teslim planı
 
-**First slice:** Track known omissions as work progresses. Before handoff, check the demo and documented commands in a clean environment.
+**İlk dilim:** Çalışma ilerledikçe bilinen eksikleri kaydet. Teslimden önce demoyu ve belgelenen komutları temiz bir ortamda doğrula.
 
-When active, record affected files, the failing check, the smallest change and the verification command here. See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
+Görev etkin olduğunda etkilenen dosyaları, başarısız olması beklenen kontrolü, gereken en küçük değişikliği ve doğrulama komutunu buraya yaz. Bkz. [SPEC.md](SPEC.md) ve [TASKS.md](TASKS.md).

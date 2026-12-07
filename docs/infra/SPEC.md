@@ -1,16 +1,16 @@
-# Infra spec
+# Altyapı gereksinimleri
 
-- Compose starts the Vue app, backend, seed with a few thousand fictional users, and mock provider without manual setup.
-- Tests run through Docker without host language runtimes or a real API key. The real Claude adapter uses `ANTHROPIC_API_KEY`; document it in `.env.example`.
+- Compose; Vue uygulamasını, sunucuyu, birkaç bin sahte kullanıcıdan oluşan başlangıç verisini ve sahte gönderim sağlayıcısını ek kurulum gerektirmeden başlatır.
+- Testler, makinede Go veya Node kurulu olmadan ve gerçek API anahtarı gerektirmeden Docker içinde çalışır. Gerçek Claude bağdaştırıcısı `ANTHROPIC_API_KEY` kullanır; değişkeni `.env.example` dosyasında belgele.
 
-## Active slice: keyless draft
+## Etkin dilim: API anahtarı olmadan taslak oluşturma
 
-Build Vue inside Docker and serve the built page and draft API from one Go service on one port. This is the first checkpoint of the campaign flow.
+Vue uygulamasını Docker içinde derle. Derlenmiş sayfayı ve taslak API’sini tek Go servisiyle, aynı porttan sun. Bu, kampanya akışının ilk kontrol noktasıdır.
 
-- With no API key and no host language runtime, run `docker compose up`, open the Vue page and submit the sample brief from [CASE.md](../CASE.md). The page shows a deterministic SMS, email subject and email body from a mock LLM.
-- The Go API validates the mock output as structured JSON. An empty brief is rejected before generation. An invalid draft is rejected and the UI shows an error without presenting it as a usable draft. SMS and email subject limits apply to the draft.
-- `make test` runs the backend tests in Docker without a key. It covers successful generation, invalid input and invalid provider output.
+- API anahtarı ve makinede kurulu Go veya Node olmadan `docker compose up` çalıştır. Vue ekranını aç ve [CASE.md](../CASE.md) dosyasındaki örnek kampanya isteğini gönder. Ekranda, sahte dil modelinin her çalıştırmada aynı şekilde ürettiği SMS, e-posta konusu ve e-posta gövdesi görünür.
+- Go API’si, sahte model çıktısını yapılandırılmış JSON olarak doğrular. Boş istek, üretim başlamadan reddedilir. Taslak geçersizse API taslağı reddeder; arayüz hata gösterir ve taslağı kullanılabilir olarak sunmaz. SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir.
+- `make test`, sunucu testlerini API anahtarı gerektirmeden Docker içinde çalıştırır. Başarılı üretimi, geçersiz girdiyi ve geçersiz sağlayıcı çıktısını kapsar.
 
-Out of scope for this slice: audience rules and seed, streaming, personalization, real Claude adapter, approval, queue, provider and tracking. These remain core work. No database or broker is needed for this slice.
+Bu dilimin kapsamı dışında: kitle kuralları ve başlangıç verisi, içeriğin parça parça aktarımı, kişiselleştirme, gerçek Claude bağdaştırıcısı, onay, kuyruk, gönderim sağlayıcısı ve takip. Bunlar çekirdek kapsamda kalır. Bu dilim için veritabanı veya kuyruk servisi gerekmez.
 
-**Deferred bonus:** CI pipeline.
+**Ertelenen bonus:** Sürekli entegrasyon (CI).

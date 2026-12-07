@@ -1,4 +1,4 @@
-# Delivery tasks
+# Gönderim görevleri
 
-- [ ] Deliver an approved draft asynchronously to the mock provider.
-- [ ] Prove consent, rate limiting, retry and deduplication under failures.
+- [ ] Onaylanan bir taslağı sahte sağlayıcıya asenkron olarak gönder.
+- [ ] Hata senaryolarında kanal izinlerini, hız sınırını, yeniden denemeyi ve yinelenen gönderimlerin önlendiğini doğrula.

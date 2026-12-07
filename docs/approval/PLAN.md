@@ -1,5 +1,5 @@
-# Approval plan
+# Onay planı
 
-**First slice:** Specify one edit-to-approval example and how its approved content is observed in delivery.
+**İlk dilim:** Bir düzenleme ve onay örneği tanımla. Gönderimde onaylanan içeriğin kullanıldığını nasıl göreceğimizi belirt.
 
-When active, record affected files, the failing check, the smallest change and the verification command here. See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
+Görev etkin olduğunda etkilenen dosyaları, başarısız olması beklenen kontrolü, gereken en küçük değişikliği ve doğrulama komutunu buraya yaz. Bkz. [SPEC.md](SPEC.md) ve [TASKS.md](TASKS.md).

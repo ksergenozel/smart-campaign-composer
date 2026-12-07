@@ -1,19 +1,19 @@
-# Decisions
+# Kararlar
 
-## Deliver vertical slices
+## Uçtan uca küçük dilimler teslim et
 
-**Choice:** Get a keyless end-to-end demo working first, then strengthen the same path. Keep the seven areas as documentation scopes.
+**Seçim:** Önce API anahtarı olmadan çalışan bir uçtan uca demo çıkar. Ardından aynı akışı güçlendir. Yedi alan, dokümanları düzenlemek için kullanılır.
 
-**Alternative:** Finish each area before integrating. That delays feedback on the user journey and hides integration gaps until late.
+**Alternatif:** Birleştirmeden önce her alanı ayrı ayrı tamamlamak. Bu yaklaşım kullanıcı akışıyla ilgili geri bildirimi geciktirir ve bileşenlerin birlikte çalışmasındaki eksikleri geç ortaya çıkarır.
 
-## Preserve readable Git history
+## Git geçmişini okunabilir tut
 
-**Choice:** Start from `master`, use short scoped branches, and fast-forward verified commits. Record reversals as new commits when needed.
+**Seçim:** `master` dalından başla, kapsamı dar ve kısa ömürlü dallar kullan. Doğrulanan commit’leri `git merge --ff-only` ile birleştir. Gerektiğinde geri dönüşleri yeni commit’lerle kaydet.
 
-**Alternative:** Squash or rewrite history before integrating. A shorter log would hide useful steps and trade-offs. Fast-forwarding requires sequential integration; resolve divergence explicitly.
+**Alternatif:** Birleştirmeden önce commit’leri tek commit’te toplamak veya geçmişi yeniden yazmak. Bu, geçmişi kısaltır ama faydalı adımları ve seçimlerin gerekçelerini gizler. Hızlı ileri birleştirme, dalları sırayla birleştirmeyi gerektirir. Dal geçmişleri ayrışırsa nasıl ilerleyeceğimize birlikte karar verelim.
 
-## Serve the first Vue slice from Go
+## İlk Vue dilimini Go üzerinden sun
 
-**Choice:** Build Vue inside Docker and serve the built page and API from one Go service. Reviewers get one port and the page can call the API on the same origin. Use a mock LLM at the provider boundary, with backend validation shared by provider implementations.
+**Seçim:** Vue uygulamasını Docker içinde derle. Derlenmiş sayfayı ve API’yi tek Go servisiyle sun. Değerlendiren kişi tek port kullanır; sayfa API’ye aynı kaynaktan erişir. Sağlayıcı sınırında sahte dil modeli kullan. Sağlayıcılar aynı sunucu tarafı doğrulamasından geçsin.
 
-**Alternative:** Run independent Go and Vue services. A dedicated frontend development service offers hot reload, but it adds another runtime service and API routing setup to the first slice. Revisit only if frontend iteration needs it.
+**Alternatif:** Go ve Vue’yu ayrı servislerde çalıştırmak. Ayrı bir ön yüz geliştirme servisi değişiklikleri anında gösterir ancak ilk dilime ikinci bir servis ve API yönlendirme ayarı ekler. Yalnızca ön yüz geliştirme akışı bunu gerektirirse yeniden değerlendir.

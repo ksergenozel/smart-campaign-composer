@@ -1,6 +1,6 @@
-# Handoff spec
+# Teslim gereksinimleri
 
-- A reviewer can start and test the app from a clean checkout.
-- Provide README, decision notes, reviewed raw AI exports and a readable commit history. Deliver the public link by reply all within seven days; keep it public through evaluation.
+- Değerlendiren kişi deponun temiz bir kopyasından uygulamayı başlatabilir ve testleri çalıştırabilir.
+- README, karar notları, incelenmiş ham yapay zekâ oturum kayıtları ve okunabilir bir commit geçmişi sun. Herkese açık depo bağlantısını yedi gün içinde e-postadaki tüm alıcıları yanıtlayarak ilet. Depoyu değerlendirme sonuna kadar açık tut.
 
-**Bonus:** None. A real-Claude run is optional; include evidence in README if claimed.
+**Bonus:** Yok. Gerçek Claude ile deneme isteğe bağlıdır. Denediysen kanıtını README’ye ekle.

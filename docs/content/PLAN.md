@@ -1,5 +1,5 @@
-# Content plan
+# İçerik planı
 
-**First slice:** Pin the observable streaming and final draft contract for the first brief. Leave variants out.
+**İlk dilim:** İlk kampanya isteği için içeriğin ekrana parça parça nasıl geleceğini ve tamamlanan taslağın nasıl görüneceğini belirle. Varyantları kapsam dışında tut.
 
-When active, record affected files, the failing check, the smallest change and the verification command here. See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
+Görev etkin olduğunda etkilenen dosyaları, başarısız olması beklenen kontrolü, gereken en küçük değişikliği ve doğrulama komutunu buraya yaz. Bkz. [SPEC.md](SPEC.md) ve [TASKS.md](TASKS.md).

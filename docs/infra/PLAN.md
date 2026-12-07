@@ -1,5 +1,5 @@
-# Infra plan
+# Altyapı planı
 
-**First slice:** Propose the smallest runtime setup needed to serve a brief and return a deterministic draft. Pin the smoke checks before scaffolding.
+**İlk dilim:** Kampanya isteğini alıp her çalıştırmada aynı taslağı döndürmek için gereken en küçük çalışma ortamını öner. İskeleti kurmadan önce temel çalışma kontrollerini belirle.
 
-When active, record affected files, the failing check, the smallest change and the verification command here. See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
+Görev etkin olduğunda etkilenen dosyaları, başarısız olması beklenen kontrolü, gereken en küçük değişikliği ve doğrulama komutunu buraya yaz. Bkz. [SPEC.md](SPEC.md) ve [TASKS.md](TASKS.md).

@@ -1,5 +1,5 @@
-# Audience plan
+# Kitle planı
 
-**First slice:** Start with the example brief and a known seed subset. Pin the matching and nonmatching users before implementing preview.
+**İlk dilim:** Örnek kampanya isteğiyle ve başlangıç verisinin bilinen bir alt kümesiyle başla. Önizlemeyi uygulamadan önce hangi kullanıcıların eşleşmesi ve hangilerinin eşleşmemesi gerektiğini belirle.
 
-When active, record affected files, the failing check, the smallest change and the verification command here. See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
+Görev etkin olduğunda etkilenen dosyaları, başarısız olması beklenen kontrolü, gereken en küçük değişikliği ve doğrulama komutunu buraya yaz. Bkz. [SPEC.md](SPEC.md) ve [TASKS.md](TASKS.md).

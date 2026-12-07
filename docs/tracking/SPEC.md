@@ -1,6 +1,6 @@
-# Tracking spec
+# Takip gereksinimleri
 
-- The marketer sees live send progress.
-- Provide metrics and health endpoints that reflect real application state.
+- Pazarlamacı gönderim ilerlemesini canlı görür.
+- Ölçüm ve sağlık kontrolü uç noktaları uygulamanın gerçek durumunu yansıtır.
 
-**Bonus:** None.
+**Bonus:** Yok.

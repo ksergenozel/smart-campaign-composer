@@ -1,4 +1,4 @@
-# Audience tasks
+# Kitle görevleri
 
-- [ ] Define and test the first segment preview for the sample brief.
-- [ ] Verify bad rules and channel consent cases.
+- [ ] Örnek kampanya isteği için ilk segment önizlemesini tanımla ve test et.
+- [ ] Geçersiz kuralları ve kanal izni senaryolarını doğrula.

@@ -1,4 +1,4 @@
-# Approval tasks
+# Onay görevleri
 
-- [ ] Approve an edited draft in the demo.
-- [ ] Verify invalid edits and unapproved delivery are rejected.
+- [ ] Demoda düzenlenmiş bir taslağı onayla.
+- [ ] Geçersiz düzenlemelerin ve onaysız gönderimin reddedildiğini doğrula.

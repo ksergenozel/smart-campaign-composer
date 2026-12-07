@@ -1,4 +1,4 @@
-# Tracking tasks
+# Takip görevleri
 
-- [ ] Show live progress for the first mock send.
-- [ ] Verify failure and retry states, metrics and health endpoints.
+- [ ] İlk sahte gönderimin ilerlemesini canlı göster.
+- [ ] Hata ve yeniden deneme durumlarını, ölçümleri ve sağlık kontrolü uç noktalarını doğrula.

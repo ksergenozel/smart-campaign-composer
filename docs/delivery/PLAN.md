@@ -1,5 +1,5 @@
-# Delivery plan
+# Gönderim planı
 
-**First slice:** Specify one eligible recipient and one mock delivery result. Add failure-path tests in the next reliability slice.
+**İlk dilim:** Gönderime uygun bir alıcı ve bir sahte gönderim sonucu tanımla. Hata senaryolarının testlerini sonraki güvenilirlik dilimine ekle.
 
-When active, record affected files, the failing check, the smallest change and the verification command here. See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
+Görev etkin olduğunda etkilenen dosyaları, başarısız olması beklenen kontrolü, gereken en küçük değişikliği ve doğrulama komutunu buraya yaz. Bkz. [SPEC.md](SPEC.md) ve [TASKS.md](TASKS.md).
