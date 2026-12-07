@@ -31,7 +31,7 @@ func main() {
 	mux.Handle("POST /api/audience/preview", audience.NewDemoHandler(users, now))
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)
-	deliveries := delivery.NewHandler(db, approvals, users, now, delivery.MockSend)
+	deliveries := delivery.NewHandler(db, approvals, users, now, delivery.NewMockProvider(db).Send)
 	deliveries.Register(mux)
 	if err := deliveries.Recover(startup); err != nil {
 		log.Fatal("delivery recovery is unavailable")

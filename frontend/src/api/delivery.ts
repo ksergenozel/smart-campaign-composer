@@ -3,6 +3,7 @@ export type DeliveryStatus = {
   queued: number
   sent: number
   failed: number
+  skipped: number
 }
 
 export async function startDelivery(

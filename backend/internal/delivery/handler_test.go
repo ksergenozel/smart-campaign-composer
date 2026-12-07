@@ -60,6 +60,10 @@ func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 	} {
 		select {
 		case got := <-sent:
+			if got.JobID <= 0 {
+				t.Fatalf("missing delivery key: %+v", got)
+			}
+			want.JobID = got.JobID
 			if got != want {
 				t.Fatalf("got %+v, want %+v", got, want)
 			}
@@ -231,6 +235,10 @@ func testServer(db *sql.DB, users []audience.User, send func(context.Context, Me
 	handler := NewHandler(db, approvals, users, func() time.Time { return fixtureTime }, send)
 	handler.Register(mux)
 	return handler, mux
+}
+
+func MockSend(ctx context.Context, _ Message) error {
+	return wait(ctx, 600*time.Millisecond)
 }
 
 func runWorker(t *testing.T, handler *Handler) {

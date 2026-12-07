@@ -69,11 +69,30 @@ func (h *Handler) readStatus(ctx context.Context, id string) (Status, error) {
 		SELECT d.id,
 		       count(*) FILTER (WHERE j.status IN ('queued', 'processing')),
 		       count(*) FILTER (WHERE j.status = 'sent'),
-		       count(*) FILTER (WHERE j.status IN ('failed', 'uncertain'))
+		       count(*) FILTER (WHERE j.status IN ('failed', 'uncertain')),
+		       count(*) FILTER (WHERE j.status = 'skipped')
 		FROM deliveries d LEFT JOIN delivery_jobs j ON j.delivery_id = d.id
 		WHERE d.id = $1 GROUP BY d.id`, id).
-		Scan(&result.DeliveryID, &result.Queued, &result.Sent, &result.Failed)
+		Scan(&result.DeliveryID, &result.Queued, &result.Sent, &result.Failed, &result.Skipped)
 	return result, err
+}
+
+func (h *Handler) acceptedStatus(ctx context.Context, msg Message) (string, error) {
+	var state string
+	err := h.db.QueryRowContext(ctx, `
+		SELECT CASE WHEN EXISTS (SELECT 1 FROM provider_receipts WHERE job_id = $1) THEN 'sent'
+		WHEN EXISTS (
+		    SELECT 1 FROM delivery_jobs j
+		    JOIN deliveries d ON d.id = j.delivery_id
+		    JOIN approvals a ON a.id = d.approval_id
+		    LEFT JOIN provider_receipts r ON r.job_id = j.id
+		    WHERE j.id <> $1 AND j.recipient_id = $2 AND j.channel = $3
+		      AND (j.status = 'sent' OR r.job_id IS NOT NULL)
+		      AND CASE WHEN j.channel = 'email'
+		          THEN a.email_subject COLLATE "C" = $4 AND a.email_body COLLATE "C" = $5
+		          ELSE a.sms COLLATE "C" = $5 END
+		) THEN 'skipped' ELSE '' END`, msg.JobID, msg.UserID, msg.Channel, msg.Subject, msg.Body).Scan(&state)
+	return state, err
 }
 
 func (h *Handler) Recover(ctx context.Context) error {
@@ -82,8 +101,7 @@ func (h *Handler) Recover(ctx context.Context) error {
 	return err
 }
 
-func (h *Handler) claim(ctx context.Context) (int64, Message, error) {
-	var id int64
+func (h *Handler) claim(ctx context.Context) (Message, error) {
 	var msg Message
 	err := h.db.QueryRowContext(ctx, `
 		WITH picked AS (
@@ -95,6 +113,6 @@ func (h *Handler) claim(ctx context.Context) (int64, Message, error) {
 		RETURNING j.id, j.recipient_id, j.channel,
 		          CASE j.channel WHEN 'email' THEN a.email_subject ELSE '' END,
 		          CASE j.channel WHEN 'email' THEN a.email_body ELSE a.sms END`).
-		Scan(&id, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body)
-	return id, msg, err
+		Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body)
+	return msg, err
 }

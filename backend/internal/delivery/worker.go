@@ -24,7 +24,7 @@ func (h *Handler) Run(ctx context.Context) {
 			}
 			recovering = false
 		}
-		id, message, err := h.claim(ctx)
+		message, err := h.claim(ctx)
 		if errors.Is(err, sql.ErrNoRows) {
 			select {
 			case <-ctx.Done():
@@ -42,14 +42,24 @@ func (h *Handler) Run(ctx context.Context) {
 			continue
 		}
 
-		state := "sent"
-		if err := h.send(ctx, message); err != nil {
-			state = "failed"
+		state, err := h.acceptedStatus(ctx, message)
+		if err != nil {
+			if ctx.Err() == nil {
+				log.Print("delivery receipt lookup failed; recovering queue")
+			}
+			recovering = true
+			continue
+		}
+		if state == "" {
+			state = "sent"
+			if err := h.send(ctx, message); err != nil {
+				state = "failed"
+			}
 		}
 		if ctx.Err() != nil {
 			return
 		}
-		if _, err := h.db.ExecContext(ctx, `UPDATE delivery_jobs SET status = $2 WHERE id = $1`, id, state); err != nil {
+		if _, err := h.db.ExecContext(ctx, `UPDATE delivery_jobs SET status = $2 WHERE id = $1`, message.JobID, state); err != nil {
 			if ctx.Err() != nil {
 				return
 			}

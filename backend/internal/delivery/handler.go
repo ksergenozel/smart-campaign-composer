@@ -16,6 +16,7 @@ import (
 )
 
 type Message struct {
+	JobID                          int64
 	UserID, Channel, Subject, Body string
 }
 
@@ -24,6 +25,7 @@ type Status struct {
 	Queued     int    `json:"queued"`
 	Sent       int    `json:"sent"`
 	Failed     int    `json:"failed"`
+	Skipped    int    `json:"skipped"`
 }
 
 type Handler struct {

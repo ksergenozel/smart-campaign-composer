@@ -51,7 +51,12 @@ onUnmounted(() => {
       <p>Kuyrukta: {{ status.queued }}</p>
       <p>Gönderildi: {{ status.sent }}</p>
       <p v-if="status.failed">Başarısız: {{ status.failed }}</p>
-      <p v-if="!status.queued && !status.sent && !status.failed">
+      <p v-if="status.skipped">Atlandı: {{ status.skipped }}</p>
+      <p
+        v-if="
+          !status.queued && !status.sent && !status.failed && !status.skipped
+        "
+      >
         Bu kampanya için gönderime uygun alıcı yok.
       </p>
     </div>

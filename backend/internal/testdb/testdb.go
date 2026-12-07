@@ -16,6 +16,15 @@ import (
 
 func New(t *testing.T) string {
 	t.Helper()
+	dsn := Empty(t)
+	if err := storage.Migrate(t.Context(), Connect(t, dsn)); err != nil {
+		t.Fatal(err)
+	}
+	return dsn
+}
+
+func Empty(t *testing.T) string {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Fatal("TEST_DATABASE_URL is required; run make test")
@@ -39,11 +48,7 @@ func New(t *testing.T) string {
 	params := u.Query()
 	params.Set("search_path", name)
 	u.RawQuery = params.Encode()
-	dsn = u.String()
-	if err := storage.Migrate(t.Context(), Connect(t, dsn)); err != nil {
-		t.Fatal(err)
-	}
-	return dsn
+	return u.String()
 }
 
 func Connect(t *testing.T, dsn string) *sql.DB {
