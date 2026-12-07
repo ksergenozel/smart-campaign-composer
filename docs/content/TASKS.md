@@ -1,9 +1,12 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] Claude bağdaştırıcısını kitle ve akan taslak üretimine bağla. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-kuralı-ve-akan-taslak).
+
 ## Sıradaki
 
 - [ ] Kişiselleştirme değişkenlerini ve yerine konduktan sonraki uzunlukları doğrula.
-- [ ] Claude bağdaştırıcısını mevcut doğrulama sınırına bağla; anahtarsız akışı ve testleri koru.
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması
