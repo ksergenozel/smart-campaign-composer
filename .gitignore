@@ -1,2 +1,5 @@
 deny.sb
 .pi-sessions
+.env
+node_modules/
+dist/

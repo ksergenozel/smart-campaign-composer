@@ -1,0 +1,12 @@
+{
+  "name": "smart-campaign-composer-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc --noEmit && vite build" },
+  "dependencies": { "vue": "3.5.47" },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}
