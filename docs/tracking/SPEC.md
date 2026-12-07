@@ -7,7 +7,7 @@
 
 ## Takip dilimi: Sağlık, ölçüm ve yeniden deneme
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 **Hedef:** Pazarlamacı gönderim ile durum okuma hatasını ayırt edebilsin. Geliştirici, uygulamanın ve PostgreSQL bağlantısının çalıştığını ve kuyruğun gerçek durumunu tek komutla görebilsin.
 
