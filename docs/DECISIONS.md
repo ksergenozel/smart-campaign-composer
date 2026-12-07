@@ -34,6 +34,14 @@ Her karar için açıklayıcı bir başlık, **Durum** (öneri / kabul edildi / 
 
 Veri modeli kararları için bkz. [onay ve gönderim kayıtları](delivery/DECISIONS.md#onay-gönderim-ve-işi-ayrı-kaydet) ve [sahte kullanıcılar ve olaylar](audience/DECISIONS.md#sahte-kullanıcıları-ve-olayları-ayrı-sakla).
 
+### Claude’u kitle ve taslak üretimine bağla
+
+**Durum:** Öneri. Davranış [içerik spec’inde](content/SPEC.md#claude-dilimi-kitle-kuralı-ve-akan-taslak) onaylandı. İstemci ve model seçimi onay bekliyor.
+
+**Seçim ve gerekçe:** Go `net/http` ile [Claude Messages API](https://platform.claude.com/docs/en/api/messages/create) kullan. [JSON çıktısını](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) hem kitle hem taslak için şemayla iste. Go’nun kural ve içerik doğrulaması son sözü söyler. İlk model olarak [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) (`claude-haiku-5-5`, `low` effort) önerilir. Dar sözlük ve kısa metinlerde düşük maliyetli bir başlangıçtır; katalogdaki gerçek performansı ve hesabın erişimi doğrulanmadı.
+
+**Alternatif ve bedeli:** Resmî Go SDK, SSE olaylarını ve HTTP protokolünü üstlenir; yeni bağımlılık getirir ve uygulamaya özgü parça ayrıştırmasını çözmez. Doğrudan HTTP seçimi, sınırlı olay kümesini ve eksik akışı test etme yükünü bize bırakır. Daha yüksek effort veya Sonnet, kalite için değerlendirilebilir; [canlı karşılaştırma](content/TASKS.md#canlı-claude-karşılaştırması) ölçüm yapana kadar bunları varsayılan veya otomatik yedek olarak ekleme.
+
 ### Git geçmişini okunabilir tut
 
 **Durum:** Kabul edildi.

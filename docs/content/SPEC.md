@@ -27,7 +27,7 @@ Taslak düzenleme, kişiselleştirme, gerçek Claude bağdaştırıcısı, öniz
 
 ## Claude dilimi: Kitle kuralı ve akan taslak
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 **Hedef:** Claude’u mevcut kitle ve taslak üretim sınırlarına bağla. Önizleme, doğrulama, onay ve sahte gönderim kuralları korunur.
 
