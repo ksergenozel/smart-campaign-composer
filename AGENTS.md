@@ -17,15 +17,15 @@ Ship the shortest working demo first: brief → audience count → streamed SMS 
 
 ## Work one slice at a time
 
-Use `docs/<area>/` for infra, audience, content, approval, delivery, tracking and handoff. At the start of a turn, check Git status and read only the affected area files. Use the owning area for a cross-area task; link other specs instead of duplicating the task.
+Use `docs/<area>/` for infra, audience, content, approval, delivery, tracking and handoff. At the start of a turn, check Git status and read only the affected area files. Use the owning area for a cross-area task; link other specs instead of duplicating the task. Follow the [document formats](docs/WORKFLOW.md). Consult the user before choosing technologies or adding dependencies.
 
 1. **Task:** In `TASKS.md`, choose one unchecked outcome and mark it active. Keep later work short and defer bonuses until the core is verified.
-2. **Spec:** In `SPEC.md`, pin observable acceptance criteria, failure behavior and what is out of scope before code. Record consequential choices and alternatives in [DECISIONS.md](docs/DECISIONS.md).
+2. **Spec:** In `SPEC.md`, pin observable acceptance criteria, failure behavior and what is out of scope before code. Record area decisions in the owning area’s `DECISIONS.md`; use the [decision map](docs/DECISIONS.md) for cross-area choices.
 3. **Plan and TDD:** In `PLAN.md`, plan only the active slice: affected files, red test and expected failure, minimal implementation, green verification, and demo check. Run red → green → refactor. Add tests for the real application logic; keep external integrations replaceable at their boundary.
 4. **Finish:** Run the relevant tests and exercise the user path when it changes. Check off the task only with evidence. Update the docs that changed, commit small meaningful steps, and leave the next task visible. Do not claim checks you did not run.
 
 ## Git and handoff
 
 - Base branch: `master`. Use `<type>/<area>/<short-slug>` from current `master` (e.g. `feat/audience/segment-preview`). Keep one short-lived slice branch active. Integrate verified commits with `git merge --ff-only`; if histories diverge, stop and agree on how to proceed. Preserve published history: no squash, history-rewriting rebase, or force push. Use corrective commits or revert. Explain why in commit messages.
-- Keep a root `README.md` for setup, architecture and known limitations. Track significant decisions, alternatives and reasons in `docs/DECISIONS.md`. Keep reviewed raw exports in `docs/ai-sessions/`: all tools, mask secrets and personal data, explain missing exports, and cover changes after the last export.
+- Keep a root `README.md` for setup, architecture and known limitations. Use `docs/DECISIONS.md` as the decision index. Keep reviewed raw exports in `docs/ai-sessions/`: all tools, mask secrets and personal data, explain missing exports, and cover changes after the last export.
 - Deliver within 7 days: send the GitHub/GitLab link by reply all and keep the repository public until evaluation ends. If you try real Claude, include sanitized evidence in the README. Report any unfinished core items there. Bonuses: scheduled delivery, A/B variants, content by language, CI. No bonus blocks handoff.
