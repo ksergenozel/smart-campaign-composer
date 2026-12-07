@@ -17,7 +17,9 @@ export async function streamDraft(
   })
   if (!response.ok || !response.body) throw new Error('Draft request failed')
 
-  const reader = response.body.pipeThrough(new TextDecoderStream('utf-8', { fatal: true })).getReader()
+  const reader = response.body
+    .pipeThrough(new TextDecoderStream('utf-8', { fatal: true }))
+    .getReader()
   let pending = ''
   try {
     while (true) {
@@ -27,7 +29,11 @@ export async function streamDraft(
       pending = lines.pop() ?? ''
       for (const line of lines) {
         const event = JSON.parse(line)
-        if (event?.type === 'delta' && isDraftField(event.field) && typeof event.text === 'string') {
+        if (
+          event?.type === 'delta' &&
+          isDraftField(event.field) &&
+          typeof event.text === 'string'
+        ) {
           onDelta(event.field, event.text)
         } else if (event?.type === 'done' && isDraft(event.draft)) {
           return event.draft
@@ -48,7 +54,7 @@ function isDraftField(value: unknown): value is keyof Draft {
 
 function isDraft(value: unknown): value is Draft {
   if (!value || typeof value !== 'object') return false
-  return ['sms', 'email_subject', 'email_body'].every(field => {
+  return ['sms', 'email_subject', 'email_body'].every((field) => {
     const text = (value as Record<string, unknown>)[field]
     return typeof text === 'string' && text.trim() !== ''
   })

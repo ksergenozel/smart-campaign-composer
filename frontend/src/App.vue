@@ -35,7 +35,11 @@ async function submit() {
   pending.value = true
   try {
     const result = await previewAudience(brief.value.trim())
-    const key = JSON.stringify([brief.value.trim(), result.segment.city, result.segment.lookback_days])
+    const key = JSON.stringify([
+      brief.value.trim(),
+      result.segment.city,
+      result.segment.lookback_days,
+    ])
     if (key !== draftKey) {
       completedDraft.value = undefined
       editedDraft.value = undefined
@@ -75,9 +79,14 @@ async function generateContent() {
   const partial = { sms: '', email_subject: '', email_body: '' }
   partialDraft.value = partial
   try {
-    const result = await streamDraft(brief.value.trim(), request.signal, (field, text) => {
-      if (activeStream === request && partialDraft.value) partialDraft.value[field] += text
-    })
+    const result = await streamDraft(
+      brief.value.trim(),
+      request.signal,
+      (field, text) => {
+        if (activeStream === request && partialDraft.value)
+          partialDraft.value[field] += text
+      },
+    )
     if (activeStream === request) completedDraft.value = result
   } catch {
     if (activeStream === request) contentError.value = true
@@ -87,7 +96,8 @@ async function generateContent() {
       partialDraft.value = undefined
       if (contentError.value) {
         await nextTick()
-        if (showContent.value && contentError.value) contentHeading.value?.focus()
+        if (showContent.value && contentError.value)
+          contentHeading.value?.focus()
       }
     }
   }
@@ -117,13 +127,25 @@ function editDraft(field: keyof Draft, value: string) {
 }
 
 async function approve() {
-  if (!preview.value || !editedDraft.value || approvalPending.value || approvalID.value) return
+  if (
+    !preview.value ||
+    !editedDraft.value ||
+    approvalPending.value ||
+    approvalID.value
+  )
+    return
   approvalPending.value = true
   approvalError.value = ''
   try {
-    approvalID.value = await approveDraft(preview.value.segment, editedDraft.value)
+    approvalID.value = await approveDraft(
+      preview.value.segment,
+      editedDraft.value,
+    )
   } catch (error) {
-    approvalError.value = error instanceof Error ? error.message : 'Onay kaydedilemedi. Tekrar dene.'
+    approvalError.value =
+      error instanceof Error
+        ? error.message
+        : 'Onay kaydedilemedi. Tekrar dene.'
   } finally {
     approvalPending.value = false
   }
@@ -143,7 +165,10 @@ async function backToContent() {
     <header>
       <p class="eyebrow">Demo · Sahte dil modeli</p>
       <h1>Smart Campaign Composer</h1>
-      <p>Kampanya isteğinden hedef kitleyi önizle ve mesaj taslağı oluştur. Gerçek mesaj gönderilmez.</p>
+      <p>
+        Kampanya isteğinden hedef kitleyi önizle ve mesaj taslağı oluştur.
+        Gerçek mesaj gönderilmez.
+      </p>
     </header>
     <ApprovalStep
       v-if="showApproval && preview && editedDraft"
@@ -159,15 +184,30 @@ async function backToContent() {
     <section v-else-if="showContent" aria-labelledby="content-heading">
       <p>Adım 3 / 5</p>
       <h2 id="content-heading" ref="contentHeading" tabindex="-1">İçerik</h2>
-      <p role="status">{{ completedDraft ? 'Taslak doğrulandı.' : partialDraft ? 'Taslak oluşturuluyor. Metin geçici.' : '' }}</p>
+      <p role="status">
+        {{
+          completedDraft
+            ? 'Taslak doğrulandı.'
+            : partialDraft
+              ? 'Taslak oluşturuluyor. Metin geçici.'
+              : ''
+        }}
+      </p>
       <p v-if="contentError" role="alert">Taslak tamamlanamadı. Tekrar dene.</p>
       <dl v-if="completedDraft || partialDraft">
-        <dt>SMS</dt><dd>{{ (completedDraft || partialDraft)?.sms }}</dd>
-        <dt>E-posta konusu</dt><dd>{{ (completedDraft || partialDraft)?.email_subject }}</dd>
-        <dt>E-posta gövdesi</dt><dd>{{ (completedDraft || partialDraft)?.email_body }}</dd>
+        <dt>SMS</dt>
+        <dd>{{ (completedDraft || partialDraft)?.sms }}</dd>
+        <dt>E-posta konusu</dt>
+        <dd>{{ (completedDraft || partialDraft)?.email_subject }}</dd>
+        <dt>E-posta gövdesi</dt>
+        <dd>{{ (completedDraft || partialDraft)?.email_body }}</dd>
       </dl>
-      <button v-if="completedDraft" type="button" @click="openApproval">Önizlemeye geç</button>
-      <button v-if="contentError" type="button" @click="generateContent">Tekrar dene</button>
+      <button v-if="completedDraft" type="button" @click="openApproval">
+        Önizlemeye geç
+      </button>
+      <button v-if="contentError" type="button" @click="generateContent">
+        Tekrar dene
+      </button>
       <button type="button" @click="backToAudience">Geri</button>
     </section>
     <section v-else-if="preview" aria-labelledby="audience-heading">
@@ -175,8 +215,13 @@ async function backToContent() {
       <h2 id="audience-heading" ref="audienceHeading" tabindex="-1">Kitle</h2>
       <dl>
         <dt>Segment</dt>
-        <dd>{{ preview.segment.city }} · Son {{ preview.segment.lookback_days }} günde sepete ekleyip satın almayanlar</dd>
-        <dt>Eşleşen kişi sayısı</dt><dd>{{ preview.match_count }}</dd>
+        <dd>
+          {{ preview.segment.city }} · Son
+          {{ preview.segment.lookback_days }} günde sepete ekleyip satın
+          almayanlar
+        </dd>
+        <dt>Eşleşen kişi sayısı</dt>
+        <dd>{{ preview.match_count }}</dd>
       </dl>
       <button type="button" @click="openContent">İçeriği oluştur</button>
       <button type="button" @click="goBack">Geri</button>
@@ -186,8 +231,16 @@ async function backToContent() {
       <h2 id="brief-heading">Kampanya isteği</h2>
       <form @submit.prevent="submit">
         <label for="brief">Kampanya isteği</label>
-        <textarea id="brief" ref="briefInput" v-model="brief" rows="5" :readonly="pending" />
-        <button type="submit" :aria-disabled="pending">{{ pending ? 'Kitle aranıyor…' : 'Kitleyi bul' }}</button>
+        <textarea
+          id="brief"
+          ref="briefInput"
+          v-model="brief"
+          rows="5"
+          :readonly="pending"
+        />
+        <button type="submit" :aria-disabled="pending">
+          {{ pending ? 'Kitle aranıyor…' : 'Kitleyi bul' }}
+        </button>
         <p v-if="error" role="alert">{{ error }}</p>
       </form>
     </section>

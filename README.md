@@ -27,6 +27,18 @@ docker build --target test --tag smart-campaign-composer-test backend
 docker run --rm smart-campaign-composer-test
 ```
 
+## Kod kontrolleri
+
+Aşağıdaki komutlar Go veya Node kurmadan Docker içinde çalışır:
+
+| Komut | Arayüz | Sunucu |
+| --- | --- | --- |
+| `make lint` | Vue ve TypeScript için ESLint; uyarılar hata sayılır | `go vet` |
+| `make format-check` | Prettier ile biçimi kontrol eder | `gofmt` ile biçimi kontrol eder |
+| `make format` | Prettier kaynak dosyalarını biçimlendirir | `gofmt` kaynak dosyalarını biçimlendirir |
+| `make typecheck` | `vue-tsc` ile Vue şablonlarını ve TypeScript’i denetler | `go build ./...` ile tüm paketleri derler |
+| `make check` | Biçim, lint ve tip denetimini çalıştırır | Biçim, lint, derleme ve testleri çalıştırır |
+
 ## Mimari
 
 Nginx, derlenmiş Vue arayüzünü sunar ve `/api/` isteklerini Go servisine iletir. Go servisi girdiyi ve model çıktısını doğrular. Taslak parçaları tek HTTP yanıtında satır satır JSON olarak akar. Sunucu, SMS için 160 ve e-posta konusu için 80 karakter sınırını kontrol ettikten sonra tamamlanma olayı gönderir. [Altyapı kararları](docs/infra/DECISIONS.md) seçimlerin gerekçelerini içerir.

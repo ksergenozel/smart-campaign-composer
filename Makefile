@@ -1,4 +1,28 @@
-.PHONY: test
-test:
-	docker build --target test --tag smart-campaign-composer-test backend
+.PHONY: test lint typecheck format format-check check frontend-tools backend-tools
+
+test: backend-tools
 	docker run --rm smart-campaign-composer-test
+
+lint: frontend-tools backend-tools
+	docker run --rm smart-campaign-composer-frontend-tools npm run lint
+	docker run --rm smart-campaign-composer-test go vet ./...
+
+typecheck: frontend-tools backend-tools
+	docker run --rm smart-campaign-composer-frontend-tools npm run typecheck
+	docker run --rm smart-campaign-composer-test go build ./...
+
+format: frontend-tools backend-tools
+	docker run --rm -v "$(CURDIR)/frontend:/source" -w /source smart-campaign-composer-frontend-tools sh -ec 'PATH=/app/node_modules/.bin:$$PATH npm run format'
+	docker run --rm -v "$(CURDIR)/backend:/app" smart-campaign-composer-test gofmt -w .
+
+format-check: frontend-tools backend-tools
+	docker run --rm smart-campaign-composer-frontend-tools npm run format:check
+	docker run --rm smart-campaign-composer-test sh -ec 'files=$$(gofmt -l .); test -z "$$files" || { printf "%s\n" "$$files"; exit 1; }'
+
+check: format-check lint typecheck test
+
+frontend-tools:
+	docker build --target source --tag smart-campaign-composer-frontend-tools frontend
+
+backend-tools:
+	docker build --target test --tag smart-campaign-composer-test backend

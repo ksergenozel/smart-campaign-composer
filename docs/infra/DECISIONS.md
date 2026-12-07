@@ -17,3 +17,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Vue’yu Docker içinde derle. Nginx derlenmiş dosyaları sunsun ve API isteklerini tek Go servisine iletsin. Tarayıcı tek dış porttan aynı kaynağa erişir; Go API için ayrı bir dış port gerekmez.
 
 **Alternatif ve bedeli:** Vue dosyalarını Go ile sunmak bir servis ve proxy ayarı kazandırır, ancak istenen Nginx topolojisini sonraki dilime bırakır. Nginx seçilirse, içerik akışı eklendiğinde parçaların proxy’de beklemediğini tarayıcıda doğrula.
+
+## Kod kontrollerini Docker üzerinden çalıştır
+
+**Durum:** Kabul edildi.
+
+**Seçim ve gerekçe:** Arayüzde Vue/TypeScript destekli ESLint, Prettier ve `vue-tsc`; sunucuda Go’nun yerleşik `go vet`, `gofmt` ve `go build` komutlarını kullan. Kök dizindeki `make check`, biçim kontrolü, lint, tip denetimi ve testleri yerel dil araçları olmadan çalıştırır. `vue-tsc`, önceki `tsc` kontrolünün kapsamadığı Vue şablonlarını da denetler.
+
+**Alternatif ve bedeli:** Yalnızca Vite derlemesine veya editör tanılarına güvenmek, Vue şablon tiplerini tekrarlanabilir bir komutla doğrulamaz. Go için ayrı bir linter eklemek daha fazla kural sağlar; bu dilimde yerleşik analiz yeterli.
