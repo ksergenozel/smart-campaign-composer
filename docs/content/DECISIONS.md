@@ -4,7 +4,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Taslak parçalarını tek HTTP yanıtında taşı
 
-**Durum:** Öneri.
+**Durum:** Kabul edildi.
 
 **Seçim ve gerekçe:** Mevcut `POST /api/drafts` isteğine satırlarla ayrılmış JSON (NDJSON) akışı döndür. Aynı bağlantı brief’i alır ve metin parçalarını iletir. Go ve tarayıcının yerleşik araçları yeterli; Nginx yalnızca bu rotada akışı tamponlamaz. Sunucu doğrulamadan `done` olayı göndermez.
 

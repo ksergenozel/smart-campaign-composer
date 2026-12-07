@@ -3,6 +3,7 @@ package draft
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -16,7 +17,7 @@ type messageDraft struct {
 	EmailBody    string `json:"email_body"`
 }
 
-func NewHandler(generate func(context.Context, string) ([]byte, error)) http.Handler {
+func NewHandler(generate func(context.Context, string, func(field, text string) error) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/drafts", func(w http.ResponseWriter, r *http.Request) {
 		brief := campaignhttp.ReadBrief(w, r)
@@ -25,13 +26,63 @@ func NewHandler(generate func(context.Context, string) ([]byte, error)) http.Han
 			return
 		}
 
-		raw, err := generate(r.Context(), brief)
+		ctx, cancel := context.WithCancel(r.Context())
+		defer cancel()
 		var result messageDraft
-		if err != nil || json.Unmarshal(raw, &result) != nil || !result.valid() {
-			campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a valid draft.")
+		started := false
+		encoder := json.NewEncoder(w)
+		controller := http.NewResponseController(w)
+		write := func(event any) error {
+			if !started {
+				w.Header().Set("Content-Type", "application/x-ndjson")
+				started = true
+			}
+			if err := encoder.Encode(event); err != nil {
+				return err
+			}
+			return controller.Flush()
+		}
+		emit := func(field, text string) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			var target *string
+			switch field {
+			case "sms":
+				target = &result.SMS
+			case "email_subject":
+				target = &result.EmailSubject
+			case "email_body":
+				target = &result.EmailBody
+			default:
+				return errors.New("unsupported draft field")
+			}
+			if !utf8.ValidString(text) || len(text) > (64<<10)-len(*target) {
+				return errors.New("invalid draft chunk")
+			}
+			*target += text
+			if err := write(map[string]string{"type": "delta", "field": field, "text": text}); err != nil {
+				cancel()
+				return err
+			}
+			return nil
+		}
+		err := generate(ctx, brief, emit)
+		if ctx.Err() != nil {
 			return
 		}
-		campaignhttp.WriteJSON(w, http.StatusOK, result)
+		if err != nil || !result.valid() {
+			if started {
+				_ = write(map[string]string{"type": "error"})
+			} else {
+				campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a valid draft.")
+			}
+			return
+		}
+		_ = write(struct {
+			Type  string       `json:"type"`
+			Draft messageDraft `json:"draft"`
+		}{"done", result})
 	})
 	return mux
 }
@@ -40,12 +91,4 @@ func (d messageDraft) valid() bool {
 	return strings.TrimSpace(d.SMS) != "" && utf8.RuneCountInString(d.SMS) <= 160 &&
 		strings.TrimSpace(d.EmailSubject) != "" && utf8.RuneCountInString(d.EmailSubject) <= 80 &&
 		strings.TrimSpace(d.EmailBody) != ""
-}
-
-func MockGenerate(context.Context, string) ([]byte, error) {
-	return []byte(`{
-		"sms":"Sepetindeki ürünler seni bekliyor! Alışverişini tamamla, %30 indirimden yararlan.",
-		"email_subject":"Sepetindeki ürünlerde %30 indirim",
-		"email_body":"Merhaba! Sepetindeki ürünleri unutma. Alışverişini tamamla ve %30 indirimden yararlan."
-	}`), nil
 }
