@@ -1,6 +1,10 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] Kitleden içeriğe klavyeyle geç; akan taslağı, son doğrulamayı, geri dönüşü ve hata sonrası yeniden denemeyi [kabul ölçütlerine](SPEC.md) göre doğrula.
+
 ## Sıradaki
 
-- [ ] API anahtarı olmadan çalışan akışta geçerli bir SMS ve e-posta taslağını parça parça göster.
-- [ ] Geçersiz model çıktısını, değişkenleri ve uzunluk sınırlarını test et; Claude bağdaştırıcısını bağla.
+- [ ] Kişiselleştirme değişkenlerini ve yerine konduktan sonraki uzunlukları doğrula.
+- [ ] Claude bağdaştırıcısını bağla; anahtarsız akışı ve testleri koru.
