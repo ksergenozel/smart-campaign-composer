@@ -32,11 +32,14 @@ func main() {
 	}
 
 	generateSegment := audience.GenerateCatalogSegment
+	generateDraft := draft.MockGenerate
 	if key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")); key != "" {
-		generateSegment = claude.New(key).GenerateSegment
+		client := claude.New(key)
+		generateSegment = client.GenerateSegment
+		generateDraft = client.GenerateDraft
 	}
 	mux := http.NewServeMux()
-	mux.Handle("POST /api/drafts", draft.NewHandler(draft.MockGenerate))
+	mux.Handle("POST /api/drafts", draft.NewHandler(generateDraft))
 	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, generateSegment, time.Now))
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)

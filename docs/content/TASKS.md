@@ -1,9 +1,5 @@
 # İçerik görevleri
 
-## Etkin görev
-
-- [ ] Claude bağdaştırıcısını kitle ve akan taslak üretimine bağla. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-kuralı-ve-akan-taslak).
-
 ## Sıradaki
 
 - [ ] Kişiselleştirme değişkenlerini ve yerine konduktan sonraki uzunlukları doğrula.
@@ -20,4 +16,5 @@
 
 ## Tamamlananlar
 
+- [x] Claude bağdaştırıcısını kitle ve akan taslak üretimine bağla. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-claude-bağdaştırıcısı).
 - [x] Kitleden içeriğe klavyeyle geç; akan taslağı, son doğrulamayı, geri dönüşü ve hata sonrası yeniden denemeyi doğrula. [Doğrulama kaydı](PLAN.md#doğrulama).

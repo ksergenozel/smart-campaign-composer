@@ -14,13 +14,19 @@ docker compose up
 
 Durdurmak için `docker compose down` çalıştır. PostgreSQL verileri `campaign-db` adlı Docker volume’da kalır. Başlangıç verisi mevcut volume’a tekrar eklenmez. `docker compose down -v` bu verileri siler.
 
+### Claude ile çalıştırma
+
+Anahtarsız mod katalogdaki brief’leri ve sabit taslağı kullanır. Claude’u etkinleştirmek için `.env.example` dosyasını `.env` olarak kopyala ve `ANTHROPIC_API_KEY` değerini doldur. Ardından `docker compose up --build` çalıştır. `.env` Git’e eklenmez; anahtar yalnız Go servisine iletilir. Brief’e kişisel veri ekleme: Claude’a brief ile ilgili sistem yönergesi gider, alıcı kayıtları ve kanal izinleri gitmez. Gönderim yine sahtedir.
+
+Claude Haiku 5.5 (`low`) kitle kuralını ve akan taslağı üretir. Sağlayıcı hatasında uygulama sahte sonuca geçmez; kullanıcı tekrar deneyebilir. Bu entegrasyonun canlı Claude çağrısı bu dalda henüz doğrulanmadı.
+
 ## Test
 
 ```sh
 make test
 ```
 
-Testler ayrı bir Compose projesinde gerçek, geçici bir PostgreSQL başlatır ve bitince kaldırır. Çalışan demo veritabanı kullanılmaz. Sahte sağlayıcı gecikme, geçici hata, kalıcı ret, `429` ve kabulden sonra yanıt kaybı senaryolarıyla doğrulanır. Yerel Go, Node veya API anahtarı gerekmez.
+Testler ayrı bir Compose projesinde gerçek, geçici bir PostgreSQL başlatır ve bitince kaldırır. Çalışan demo veritabanı kullanılmaz. Sahte sağlayıcı gecikme, geçici hata, kalıcı ret, `429` ve kabulden sonra yanıt kaybı senaryolarıyla doğrulanır. Claude bağdaştırıcısı yerel HTTP test sunucusuyla test edilir. Yerel Go, Node veya API anahtarı gerekmez.
 
 ## Kod kontrolleri
 
@@ -40,5 +46,5 @@ Nginx, derlenmiş Vue arayüzünü sunar ve `/api/` isteklerini Go servisine ile
 
 ## Bilinen sınırlamalar
 
-- Sahte segment üreticisi katalogdaki örnek brief’leri tanır ve belirsiz veya desteklenmeyen istek için açıklama ister. Sahte içerik üreticisi sabit taslak verir. PostgreSQL’deki 3.000 sahte alıcı ve alışveriş olayları aynı kuralla önizlenir ve gönderim için seçilir. Seed olayları ilk kurulum anına göre tarihlenir; zaman penceresi ilerledikçe örnek eşleşme sayısı değişebilir. Kanal bazında önizleme sayıları ve gerçek Claude bağlantısı sonraki dilimlere aittir.
+- Sahte segment üreticisi katalogdaki örnek brief’leri tanır ve belirsiz veya desteklenmeyen istek için açıklama ister. Sahte içerik üreticisi sabit taslak verir. PostgreSQL’deki 3.000 sahte alıcı ve alışveriş olayları aynı kuralla önizlenir ve gönderim için seçilir. Seed olayları ilk kurulum anına göre tarihlenir; zaman penceresi ilerledikçe örnek eşleşme sayısı değişebilir. Kanal bazında önizleme sayıları sonraki bir dilime aittir.
 - Gönderim kuyruğunu tek Go işçisi işler. Saniyede 100 çağrı kanal başına üst sınırdır; işçi bu hızı garanti etmez. Yükseltme öncesinden kalan belirsiz işler otomatik gönderilmez. Birebir aynı mesaj için bilinçli tekrar gönderim seçeneği henüz yoktur. Kişiselleştirme, ölçüm ve uygulama sağlık uç noktaları sonraki çekirdek işlerdir.

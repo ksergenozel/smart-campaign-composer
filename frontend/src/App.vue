@@ -191,7 +191,7 @@ async function backToContent() {
 <template>
   <main>
     <header>
-      <p class="eyebrow">Demo · Sahte dil modeli</p>
+      <p class="eyebrow">Kampanya demosu</p>
       <h1>Smart Campaign Composer</h1>
       <p>
         Kampanya isteğinden hedef kitleyi önizle ve mesaj taslağı oluştur.
@@ -263,7 +263,10 @@ async function backToContent() {
     <section v-else aria-labelledby="brief-heading">
       <p>Adım 1 / 5</p>
       <h2 id="brief-heading">Kampanya isteği</h2>
-      <p>Demo yalnızca katalogdaki örnek brief’leri tanır.</p>
+      <p>
+        API anahtarı yoksa demo yalnızca katalogdaki örnek brief’leri tanır.
+      </p>
+      <p>Kampanya isteğine kişisel veri ekleme.</p>
       <form @submit.prevent="submit">
         <label for="brief">Kampanya isteği</label>
         <textarea
