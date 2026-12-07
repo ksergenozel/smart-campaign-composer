@@ -3,7 +3,9 @@ import { nextTick, ref } from 'vue'
 import { approveDraft } from './api/approvals'
 import { previewAudience, type AudiencePreview } from './api/audience'
 import { streamDraft, type Draft } from './api/drafts'
+import { startDelivery, type DeliveryStatus } from './api/delivery'
 import ApprovalStep from './components/ApprovalStep.vue'
+import DeliveryStep from './components/DeliveryStep.vue'
 
 const brief = ref('')
 const preview = ref<AudiencePreview>()
@@ -21,6 +23,9 @@ const editedDraft = ref<Draft>()
 const approvalID = ref('')
 const approvalError = ref('')
 const approvalPending = ref(false)
+const deliveryPending = ref(false)
+const deliveryStatus = ref<DeliveryStatus>()
+const dispatchedApprovalID = ref('')
 let draftKey = ''
 let activeStream: AbortController | undefined
 
@@ -120,7 +125,8 @@ function openApproval() {
 }
 
 function editDraft(field: keyof Draft, value: string) {
-  if (!editedDraft.value || approvalPending.value) return
+  if (!editedDraft.value || approvalPending.value || deliveryPending.value)
+    return
   editedDraft.value[field] = value
   approvalID.value = ''
   approvalError.value = ''
@@ -131,6 +137,7 @@ async function approve() {
     !preview.value ||
     !editedDraft.value ||
     approvalPending.value ||
+    deliveryPending.value ||
     approvalID.value
   )
     return
@@ -151,8 +158,26 @@ async function approve() {
   }
 }
 
+async function sendApproved() {
+  const id = approvalID.value
+  if (!id || approvalPending.value || deliveryPending.value) return
+  deliveryPending.value = true
+  approvalError.value = ''
+  try {
+    deliveryStatus.value = await startDelivery(id)
+    dispatchedApprovalID.value = id
+  } catch (error) {
+    approvalError.value =
+      error instanceof Error
+        ? error.message
+        : 'Gönderim başlatılamadı. Tekrar dene.'
+  } finally {
+    deliveryPending.value = false
+  }
+}
+
 async function backToContent() {
-  if (approvalPending.value) return
+  if (approvalPending.value || deliveryPending.value) return
   showApproval.value = false
   approvalError.value = ''
   await nextTick()
@@ -170,15 +195,23 @@ async function backToContent() {
         Gerçek mesaj gönderilmez.
       </p>
     </header>
+    <DeliveryStep
+      v-if="deliveryStatus"
+      :initial-status="deliveryStatus"
+      @back="deliveryStatus = undefined"
+    />
     <ApprovalStep
-      v-if="showApproval && preview && editedDraft"
+      v-else-if="showApproval && preview && editedDraft"
       :audience="preview"
       :draft="editedDraft"
       :pending="approvalPending"
       :approved="!!approvalID"
+      :starting-delivery="deliveryPending"
+      :dispatched="!!approvalID && dispatchedApprovalID === approvalID"
       :error="approvalError"
       @edit="editDraft"
       @approve="approve"
+      @send="sendApproved"
       @back="backToContent"
     />
     <section v-else-if="showContent" aria-labelledby="content-heading">

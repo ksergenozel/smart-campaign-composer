@@ -13,6 +13,9 @@ import (
 )
 
 type User struct {
+	ID            string
+	SMSConsent    bool
+	EmailConsent  bool
 	City          string
 	AddedToCartAt time.Time
 	PurchasedAt   time.Time
@@ -25,6 +28,13 @@ type Segment struct {
 
 func (s Segment) Valid() bool {
 	return strings.TrimSpace(s.City) != "" && s.LookbackDays >= 1 && s.LookbackDays <= 365
+}
+
+func (s Segment) Matches(user User, now time.Time) bool {
+	end := now.UTC()
+	start := end.AddDate(0, 0, -s.LookbackDays)
+	inWindow := func(at time.Time) bool { return !at.IsZero() && !at.Before(start) && !at.After(end) }
+	return strings.EqualFold(user.City, strings.TrimSpace(s.City)) && inWindow(user.AddedToCartAt) && !inWindow(user.PurchasedAt)
 }
 
 func NewHandler(generate func(context.Context, string) ([]byte, error), users []User, now func() time.Time) http.Handler {
@@ -45,12 +55,10 @@ func NewHandler(generate func(context.Context, string) ([]byte, error), users []
 			return
 		}
 		rule.City = strings.TrimSpace(rule.City)
-		end := now().UTC()
-		start := end.AddDate(0, 0, -rule.LookbackDays)
-		inWindow := func(at time.Time) bool { return !at.IsZero() && !at.Before(start) && !at.After(end) }
+		at := now()
 		count := 0
 		for _, user := range users {
-			if strings.EqualFold(user.City, rule.City) && inWindow(user.AddedToCartAt) && !inWindow(user.PurchasedAt) {
+			if rule.Matches(user, at) {
 				count++
 			}
 		}

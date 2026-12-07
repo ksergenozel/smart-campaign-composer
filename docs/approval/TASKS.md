@@ -1,9 +1,7 @@
 # Onay görevleri
 
-## Sıradaki
-
-- [ ] [Gönderim diliminde](../delivery/SPEC.md) yalnızca onaylı kopyanın kuyruğa alınabildiğini doğrula.
-
 ## Tamamlananlar
+
+- [x] Yalnızca onaylı kopyanın kuyruğa alınabildiğini doğrula. [Gönderim doğrulaması](../delivery/PLAN.md#doğrulama).
 
 - [x] Doğrulanan taslağı klavyeyle önizle, düzenle ve onayla. [Doğrulama kaydı](PLAN.md#doğrulama).
