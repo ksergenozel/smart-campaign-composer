@@ -115,6 +115,64 @@ func TestApproveUnicodeLimits(t *testing.T) {
 	approvedID(t, response)
 }
 
+func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO users (id,first_name,last_name,city,phone,email,sms_opt_in,email_opt_in) VALUES
+		('a',repeat('ş',20),repeat('ö',5),'İstanbul','+12025550101',NULL,true,false),
+		('b',repeat('ş',5),repeat('ö',20),'İstanbul','+12025550102','b@example.invalid',true,true),
+		('c',repeat('ş',50),NULL,'İstanbul',NULL,NULL,true,true)`); err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(db)
+	sms := strings.Repeat("ş", 134) + "{{first_name}} {{last_name}}"
+	subject := strings.Repeat("ö", 70) + "{{first_name}}{{first_name}}"
+	r := postApproval(handler, approvalJSON(fixturePreviewID, sms, subject, "Hi {{last_name}}"))
+	id := approvedID(t, r)
+	var result struct {
+		SMS     *int `json:"max_sms_chars"`
+		Subject *int `json:"max_email_subject_chars"`
+	}
+	if err := json.Unmarshal(r.Body.Bytes(), &result); err != nil || result.SMS == nil || *result.SMS != 160 || result.Subject == nil || *result.Subject != 80 {
+		t.Fatalf("wrong channel maxima: %s (%v)", r.Body, err)
+	}
+	var saved string
+	if err := db.QueryRowContext(t.Context(), `SELECT sms FROM approvals WHERE id=$1`, id).Scan(&saved); err != nil || saved != sms {
+		t.Fatalf("approved template changed (%v)", err)
+	}
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET email_opt_in=false`); err != nil {
+		t.Fatal(err)
+	}
+	r = postApproval(handler, approvalJSON(fixturePreviewID, sms, subject, "Hi {{last_name}}"))
+	approvedID(t, r)
+	if !strings.Contains(r.Body.String(), `"max_email_subject_chars":null`) {
+		t.Fatalf("want null for empty email channel: %s", r.Body)
+	}
+}
+
+func TestApprovalRejectsMissingNameOrRenderedOverflow(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,sms_opt_in) VALUES ('a','Deniz','İstanbul','+12025550101',true)`); err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(db)
+	for _, tc := range []struct{ sms, code, max string }{
+		{"Sayın {{last_name}}", "missing_name", "null"},
+		{strings.Repeat("ş", 156) + "{{first_name}}", "length_limit", "161"},
+	} {
+		r := postApproval(handler, approvalJSON(fixturePreviewID, tc.sms, "Subject", "Body"))
+		if r.Code != 422 || !strings.Contains(r.Body.String(), `"code":"`+tc.code+`"`) || !strings.Contains(r.Body.String(), `"max_sms_chars":`+tc.max) || strings.Contains(r.Body.String(), "Deniz") {
+			t.Fatalf("invalid personalized approval not rejected safely: %d %s", r.Code, r.Body)
+		}
+	}
+	var count int
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM approvals`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("unexpected approvals: %d (%v)", count, err)
+	}
+}
+
 func approvedID(t *testing.T, response *httptest.ResponseRecorder) string {
 	t.Helper()
 	var result struct {

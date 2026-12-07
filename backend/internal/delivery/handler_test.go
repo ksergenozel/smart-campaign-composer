@@ -111,7 +111,7 @@ func TestLegacyApprovalRequiresNewPreview(t *testing.T) {
 	for _, sql := range []string{
 		`INSERT INTO approvals (id,city,lookback_days,sms,email_subject,email_body) VALUES ('old-new','İstanbul',30,'SMS','Subject','Body'),('old-started','İstanbul',30,'SMS','Subject','Body')`,
 		`INSERT INTO deliveries (id,approval_id) VALUES ('old-delivery','old-started')`,
-		`INSERT INTO delivery_jobs (delivery_id,recipient_id,channel,status) VALUES ('old-delivery','demo-1','sms','sent')`,
+		`INSERT INTO delivery_jobs (delivery_id,recipient_id,channel,status,body) VALUES ('old-delivery','demo-1','sms','sent','SMS')`,
 	} {
 		if _, err := db.ExecContext(t.Context(), sql); err != nil {
 			t.Fatal(err)
@@ -159,6 +159,52 @@ func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
 	var recipient, channel string
 	if err := db.QueryRowContext(t.Context(), `SELECT recipient_id,channel FROM delivery_jobs WHERE delivery_id=$1`, got.DeliveryID).Scan(&recipient, &channel); err != nil || recipient != "seed-case-multi" || channel != "email" {
 		t.Fatalf("bad job: %s %s (%v)", recipient, channel, err)
+	}
+}
+
+func TestStartRechecksPersonalizationBeforeWritingJobs(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	_, mux := testServer(t, db, []fixtureUser{
+		{ID: "first", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
+		{ID: "second", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
+	}, MockSend)
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET last_name='Öz'`); err != nil {
+		t.Fatal(err)
+	}
+	sms := strings.Repeat("ş", 158) + "{{last_name}}"
+	id := approve(t, mux, strings.Replace(approvalBody, "Approved SMS", sms, 1))
+	for _, tc := range []struct{ update, code string }{
+		{`UPDATE users SET last_name='Özdemir' WHERE id='second'`, "length_limit"},
+		{`UPDATE users SET last_name=NULL WHERE id='second'`, "missing_name"},
+	} {
+		if _, err := db.ExecContext(t.Context(), tc.update); err != nil {
+			t.Fatal(err)
+		}
+		r := start(mux, id)
+		if r.Code != 422 || !strings.Contains(r.Body.String(), `"code":"`+tc.code+`"`) || strings.Contains(r.Body.String(), "Özdemir") {
+			t.Fatalf("want safe rejection, got %d %s", r.Code, r.Body)
+		}
+		var count int
+		if err := db.QueryRowContext(t.Context(), `SELECT (SELECT count(*) FROM deliveries)+(SELECT count(*) FROM delivery_jobs)+(SELECT count(*) FROM provider_receipts)`).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("invalid start left rows: %d (%v)", count, err)
+		}
+	}
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET sms_opt_in=false WHERE id='second'`); err != nil {
+		t.Fatal(err)
+	}
+	if got := readStatus(t, start(mux, id), 202); got.Queued != 1 {
+		t.Fatalf("recipient without current consent must not block valid jobs: %+v", got)
+	}
+}
+
+func TestStartRequiresApprovalForLegacyTemplate(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	_, mux := testServer(t, db, nil, MockSend)
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO approvals (id,preview_id,sms,email_subject,email_body) VALUES ('legacy-template','istanbul','Hello {{first_name}}','Subject','Body')`); err != nil {
+		t.Fatal(err)
+	}
+	if r := start(mux, "legacy-template"); r.Code != 409 || !strings.Contains(r.Body.String(), `"code":"template_approval_required"`) {
+		t.Fatalf("want fresh approval, got %d %s", r.Code, r.Body)
 	}
 }
 

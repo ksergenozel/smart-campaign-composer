@@ -58,7 +58,15 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		var result Status
-		result, err = h.enqueue(r.Context(), input.ApprovalID, snapshot.PreviewID)
+		result, err = h.enqueue(r.Context(), input.ApprovalID, snapshot)
+		if errors.Is(err, errFreshTemplateApproval) {
+			campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "template_approval_required"})
+			return
+		}
+		if code := approval.PersonalizationErrorCode(err); code != "" {
+			campaignhttp.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": code})
+			return
+		}
 		if errors.Is(err, errFreshPreview) {
 			campaignhttp.WriteError(w, http.StatusConflict, "Create a new audience preview and approval.")
 			return

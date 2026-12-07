@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
-import { approveDraft } from './api/approvals'
+import { approveDraft, type RenderedLengths } from './api/approvals'
 import {
   describeSegment,
   previewAudience,
@@ -25,6 +25,7 @@ const completedDraft = ref<Draft>()
 const showApproval = ref(false)
 const editedDraft = ref<Draft>()
 const approvalID = ref('')
+const approvalLengths = ref<RenderedLengths>()
 const approvalError = ref('')
 const approvalPending = ref(false)
 const deliveryPending = ref(false)
@@ -51,6 +52,7 @@ async function submit() {
     }
     draftKey = key
     approvalID.value = ''
+    approvalLengths.value = undefined
     approvalError.value = ''
     preview.value = result
   } catch (cause) {
@@ -132,6 +134,7 @@ function editDraft(field: keyof Draft, value: string) {
     return
   editedDraft.value[field] = value
   approvalID.value = ''
+  approvalLengths.value = undefined
   approvalError.value = ''
 }
 
@@ -147,10 +150,13 @@ async function approve() {
   approvalPending.value = true
   approvalError.value = ''
   try {
-    approvalID.value = await approveDraft(
+    const result = await approveDraft(
       preview.value.preview_id,
       editedDraft.value,
     )
+    approvalID.value = result.approval_id
+    approvalLengths.value = result
+    approvalError.value = result.error ?? ''
   } catch (error) {
     approvalError.value =
       error instanceof Error
@@ -209,6 +215,7 @@ async function backToContent() {
       :draft="editedDraft"
       :pending="approvalPending"
       :approved="!!approvalID"
+      :lengths="approvalLengths"
       :starting-delivery="deliveryPending"
       :dispatched="!!approvalID && dispatchedApprovalID === approvalID"
       :error="approvalError"

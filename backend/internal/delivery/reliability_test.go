@@ -52,6 +52,60 @@ func TestAcceptedContentIsSkippedAcrossApprovals(t *testing.T) {
 	assertReceiptCount(t, db, 5)
 }
 
+func TestQueuedPersonalizedContentStaysFixedAndDeduplicates(t *testing.T) {
+	dsn := testdb.New(t)
+	db := testdb.Connect(t, dsn)
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	observed := make(chan Message, 6)
+	var retried bool
+	provider.scenario = func(msg Message) mockOutcome {
+		select {
+		case observed <- msg:
+		default:
+			t.Error("unexpected provider calls")
+		}
+		if msg.Channel == "email" && msg.Body != "Approved body" && !retried {
+			retried = true
+			return mockTemporaryFailure
+		}
+		return mockSuccess
+	}
+	users := []fixtureUser{{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true, EmailConsent: true}}
+	_, mux := testServer(t, db, users, provider.Send)
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET first_name='Deniz', last_name='Öz' WHERE id='buyer'`); err != nil {
+		t.Fatal(err)
+	}
+	personalized := strings.NewReplacer("Approved SMS", "Merhaba {{first_name}} {{last_name}}", "Approved subject", "Sayın {{last_name}}").Replace(approvalBody)
+	plain := strings.NewReplacer("Approved SMS", "Merhaba Deniz Öz", "Approved subject", "Sayın Öz").Replace(approvalBody)
+	first := readStatus(t, start(mux, approve(t, mux, plain)), 202)
+	second := readStatus(t, start(mux, approve(t, mux, personalized)), 202)
+	changed := strings.Replace(personalized, "Approved body", "Hello {{first_name}}", 1)
+	third := readStatus(t, start(mux, approve(t, mux, changed)), 202)
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET first_name='Ece',last_name='Demir' WHERE id='buyer'`); err != nil {
+		t.Fatal(err)
+	}
+	worker, restarted := testServer(t, testdb.Connect(t, dsn), users, provider.Send)
+	runWorker(t, worker)
+	waitForStatus(t, restarted, Status{DeliveryID: first.DeliveryID, Sent: 2})
+	waitForStatus(t, restarted, Status{DeliveryID: second.DeliveryID, Skipped: 2})
+	waitForStatus(t, restarted, Status{DeliveryID: third.DeliveryID, Sent: 1, Skipped: 1})
+	assertReceiptCount(t, db, 3)
+	if len(observed) != 4 {
+		t.Fatalf("expected exactly four provider calls including one retry, got %d", len(observed))
+	}
+	var retries []Message
+	for range 4 {
+		msg := <-observed
+		if msg.Channel == "email" && msg.Body != "Approved body" {
+			retries = append(retries, msg)
+		}
+	}
+	if len(retries) != 2 || retries[0] != retries[1] || retries[0].Subject != "Sayın Öz" || retries[0].Body != "Hello Deniz" {
+		t.Fatal("personalized content or job key changed after queueing")
+	}
+}
+
 func TestReliabilityMigrationPreservesSentJobs(t *testing.T) {
 	db := testdb.Connect(t, testdb.Empty(t))
 	base, err := os.ReadFile("../storage/schema.sql")

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
 	"unicode/utf8"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
@@ -71,7 +70,7 @@ func NewHandler(generate func(context.Context, string, func(field, text string) 
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil || !result.Valid() {
+		if err != nil || !result.ValidTemplate() {
 			if started {
 				_ = write(map[string]string{"type": "error"})
 			} else {
@@ -85,10 +84,4 @@ func NewHandler(generate func(context.Context, string, func(field, text string) 
 		}{"done", result})
 	})
 	return mux
-}
-
-func (d Draft) Valid() bool {
-	return strings.TrimSpace(d.SMS) != "" && utf8.RuneCountInString(d.SMS) <= 160 &&
-		strings.TrimSpace(d.EmailSubject) != "" && utf8.RuneCountInString(d.EmailSubject) <= 80 &&
-		strings.TrimSpace(d.EmailBody) != ""
 }

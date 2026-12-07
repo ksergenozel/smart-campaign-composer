@@ -7,24 +7,31 @@ import (
 	"errors"
 	"time"
 
+	"smart-campaign-composer/backend/internal/approval"
 	"smart-campaign-composer/backend/internal/audience"
 )
 
-var errFreshPreview = errors.New("fresh audience preview required")
+var (
+	errFreshPreview          = errors.New("fresh audience preview required")
+	errFreshTemplateApproval = errors.New("fresh template approval required")
+)
 
-func (h *Handler) enqueue(ctx context.Context, approvalID, previewID string) (Status, error) {
-	if previewID == "" {
+func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot approval.Snapshot) (Status, error) {
+	if snapshot.PreviewID == "" || (!snapshot.TemplateValidated && snapshot.Draft.UsesTemplate()) {
 		var id string
 		err := h.db.QueryRowContext(ctx, `SELECT id FROM deliveries WHERE approval_id = $1`, approvalID).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Status{}, errFreshPreview
+			if snapshot.PreviewID == "" {
+				return Status{}, errFreshPreview
+			}
+			return Status{}, errFreshTemplateApproval
 		}
 		if err != nil {
 			return Status{}, err
 		}
 		return h.readStatus(ctx, id)
 	}
-	preview, err := (audience.PreviewStore{DB: h.db}).Get(ctx, previewID)
+	preview, err := (audience.PreviewStore{DB: h.db}).Get(ctx, snapshot.PreviewID)
 	if err != nil {
 		return Status{}, err
 	}
@@ -56,24 +63,15 @@ func (h *Handler) enqueue(ctx context.Context, approvalID, previewID string) (St
 	if err != nil {
 		return Status{}, err
 	}
-	for _, user := range users {
-		add := func(channel string) error {
-			_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel) VALUES ($1, $2, $3)`, result.DeliveryID, user.ID, channel)
-			if err == nil {
-				result.Queued++
-			}
-			return err
+	_, err = approval.RenderMessages(snapshot.Draft, users, func(msg approval.RenderedMessage) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body) VALUES ($1, $2, $3, $4, $5)`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body)
+		if err == nil {
+			result.Queued++
 		}
-		if user.SMS {
-			if err := add("sms"); err != nil {
-				return Status{}, err
-			}
-		}
-		if user.Email {
-			if err := add("email"); err != nil {
-				return Status{}, err
-			}
-		}
+		return err
+	})
+	if err != nil {
+		return Status{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return Status{}, err
@@ -101,14 +99,10 @@ func (h *Handler) acceptedStatus(ctx context.Context, msg Message) (string, erro
 		SELECT CASE WHEN EXISTS (SELECT 1 FROM provider_receipts WHERE job_id = $1) THEN 'sent'
 		WHEN EXISTS (
 		    SELECT 1 FROM delivery_jobs j
-		    JOIN deliveries d ON d.id = j.delivery_id
-		    JOIN approvals a ON a.id = d.approval_id
 		    LEFT JOIN provider_receipts r ON r.job_id = j.id
 		    WHERE j.id <> $1 AND j.recipient_id = $2 AND j.channel = $3
 		      AND (j.status = 'sent' OR r.job_id IS NOT NULL)
-		      AND CASE WHEN j.channel = 'email'
-		          THEN a.email_subject COLLATE "C" = $4 AND a.email_body COLLATE "C" = $5
-		          ELSE a.sms COLLATE "C" = $5 END
+		      AND j.subject COLLATE "C" = $4 AND j.body COLLATE "C" = $5
 		) THEN 'skipped' ELSE '' END`, msg.JobID, msg.UserID, msg.Channel, msg.Subject, msg.Body).Scan(&state)
 	return state, err
 }
@@ -128,11 +122,8 @@ func (h *Handler) Recover(ctx context.Context) error {
 func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Message, error) {
 	var msg Message
 	err := h.db.QueryRowContext(ctx, `
-		SELECT j.id, j.recipient_id, j.channel,
-		       CASE j.channel WHEN 'email' THEN a.email_subject ELSE '' END,
-		       CASE j.channel WHEN 'email' THEN a.email_body ELSE a.sms END
-		FROM delivery_jobs j JOIN deliveries d ON d.id = j.delivery_id
-		JOIN approvals a ON a.id = d.approval_id
+		SELECT j.id, j.recipient_id, j.channel, j.subject, j.body
+		FROM delivery_jobs j
 		WHERE j.status = 'queued' AND j.next_attempt_at <= clock_timestamp()
 		  AND (j.channel = 'sms' AND $1 OR j.channel = 'email' AND $2)
 		ORDER BY j.id LIMIT 1`, smsReady, emailReady).

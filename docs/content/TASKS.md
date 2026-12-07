@@ -1,9 +1,5 @@
 # İçerik görevleri
 
-## Etkin görev
-
-- [ ] `{{first_name}}` ve `{{last_name}}` ile oluşan son metni onayda ve gönderimde doğrula. [Kabul ölçütleri](SPEC.md#kişiselleştirme-dilimi-ad-ve-soyadla-son-metni-doğrula).
-
 ## Sıradaki
 
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
@@ -19,5 +15,6 @@
 
 ## Tamamlananlar
 
+- [x] `{{first_name}}` ve `{{last_name}}` ile oluşan son metni onayda ve gönderimde doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-ad-ve-soyadla-kişiselleştirme).
 - [x] Claude bağdaştırıcısını kitle ve akan taslak üretimine bağla. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-claude-bağdaştırıcısı).
 - [x] Kitleden içeriğe klavyeyle geç; akan taslağı, son doğrulamayı, geri dönüşü ve hata sonrası yeniden denemeyi doğrula. [Doğrulama kaydı](PLAN.md#doğrulama).

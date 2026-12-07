@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import type { RenderedLengths } from '../api/approvals'
 import { describeSegment, type AudiencePreview } from '../api/audience'
 import type { Draft } from '../api/drafts'
 
@@ -8,6 +9,7 @@ defineProps<{
   draft: Draft
   pending: boolean
   approved: boolean
+  lengths?: RenderedLengths
   startingDelivery: boolean
   dispatched: boolean
   error: string
@@ -39,6 +41,10 @@ function edit(field: keyof Draft, event: Event) {
       <dt>Eşleşen kişi sayısı</dt>
       <dd>{{ audience.match_count }}</dd>
     </dl>
+    <p>
+      Desteklenen yer tutucular: <code v-text="'{{first_name}}'"></code> ve
+      <code v-text="'{{last_name}}'"></code>.
+    </p>
     <form @submit.prevent="emit('approve')">
       <label for="approval-sms">SMS</label>
       <textarea
@@ -49,7 +55,7 @@ function edit(field: keyof Draft, event: Event) {
         aria-describedby="sms-count"
         @input="edit('sms', $event)"
       />
-      <p id="sms-count">{{ [...draft.sms].length }} / 160 karakter</p>
+      <p id="sms-count">Şablon: {{ [...draft.sms].length }} karakter</p>
       <label for="approval-subject">E-posta konusu</label>
       <textarea
         id="approval-subject"
@@ -60,7 +66,7 @@ function edit(field: keyof Draft, event: Event) {
         @input="edit('email_subject', $event)"
       />
       <p id="subject-count">
-        {{ [...draft.email_subject].length }} / 80 karakter
+        Şablon: {{ [...draft.email_subject].length }} karakter
       </p>
       <label for="approval-body">E-posta gövdesi</label>
       <textarea
@@ -71,6 +77,15 @@ function edit(field: keyof Draft, event: Event) {
         @input="edit('email_body', $event)"
       />
       <p v-if="error" role="alert">{{ error }}</p>
+      <div v-if="lengths" aria-live="polite">
+        <p v-if="lengths.max_sms_chars != null">
+          En uzun SMS: {{ lengths.max_sms_chars }}/160 karakter
+        </p>
+        <p v-if="lengths.max_email_subject_chars != null">
+          En uzun e-posta konusu: {{ lengths.max_email_subject_chars }}/80
+          karakter
+        </p>
+      </div>
       <p v-if="approved" role="status">
         {{
           dispatched

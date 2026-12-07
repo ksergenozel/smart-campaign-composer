@@ -1,3 +1,5 @@
+import { personalizationError } from './approvals'
+
 export type DeliveryStatus = {
   delivery_id: string
   queued: number
@@ -14,10 +16,18 @@ export async function startDelivery(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ approval_id: approvalID }),
   })
-  if (response.status === 409)
+  if (response.status === 422) {
+    const result = await response.json()
+    throw new Error(personalizationError(result.code))
+  }
+  if (response.status === 409) {
+    const result = await response.json()
+    if (result.code === 'template_approval_required')
+      throw new Error('Kişiselleştirme için taslağı yeniden onayla.')
     throw new Error(
       'Eski onayla gönderim başlatılamaz. Brief’e dön, kitleyi yeniden bul ve tekrar onayla.',
     )
+  }
   if (response.status === 404) {
     throw new Error('Onay bulunamadı. Yeniden onaylamak için taslağı düzenle.')
   }

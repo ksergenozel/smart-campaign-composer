@@ -27,8 +27,8 @@ type Queryer interface {
 }
 
 type Recipient struct {
-	ID         string
-	SMS, Email bool
+	ID, FirstName, LastName string
+	SMS, Email              bool
 }
 
 func MatchingUsers(ctx context.Context, q Queryer, segment Segment, at time.Time) ([]Recipient, error) {
@@ -61,7 +61,7 @@ func MatchingUsers(ctx context.Context, q Queryer, segment Segment, at time.Time
 		}
 		where = append(where, clause)
 	}
-	rows, err := q.QueryContext(ctx, `SELECT u.id, u.sms_opt_in AND COALESCE(btrim(u.phone),'') <> '',
+	rows, err := q.QueryContext(ctx, `SELECT u.id, u.first_name, COALESCE(u.last_name,''), u.sms_opt_in AND COALESCE(btrim(u.phone),'') <> '',
   u.email_opt_in AND COALESCE(btrim(u.email),'') <> '' FROM users u WHERE `+strings.Join(where, " AND ")+` ORDER BY u.id`, args...)
 	if err != nil {
 		return nil, err
@@ -70,7 +70,7 @@ func MatchingUsers(ctx context.Context, q Queryer, segment Segment, at time.Time
 	var users []Recipient
 	for rows.Next() {
 		var u Recipient
-		if err := rows.Scan(&u.ID, &u.SMS, &u.Email); err != nil {
+		if err := rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.SMS, &u.Email); err != nil {
 			return nil, err
 		}
 		users = append(users, u)
