@@ -1,8 +1,12 @@
 # Gönderim görevleri
 
+## Etkin görev
+
+- [ ] Onayları, gönderim işlerini ve durumlarını PostgreSQL’de kalıcı tut. [Kabul ölçütleri](SPEC.md#kalıcılık-dilimi-onaylar-ve-gönderim). Veri modeli onayından sonra uygulamaya geç.
+
 ## Sıradaki
 
-- [ ] Kalıcı kuyruk, kanal başına hız sınırı, sınırlı yeniden deneme ve denemeler arası tekilleştirmeyi sağlayıcı hatası, gecikme ve `429` ile doğrula.
+- [ ] Kanal başına hız sınırını, sınırlı yeniden denemeyi ve denemeler arası tekilleştirmeyi sağlayıcı hatası, gecikme ve `429` ile doğrula.
 
 ## Tamamlananlar
 

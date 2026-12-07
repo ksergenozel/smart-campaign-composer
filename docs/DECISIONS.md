@@ -24,6 +24,16 @@ Her karar için açıklayıcı bir başlık, **Durum** (öneri / kabul edildi / 
 
 **Alternatif ve bedeli:** Birleştirmeden önce her alanı ayrı ayrı tamamlamak. Bu yaklaşım kullanıcı akışıyla ilgili geri bildirimi geciktirir ve bileşenlerin birlikte çalışmasındaki eksikleri geç ortaya çıkarır.
 
+### Ana veritabanı olarak PostgreSQL kullan
+
+**Durum:** Kabul edildi.
+
+**Seçim ve gerekçe:** Onayları ve kalıcı gönderim kuyruğunu PostgreSQL’de tut. Sahte kullanıcıları, alışveriş olaylarını ve kanal izinlerini sonraki kitle diliminde aynı veritabanına ekle. Böylece Go API ve gönderim işçisi tek veritabanına dayanır. Ayrı kuyruk servisi ekleme. Kurulum `docker compose up` ile, testler API anahtarı olmadan Docker’da çalışmaya devam etmeli.
+
+**Alternatif ve bedeli:** SQLite ayrı servis gerektirmez ve vaka ölçeğindeki sahte veri için yeterlidir; aynı veritabanı dosyasına yazan işlemleri sıraya alır. PostgreSQL eşzamanlı yazan işlemleri yönetmek için daha fazla seçenek sunar. Karşılığında Compose’a bir veritabanı servisi, Go sürücüsü ve veritabanı hazırlık kontrolü gerekir.
+
+Bu karar veritabanı seçimini kapsar. Veri modeli ortak inceleme ve onaydan sonra kesinleşir. İlk kapsam için bkz. [gönderim kalıcılığı](delivery/SPEC.md#kalıcılık-dilimi-onaylar-ve-gönderim).
+
 ### Git geçmişini okunabilir tut
 
 **Durum:** Kabul edildi.

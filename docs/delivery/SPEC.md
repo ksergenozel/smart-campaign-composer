@@ -25,3 +25,21 @@
 Bu ilk dilimde yalnızca sahte sağlayıcı ve mevcut örnek veri ile uçtan uca gönderim gösterilir. Kalıcı kuyruk, kanal başına 100 mesaj/s sınırı, sınırlı yeniden deneme, denemeler arası teslimat tekilleştirmesi ve sağlayıcının `429` senaryoları sonraki çekirdek güvenilirlik dilimine aittir. Ölçümler ve sağlık kontrolü [takip diliminde](../tracking/SPEC.md) tamamlanır.
 
 **Ertelenen bonus:** Zamanlanmış gönderim.
+
+## Kalıcılık dilimi: Onaylar ve gönderim
+
+**Hedef:** İlk demodaki beş adımı koru. Onayları, gönderim işlerini ve durumlarını [ana PostgreSQL veritabanında](../DECISIONS.md#ana-veritabanı-olarak-postgresql-kullan) sakla.
+
+### Kalıcılık kabul ölçütleri
+
+- Go servisi yeniden başlatılınca kaydedilmiş onay, aynı kimlikle gönderim başlatmak için kullanılabilir. Bekleyen işler işlenmeye devam eder; gönderim kimliği ve tamamlanmış işlerin durumu korunur.
+- Aynı onayla eşzamanlı başlatma istekleri aynı gönderim kimliğini döndürür. İstekleri servis yeniden başladıktan sonra tekrarlamak yeni iş oluşturmaz.
+- `docker compose up` ek kurulum veya API anahtarı istemeden demoyu başlatır. `make test`, geçici gerçek PostgreSQL üzerinde kalıcılık ve eşzamanlı başlatma davranışını Docker içinde doğrular.
+
+### Kalıcılık hata davranışı
+
+- Bir gönderim ve ona ait işler eksik kaydedilirse başlatma başarılı sayılmaz. Veritabanına ulaşılamadığında sunucu güvenli bir hata döndürür; arayüz düzenlenen metni korur.
+
+### Kalıcılık kapsamı dışında
+
+Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sağlayıcı hataları ve `429`, sınırlı yeniden deneme, sağlayıcı kabul edip sonuç kaydedilemediğinde yeniden denemeler arası tekilleştirme bir sonraki gönderim dilimine aittir. Veri modeli, şema ve migration uygulaması bu kabul ölçütleriyle kesinleşmez; önce veri modeli onaylanır.
