@@ -16,7 +16,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Seçim ve gerekçe:** `approvals` doğrulanmış segmenti ve onaylı metni değişmez olarak saklar. `deliveries` bir onayla başlatılan gönderimi temsil eder (`approval_id` benzersiz). `delivery_jobs` alıcı ve kanal başına bir iş saklar (`delivery_id`, `recipient_id`, `channel` birleşimi benzersiz). Gönderimi ve tüm işlerini tek işlemde yaz. Sıfır alıcılı gönderimin de kimliği kalır. Canlı sayaçları işlerden hesapla; işçi onaylanan metni okur.
 
-**Alternatif ve bedeli:** Onay ile gönderimi aynı kayıtta tutmak bir tabloyu azaltır, ancak açık başlatma adımını ve sıfır alıcılı gönderimleri onay kaydının değişken durumuna bağlar. Ayrı `campaigns` tablosunu, taslağı yeniden açma veya onayları tek kampanya altında gruplama ihtiyacı oluşana kadar ertele. Bu dilim aynı onay altında çift iş açılmasını önler; farklı onaylar arası tekilleştirme kuralı açık kalır.
+**Alternatif ve bedeli:** Onay ile gönderimi aynı kayıtta tutmak bir tabloyu azaltır, ancak açık başlatma adımını ve sıfır alıcılı gönderimleri onay kaydının değişken durumuna bağlar. Ayrı `campaigns` tablosunu, taslağı yeniden açma veya onayları tek kampanya altında gruplama ihtiyacı oluşana kadar ertele. Bu dilim aynı onay altında çift iş açılmasını önler. Farklı onaylar için bkz. [mesaj tekrarını önleme kararı](#yeniden-deneme-ve-mesaj-tekrarını-ayrı-ele-al).
 
 ## Sonucu belirsiz işi otomatik gönderme
 
@@ -36,8 +36,8 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Yeniden deneme ve mesaj tekrarını ayrı ele al
 
-**Durum:** Öneri. [Güvenilirlik ölçütleri](SPEC.md#güvenilirlik-dilimi-hız-sınırı-ve-güvenli-yeniden-deneme) onayından sonra kesinleşir.
+**Durum:** Kabul edildi. Bkz. [güvenilirlik ölçütleri](SPEC.md#güvenilirlik-dilimi-hız-sınırı-ve-güvenli-yeniden-deneme).
 
-**Seçim ve gerekçe:** Aynı iş için değişmeyen teslimat anahtarı, sağlayıcı yanıtı kaybolduğunda aynı işin iki kez teslim edilmesini engeller. Buna ek olarak, farklı onaylardaki aynı alıcı, kanal ve birebir aynı gönderim içeriği için ikinci teslimatı atlamayı öneriyoruz. Böylece aynı işin yeniden denenmesi ile aynı mesajın yeni bir işte istenmesi ayrı kurallarla test edilir.
+**Seçim ve gerekçe:** Sağlayıcı kabul kaydında teslimat anahtarı benzersizdir ve aynı işin yeniden denemelerinde değişmez. Farklı onaylar için aynı alıcıya, aynı kanaldan, birebir aynı son içeriğin daha önce kabul edilmesini varsayılan gönderim politikasıyla kontrol et. Kabul geçmişinde içerik için benzersizlik kısıtı koyma. Önceki kalıcı ret bir kabul sayılmaz. Atlanan işi ayrı göster.
 
-**Alternatif ve bedeli:** Tekilleştirmeyi yalnızca onay veya iş içinde tutmak, sonraki kampanyada aynı metnin bilinçli olarak yeniden kullanılmasına izin verir; kullanıcı yeni bir onay açarsa aynı mesaj tekrar gidebilir. Onaylar arası tekilleştirme ise bilinçli, birebir aynı yeniden gönderimi de engeller. Case süre sınırı tanımlamıyor; bu davranış uygulamadan önce netleşmeli.
+**Alternatif ve bedeli:** Yalnızca iş anahtarına bakmak yeni onayla aynı mesajın tekrar gitmesine izin verir. İçeriğe kalıcı benzersizlik kısıtı koymak ise ileride bilinçli gönderimi engeller. Süre dolunca otomatik izin verme, gönderim niyetini kanıtlamaz. İhtiyaç doğduğunda ayrı bir açık işlem, yeni onay ve yeni teslimat anahtarıyla tekrar gönderim eklenebilir; kendi yeniden denemeleri, izin kontrolü ve hız sınırı geçerli kalır. Bu dilimde bu istisna için arayüz, API veya şema alanı ekleme.

@@ -2,6 +2,38 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Etkin dilim: Hız sınırı ve güvenli yeniden deneme
+
+**Hedef:** Sahte sağlayıcı hatalarından güvenli biçimde toparlan; aynı mesajın ikinci teslimatını önle ve arayüzde atlanan işleri ayırt et.
+
+**Mimari:** Tek Go işçisi ve PostgreSQL ile devam et. Deneme durumu işler üzerinde, sahte sağlayıcının kabulü ayrı bir tabloda saklanır. [Onaylanan gereksinimler](SPEC.md#güvenilirlik-dilimi-hız-sınırı-ve-güvenli-yeniden-deneme) · [Tekilleştirme kararı](DECISIONS.md#yeniden-deneme-ve-mesaj-tekrarını-ayrı-ele-al).
+
+**Sınırlar:** Yeni bağımlılık, servis veya API anahtarı yok. Kanal başına kayan bir saniyede en fazla 100 gönderim çağrısı. İş başına en fazla üç çağrı. Onay, kanal izni, gerçek mesaj göndermeme ve klavye akışı korunur.
+
+### 1. Kalıcı kabul ve **Atlandı** durumu
+
+**Dosyalar:** `backend/internal/storage/postgres.go`, `backend/internal/storage/migrations/002_delivery_reliability.sql`, `backend/internal/delivery/{mock,handler,store,worker,reliability_test}.go`, `backend/cmd/api/main.go`, `frontend/src/api/delivery.ts`, `frontend/src/components/DeliveryStep.vue`.
+
+- [ ] **Kırmızı:** `TestAcceptedContentIsSkippedAcrossApprovals` aynı alıcı/kanal/içerikle iki farklı onay başlatır. İlkinde `sent: 1`, ikincisinde `skipped: 1` ve `sent: 0`, toplamda bir sağlayıcı kabulü bekle. İki onay eşzamanlı başlatıldığında da toplamda tek kabul ve tek atlama olmalı. Alıcı, kanal, gövde veya e-posta konusu tek başına değişirse ayrı kabul; önceki ret varsa atlama yok. `TestProviderAcceptanceIsIdempotent` aynı iş kimliğiyle kabulden sonra kaybolan yanıtı ve yeni sağlayıcı örneğiyle güvenli tekrarı doğrular. `TestReliabilityMigrationPreservesSentJobs` eski şema ile bir `sent` işi kurar; yükseltme iki kez çalışınca iş, onay ve gönderim kimliği korunmalı ve aynı içerik yeniden teslim edilmemeli. `make test` ile bu davranışların eksik olduğunu gör.
+- [ ] **Yeşil:** İlk şemadan sonra tek işlemde numaralı migration uygula. `delivery_jobs` tablosuna `attempts`, `next_attempt_at`, `skipped` durumu; sağlayıcı için `provider_receipts(job_id PRIMARY KEY, accepted_at)` ekle. İçerik için benzersizlik kısıtı ekleme. Kabul geçmişindeki alıcı ve kanal işten, konu ve gövde değişmez onaydan okunur. `Message.JobID int64` teslimat anahtarıdır; `NewMockProvider(db *sql.DB) *MockProvider`, `Send(context.Context, Message) error` ve `Accepted(context.Context, int64) (bool, error)` sağlar. Kabul kaydı sağlayıcı yanıtından önce yazılır. İşçi önce kendi kabulünü, sonra eşleşen başka kabulü kontrol eder. Yükseltilmiş demoda eski `sent` durumları da önceki kabul kanıtı sayılır; `failed` ve `uncertain` sayılmaz. İşçi aynı işin kabulünü `sent`, başka işin eşleşen kabulünü `skipped` yapar. Her iki durumda yeni sağlayıcı çağrısı yapmaz. `Status.Skipped` alanını API’ye ekle; Vue’da **Atlandı** sayacını göster ve sıfır alıcı mesajından ayır.
+- [ ] **Doğrula:** `make test` geçer. Ayrı Compose projesinde iki ayrı onayla aynı örnek mesajı çalıştır; gerçek tarayıcıda ilk gönderim **Gönderildi**, ikincisi **Atlandı** gösterir. Var olan hedef ve izin testleri geçmeye devam eder. Commit: `Record mock delivery receipts`.
+
+### 2. Sınırlı yeniden deneme ve kanal hızı
+
+**Dosyalar:** `backend/internal/delivery/{mock,handler,store,worker,reliability_test}.go`, `backend/cmd/api/main.go`, `README.md`. Birinci adımdaki iş kimliğini, kabul sorgusunu ve migration alanlarını kullan.
+
+- [ ] **Kırmızı:** `TestRetriesHonorBackoffAndLimit` ilk denemeden sonra en az 1 s, ikinciden sonra en az 2 s bekler; `Retry-After` daha uzunsa o süre geçerli; üçüncü başarısız çağrı terminal, kalıcı ret tek çağrı. `TestRetriesSurviveRestart` bekleme ve sayacı yeni işçide korur; son çağrının kabul yanıtı kaybolduysa kabul kaydını okuyup dördüncü çağrı yapmaz. `TestChannelRateLimit` her kanalda bir saniyelik yarı açık aralıkları kontrol eder, yeniden denemeleri sayar, diğer kanalın hızını paylaşmadığını ve yeniden başlatmada sınırın aşılmadığını doğrular. `make test` ile ilgili davranışların eksik olduğunu gör.
+- [ ] **Yeşil:** Sahte sağlayıcı başarı, gecikme, geçici hata, kalıcı ret, `429` ve kabulden sonra yanıt kaybını belirlenebilir biçimde üretir. `ProviderError{Retryable bool, RetryAfter time.Duration}` ile ret ve bekleme bilgisini taşı. Kuyruktan yalnız zamanı gelen işi seç. Kabul ve tekrar kontrolünü tamamladıktan sonra, çağrıdan hemen önce deneme sayısını kalıcı artır. Bu yazımdan sonra servis kapanırsa ayrılan deneme bütçesini geri verme. Her çağrıya 5 s zaman aşımı uygula. Sonuç belirsizse yeniden başlatmada önce kalıcı kabulü sorgula; kabul yoksa kalan deneme bütçesiyle aynı anahtarı kullan, aksi halde başarısız iş olarak sonlandır. Sıradaki deneme zamanını PostgreSQL’de sakla. Kanal başına çağrılar arasında en az 10 ms bırak; işçi yeniden başladığında ilk çağrıdan önce en az 1 s bekle. Bekleyen bir kanal veya iş diğer kanalın hazır işini bloke etmesin. Kabul sorgusu gönderim girişimi sayılmaz.
+- [ ] **Doğrula:** `make check` geçer. `docker compose up --build` ile anahtarsız demoyu ve klavye akışını doğrula. Kayıp yanıt, `429`, terminal hata ve **Atlandı** sonuçlarını test kaydına yaz. README sınırlarını güncelle, [görevi](TASKS.md) yalnızca sonuçlar geçince kapat. Commit: `Retry mock deliveries within channel limits`.
+
+### İnceleme odağı
+
+- Kabulden sonra yanıt kaybı ve üçüncü denemede yeniden başlatma: aynı kabul tekrar yazılmaz.
+- İki farklı onay aynı anda başlatıldığında tek kabul, bir atlama; aynı onayı yeniden başlatmak ise yeni iş yaratmaz.
+- E-postada sadece konu değişince yeni teslimat; sağlayıcı kalıcı ret vermişse aynı içerik yeniden onaylanabilir.
+- Eski Compose volume’u yükseltilirken gönderim geçmişi korunur ve bilinen tekrarlar atlanır.
+- Durum ekranı tüm işleri atlanan gönderimi sıfır alıcılı gönderim gibi göstermez.
+
 ## Tamamlanan dilim: PostgreSQL kalıcılığı
 
 **Hedef:** Mevcut arayüzü koru. Onay, gönderim ve işleri PostgreSQL’de sakla; yeniden başlatma ve eşzamanlı başlatmayı gerçek veritabanıyla doğrula.
