@@ -1,6 +1,9 @@
 # Kitle görevleri
 
+## Etkin görev
+
+- [ ] Örnek kampanya isteğinden kitle önizlemesine klavyeyle geç. Segmenti, eşleşme sayısını, geri dönüşü ve yeniden denemeyi [kabul ölçütlerine](SPEC.md) göre doğrula.
+
 ## Sıradaki
 
-- [ ] Örnek kampanya isteği için ilk segment önizlemesini tanımla ve test et.
-- [ ] Geçersiz kuralları ve kanal izni senaryolarını doğrula.
+- [ ] Kanal izinlerine göre gönderime uygun kişi sayılarını doğrula.
