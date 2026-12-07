@@ -47,23 +47,23 @@ Taslak düzenleme, kişiselleştirme, gerçek Claude bağdaştırıcısı, öniz
 
 Kural dilini genişletme, yeni kitle verisi, kişiselleştirme, otomatik model geçişi, ücretli canlı model karşılaştırması ve gerçek SMS/e-posta. Model kimliği ve istemci seçimi uygulama planında kesinleşir.
 
-## Kişiselleştirme dilimi: Adı yerleştir ve son metni doğrula
+## Kişiselleştirme dilimi: Ad ve soyadla son metni doğrula
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
-**Hedef:** Pazarlamacı onayladığı SMS, e-posta konusu veya gövdesinde `{{first_name}}` kullanabilsin. Yalnız doğrulanmış, alıcıya özel metin sahte sağlayıcıya ulaşsın.
+**Hedef:** Pazarlamacı SMS, e-posta konusu veya gövdesinde `{{first_name}}` ve `{{last_name}}` kullanabilsin. Yalnız doğrulanmış, alıcıya özel metin sahte sağlayıcıya ulaşsın.
 
 ### Kabul ölçütleri
 
-- Tek değişken `{{first_name}}`. Üç alanda da, birden fazla kez kullanılabilir. Bilinmeyen değişkeni, bozuk yer tutucuyu ve desteklenmeyen şablon sözdizimini model çıktısında ve düzenlenen içerikte sunucu reddeder. Olağan düz metin geçerli kalır. Claude, brief açıkça adla hitap istiyorsa yer tutucuyu kullanabilir; alıcı adı ve diğer kayıtlar Claude’a verilmez. Anahtarsız demoda değişkeni önizlemede elle ekleyebilirsin.
-- Önizleme ve onay ekranı desteklenen değişkeni ve ekrandaki sayacın hangi metni ölçtüğünü açıklar. Onay, yer tutuculu metni değiştirmeden saklar. Düzenleme mevcut onayı geçersiz kılar. Hatalı onayda metin korunur ve kullanıcı klavyeyle düzeltebilir.
-- Gönderim başlatılırken sunucu onaylı şablonu, [kitledeki ve kanal izni olan](../audience/SPEC.md#kitle-dilimi-brief-kataloğu-kural-sözleşmesi-ve-seed) her alıcı için kendi kayıtlı adıyla doldurur. Ad, şablon olarak tekrar yorumlanmaz. Metin, alıcı ve kanal bazında doğrulanır; oluşturulan SMS en fazla 160, e-posta konusu en fazla 80 Unicode karakterdir. SMS sınırı yalnız SMS için, konu sınırı yalnız e-posta için kontrol edilir.
-- Başlatılan kişiselleştirilmiş işin son metni saklanır. Yeniden deneme veya yeniden başlatma adı yeniden okumaz. [Tekilleştirme](../delivery/DECISIONS.md#yeniden-deneme-ve-mesaj-tekrarını-ayrı-ele-al) aynı alıcı ve kanal için onay şablonuna değil, sağlayıcıya giden son metne bakar. E-postada konu ile gövde birlikte karşılaştırılır. Daha önce kabul edilmiş düz metin, yeni şablon aynı son metni üretirse tekrar gönderilmez. Eski işlerin durumu ve gönderim geçmişi korunur.
+- Yalnız `{{first_name}}` ve `{{last_name}}` desteklenir. İkisi de üç alanda, birden fazla kez kullanılabilir. Bilinmeyen veya bozuk yer tutucuyu sunucu model çıktısında ve düzenlenen şablonda reddeder. Düz metin çalışmaya devam eder. Claude, brief açıkça isimle hitap istiyorsa bu yer tutucuları kullanabilir; alıcı kayıtları Claude’a verilmez. Anahtarsız demoda değişkenleri önizlemede elle ekleyebilirsin.
+- Sunucu onay isteğinde, [kitledeki ve ilgili kanala uygun](../audience/SPEC.md#kitle-dilimi-brief-kataloğu-kural-sözleşmesi-ve-seed) her alıcı için şablonu kendi kayıtlı ad ve soyadıyla doldurur. Metne eklenen ad ve soyad yeniden şablon olarak yorumlanmaz. SMS için en fazla 160, e-posta konusu için en fazla 80 Unicode karakter kabul edilir. Ekran, onay kontrolünden sonra kanal başına en uzun somut metnin uzunluğunu ve sınırını adları göstermeden gösterir. İki alan da birer kez kullanılmışsa bu, aynı kişinin ad ve soyadı toplamının en uzun olduğu sonucu verir; farklı kişilerin maksimumları birleştirilmez. Uygun alıcısı olmayan kanal için maksimum gösterilmez.
+- Onay, geçerli şablonu olduğu gibi saklar. Düzenleme mevcut onayı ve hesaplanan uzunlukları geçersiz kılar. Hatalı onayda metin korunur ve kullanıcı klavyeyle düzeltebilir.
+- Gönderim başlatılırken sunucu aynı kontrolü güncel ad, soyad ve kanal uygunluğuyla tekrar yapar. Başlatılan kişiselleştirilmiş işin son metni saklanır. Yeniden deneme veya yeniden başlatma alıcı adını ve soyadını yeniden okumaz. [Tekilleştirme](../delivery/DECISIONS.md#yeniden-deneme-ve-mesaj-tekrarını-ayrı-ele-al) aynı alıcı ve kanal için onay şablonuna değil, sağlayıcıya giden son metne bakar. E-postada konu ile gövde birlikte karşılaştırılır. Daha önce kabul edilmiş düz metin, yeni şablon aynı son metni üretirse tekrar gönderilmez. Eski işlerin durumu ve gönderim geçmişi korunur. Daha önce düz metin olarak onaylanan bir yer tutucu, yeni onay olmadan kişiselleştirme talimatı sayılmaz.
 
 ### Hata davranışı
 
-- Uygun bir alıcının ilgili kanalında gereken ad eksikse veya son metin sınırı aşıyorsa gönderimin tamamını başlatmadan durdur. İş, gönderim kaydı veya sağlayıcı çağrısı oluşmaz. Arayüz engelin nedenini kişisel veri göstermeden açıklar. Kullanıcı onaya dönebilir, içeriği kısaltabilir veya yer tutucuyu kaldırabilir ve yeniden onaylayabilir. Onaysız veya eski onaylı düzenleme gönderilemez. Kanal izni olmayan kişiye iş açılmaz; o kişinin adı veya metin uzunluğu gönderimi engellemez.
-- Uzunluk sınırını aşan metni kısaltma ve eksik adın yerine sessizce başka söz koyma. Sıfır uygun alıcı normal sıfır iş sonucudur.
+- Uygun bir alıcıda kullanılan ad veya soyad eksikse ya da son metin ilgili sınırı aşıyorsa onayı kaydetme. Aynı hata gönderim başlatılırken ortaya çıkarsa gönderim ve iş kayıtları oluşmaz, sağlayıcı çağrılmaz. Arayüz hata türünü ve varsa hesaplanabilen maksimum uzunlukları kişisel veri göstermeden açıklar. Kullanıcı metni kısaltabilir veya yer tutucuyu kaldırıp yeniden onaylayabilir. Uygun olmayan kanal veya kullanılmayan ad/soyad alanı kontrolü engellemez.
+- Uzunluk sınırını aşan metni kısaltma ve eksik değer için sessizce varsayılan hitap ekleme. Sıfır uygun alıcı normal sıfır iş sonucudur.
 
 ### Kapsam dışı
 

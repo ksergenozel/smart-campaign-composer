@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] `{{first_name}}` şablonunu ve alıcıya özel son metni doğrula. [Kabul ölçütleri](SPEC.md#kişiselleştirme-dilimi-adı-yerleştir-ve-son-metni-doğrula).
+- [ ] `{{first_name}}` ve `{{last_name}}` ile oluşan son metni onayda ve gönderimde doğrula. [Kabul ölçütleri](SPEC.md#kişiselleştirme-dilimi-ad-ve-soyadla-son-metni-doğrula).
 
 ## Sıradaki
 

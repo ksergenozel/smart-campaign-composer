@@ -44,11 +44,11 @@ Veri modeli kararları için bkz. [onay ve gönderim kayıtları](delivery/DECIS
 
 ### Kişiselleştirilmiş metni iş başlamadan sabitle
 
-**Durum:** Öneri. [Kişiselleştirme kabul ölçütleri](content/SPEC.md#kişiselleştirme-dilimi-adı-yerleştir-ve-son-metni-doğrula) incelemede.
+**Durum:** Kabul edildi. Bkz. [kişiselleştirme kabul ölçütleri](content/SPEC.md#kişiselleştirme-dilimi-ad-ve-soyadla-son-metni-doğrula).
 
-**Seçim ve gerekçe:** Onayda yalnız `{{first_name}}` içeren şablonu sakla. Gönderim başlatılırken uygun alıcıların son metnini üret, doğrula ve işlerle birlikte tek işlemde sakla. Bir alıcı veya kanal doğrulanamazsa hiçbir iş açma. Böylece kullanıcı açıkça düzeltip yeniden onaylayabilir. Denemeler boyunca metin ve tekilleştirme karşılaştırması sabit kalır.
+**Seçim ve gerekçe:** `{{first_name}}` ve `{{last_name}}` ile her uygun alıcının son metnini ayrı hesapla. Kanal başına maksimum uzunluğu onayda göster. Gönderim başlatılırken güncel verilerle yeniden doğrula ve son metni işlerle birlikte tek işlemde sakla. Eksik kullanılan değer veya taşma, onayı ya da gönderimin tamamını durdurur. Denemelerde metin ve tekilleştirme karşılaştırması sabit kalır.
 
-**Alternatif ve bedeli:** İşçide her denemede adı okumak daha az iş verisi saklar ancak ad değişirse aynı teslimat anahtarıyla farklı metin gönderilebilir. Yalnız hatalı alıcıyı atlamak geçerli işleri ilerletir, fakat onaylanan kitlenin bir bölümüne gönderim başlamış olur. Metni kesmek veya varsayılan bir hitap eklemek onaylanmış içeriği sessizce değiştirir. İlk dilimde bu davranışlar kapsam dışı.
+**Alternatif ve bedeli:** Ad ve soyadın en uzun değerlerini ayrı ayrı toplamak iki farklı kişiyi birleştirebilir ve geçerli mesajı engeller. İşçide her denemede adı okumak daha az veri saklar, ancak alıcı kaydı değişirse aynı teslimat anahtarıyla farklı metin oluşabilir. Hatalı alıcıları atlamak kısmi gönderim başlatır. Uzun metni kesmek veya varsayılan bir hitap eklemek onaylanan içeriği sessizce değiştirir.
 
 ### Git geçmişini okunabilir tut
 
