@@ -1,6 +1,9 @@
 # Gönderim görevleri
 
+## Etkin görev
+
+- [ ] Onaylı kopyayı kanal izinleriyle kuyruğa al, sahte sağlayıcıya asenkron ilet ve temel durumu klavyeyle izle. Bkz. [kabul ölçütleri](SPEC.md).
+
 ## Sıradaki
 
-- [ ] Onaylanan bir taslağı sahte sağlayıcıya asenkron olarak gönder.
-- [ ] Hata senaryolarında kanal izinlerini, hız sınırını, yeniden denemeyi ve yinelenen gönderimlerin önlendiğini doğrula.
+- [ ] Kalıcı kuyruk, kanal başına hız sınırı, sınırlı yeniden deneme ve denemeler arası tekilleştirmeyi sağlayıcı hatası, gecikme ve `429` ile doğrula.
