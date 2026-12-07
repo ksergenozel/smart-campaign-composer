@@ -1,8 +1,11 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] `{{first_name}}` şablonunu ve alıcıya özel son metni doğrula. [Kabul ölçütleri](SPEC.md#kişiselleştirme-dilimi-adı-yerleştir-ve-son-metni-doğrula).
+
 ## Sıradaki
 
-- [ ] Kişiselleştirme değişkenlerini ve yerine konduktan sonraki uzunlukları doğrula.
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması

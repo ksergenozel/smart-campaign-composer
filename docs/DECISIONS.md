@@ -42,6 +42,14 @@ Veri modeli kararları için bkz. [onay ve gönderim kayıtları](delivery/DECIS
 
 **Alternatif ve bedeli:** İlk `net/http` önerisi yeni bağımlılık getirmiyordu. Buna karşılık SSE çerçeveleri, sağlayıcı hataları ve akış yönetimi için bize daha fazla kod bırakıyordu. SDK yeni bir bağımlılık getirir ve uygulamaya özgü JSON parçalarını veya iş kurallarını doğrulamaz. Daha yüksek effort veya Sonnet, [canlı karşılaştırmada](content/TASKS.md#canlı-claude-karşılaştırması) kalite için değerlendirilebilir; bu dilimde otomatik yedek ekleme.
 
+### Kişiselleştirilmiş metni iş başlamadan sabitle
+
+**Durum:** Öneri. [Kişiselleştirme kabul ölçütleri](content/SPEC.md#kişiselleştirme-dilimi-adı-yerleştir-ve-son-metni-doğrula) incelemede.
+
+**Seçim ve gerekçe:** Onayda yalnız `{{first_name}}` içeren şablonu sakla. Gönderim başlatılırken uygun alıcıların son metnini üret, doğrula ve işlerle birlikte tek işlemde sakla. Bir alıcı veya kanal doğrulanamazsa hiçbir iş açma. Böylece kullanıcı açıkça düzeltip yeniden onaylayabilir. Denemeler boyunca metin ve tekilleştirme karşılaştırması sabit kalır.
+
+**Alternatif ve bedeli:** İşçide her denemede adı okumak daha az iş verisi saklar ancak ad değişirse aynı teslimat anahtarıyla farklı metin gönderilebilir. Yalnız hatalı alıcıyı atlamak geçerli işleri ilerletir, fakat onaylanan kitlenin bir bölümüne gönderim başlamış olur. Metni kesmek veya varsayılan bir hitap eklemek onaylanmış içeriği sessizce değiştirir. İlk dilimde bu davranışlar kapsam dışı.
+
 ### Git geçmişini okunabilir tut
 
 **Durum:** Kabul edildi.
