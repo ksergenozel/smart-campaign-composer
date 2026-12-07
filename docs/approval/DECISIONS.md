@@ -4,7 +4,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Onay anındaki kopyayı sunucuda kaydet
 
-**Durum:** Öneri.
+**Durum:** Kabul edildi.
 
 **Seçim ve gerekçe:** Sunucu segmenti ve son metni tekrar doğrular, onaylanan kopyayı bellekte tutar ve bir onay kimliği döndürür. Sonraki düzenlemeler bu kaydı değiştiremez. Bu ilk dilim ayrı servis gerektirmez; uygulama yeniden başlarsa onaylar silinir.
 

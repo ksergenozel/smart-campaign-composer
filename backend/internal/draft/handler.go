@@ -11,7 +11,7 @@ import (
 	"smart-campaign-composer/backend/internal/campaignhttp"
 )
 
-type messageDraft struct {
+type Draft struct {
 	SMS          string `json:"sms"`
 	EmailSubject string `json:"email_subject"`
 	EmailBody    string `json:"email_body"`
@@ -28,7 +28,7 @@ func NewHandler(generate func(context.Context, string, func(field, text string) 
 
 		ctx, cancel := context.WithCancel(r.Context())
 		defer cancel()
-		var result messageDraft
+		var result Draft
 		started := false
 		encoder := json.NewEncoder(w)
 		controller := http.NewResponseController(w)
@@ -71,7 +71,7 @@ func NewHandler(generate func(context.Context, string, func(field, text string) 
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil || !result.valid() {
+		if err != nil || !result.Valid() {
 			if started {
 				_ = write(map[string]string{"type": "error"})
 			} else {
@@ -80,14 +80,14 @@ func NewHandler(generate func(context.Context, string, func(field, text string) 
 			return
 		}
 		_ = write(struct {
-			Type  string       `json:"type"`
-			Draft messageDraft `json:"draft"`
+			Type  string `json:"type"`
+			Draft Draft  `json:"draft"`
 		}{"done", result})
 	})
 	return mux
 }
 
-func (d messageDraft) valid() bool {
+func (d Draft) Valid() bool {
 	return strings.TrimSpace(d.SMS) != "" && utf8.RuneCountInString(d.SMS) <= 160 &&
 		strings.TrimSpace(d.EmailSubject) != "" && utf8.RuneCountInString(d.EmailSubject) <= 80 &&
 		strings.TrimSpace(d.EmailBody) != ""

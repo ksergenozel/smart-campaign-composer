@@ -5,7 +5,7 @@
 - Pazarlamacı taslağı önizleyebilir, düzenleyebilir ve onaylayabilir.
 - Açık onay olmadan gönderim yapma. Son düzenlemeleri doğrula ve onaylanan sürümü gönder.
 
-## Etkin dilim: Taslağı düzenle, önizle ve onayla
+## İlk dilim: Taslağı düzenle, önizle ve onayla
 
 **Hedef:** [Doğrulanan içerikten](../content/SPEC.md) klavyeyle **Önizleme ve onay** adımına geç. Kitleyi ve son metni birlikte kontrol edip açıkça onayla.
 

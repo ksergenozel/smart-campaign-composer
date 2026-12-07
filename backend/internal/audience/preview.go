@@ -18,9 +18,13 @@ type User struct {
 	PurchasedAt   time.Time
 }
 
-type segment struct {
+type Segment struct {
 	City         string `json:"city"`
 	LookbackDays int    `json:"lookback_days"`
+}
+
+func (s Segment) Valid() bool {
+	return strings.TrimSpace(s.City) != "" && s.LookbackDays >= 1 && s.LookbackDays <= 365
 }
 
 func NewHandler(generate func(context.Context, string) ([]byte, error), users []User, now func() time.Time) http.Handler {
@@ -32,11 +36,11 @@ func NewHandler(generate func(context.Context, string) ([]byte, error), users []
 		}
 
 		raw, err := generate(r.Context(), brief)
-		var rule segment
+		var rule Segment
 		decoder := json.NewDecoder(bytes.NewReader(raw))
 		decoder.DisallowUnknownFields()
 		if err != nil || decoder.Decode(&rule) != nil || decoder.Decode(new(any)) != io.EOF ||
-			strings.TrimSpace(rule.City) == "" || rule.LookbackDays < 1 || rule.LookbackDays > 365 {
+			!rule.Valid() {
 			campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a supported segment.")
 			return
 		}
@@ -51,7 +55,7 @@ func NewHandler(generate func(context.Context, string) ([]byte, error), users []
 			}
 		}
 		campaignhttp.WriteJSON(w, http.StatusOK, struct {
-			Segment    segment `json:"segment"`
+			Segment    Segment `json:"segment"`
 			MatchCount int     `json:"match_count"`
 		}{rule, count})
 	})

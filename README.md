@@ -1,6 +1,6 @@
 # Smart Campaign Composer
 
-Kampanya isteğinden hedef kitleye ve akan mesaj taslağına klavyeyle ilerleyebildiğin demo. Gerçek mesaj göndermez.
+Kampanya isteğinden hedef kitleye, akan mesaj taslağına ve açık onaya klavyeyle ilerleyebildiğin demo. Gerçek mesaj göndermez.
 
 ## Çalıştırma
 
@@ -10,7 +10,7 @@ Docker ve Docker Compose gerekir. Proje kökünde:
 docker compose up
 ```
 
-[http://localhost:8080](http://localhost:8080) adresini aç. [Örnek kampanya isteğini](docs/CASE.md) yaz, `Tab` ile **Kitleyi bul** düğmesine geç ve `Enter` ile gönder. Arayüz segmenti ve eşleşen iki kişiyi gösterir. `Tab` ve `Enter` ile **İçeriği oluştur** düğmesini etkinleştir; SMS, e-posta konusu ve gövdesi parça parça görünür. **Geri** ile önceki adıma dön, hata olursa **Tekrar dene** ile yeniden başlat. Go, Node veya API anahtarı kurman gerekmez.
+[http://localhost:8080](http://localhost:8080) adresini aç. [Örnek kampanya isteğini](docs/CASE.md) yaz, `Tab` ile **Kitleyi bul** düğmesine geç ve `Enter` ile gönder. Arayüz segmenti ve eşleşen iki kişiyi gösterir. `Tab` ve `Enter` ile **İçeriği oluştur** düğmesini etkinleştir; SMS, e-posta konusu ve gövdesi parça parça görünür. Taslak doğrulanınca **Önizlemeye geç**. Kitleyi kontrol et, SMS ve e-postayı düzenle ve **Onayla** düğmesini açıkça etkinleştir. **Geri** önceki adıma döndürür. Go, Node veya API anahtarı kurman gerekmez.
 
 Durdurmak için `docker compose down` çalıştır.
 
@@ -34,4 +34,4 @@ Nginx, derlenmiş Vue arayüzünü sunar ve `/api/` isteklerini Go servisine ile
 ## Bilinen sınırlamalar
 
 - Sahte dil modeli her geçerli isteğe aynı örnek segmenti döndürür. Sayaç beş sahte kaydı gerçekten filtreler. Kalıcı başlangıç verisi ve kanal uygunluğu sonraki dilimlere aittir. `.env.example` ilerideki Claude bağlantısı içindir.
-- Sahte model sabit bir SMS ve e-posta taslağı üretir. Kişiselleştirme, düzenleme ve onay, gönderim kuyruğu, sahte gönderim sağlayıcısı ve canlı takip henüz yok. Ölçüm ve sağlık kontrolü uç noktaları da sonraki çekirdek işlerde eklenir.
+- Sahte model sabit bir SMS ve e-posta taslağı üretir. Onaylanan içerik ve segment sunucu belleğinde saklanır; yeniden başlatınca kayıtlar silinir. Onay, gönderimi başlatmaz. Kişiselleştirme, gönderim kuyruğu, sahte gönderim sağlayıcısı ve canlı takip henüz yok. Ölçüm ve sağlık kontrolü uç noktaları da sonraki çekirdek işlerde eklenir.

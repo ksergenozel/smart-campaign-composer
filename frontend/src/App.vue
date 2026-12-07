@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
+import { approveDraft } from './api/approvals'
 import { previewAudience, type AudiencePreview } from './api/audience'
 import { streamDraft, type Draft } from './api/drafts'
+import ApprovalStep from './components/ApprovalStep.vue'
 
 const brief = ref('')
 const preview = ref<AudiencePreview>()
@@ -14,6 +16,11 @@ const contentHeading = ref<HTMLHeadingElement>()
 const contentError = ref(false)
 const partialDraft = ref<Draft>()
 const completedDraft = ref<Draft>()
+const showApproval = ref(false)
+const editedDraft = ref<Draft>()
+const approvalID = ref('')
+const approvalError = ref('')
+const approvalPending = ref(false)
 let draftKey = ''
 let activeStream: AbortController | undefined
 
@@ -29,7 +36,12 @@ async function submit() {
   try {
     const result = await previewAudience(brief.value.trim())
     const key = JSON.stringify([brief.value.trim(), result.segment.city, result.segment.lookback_days])
-    if (key !== draftKey) completedDraft.value = undefined
+    if (key !== draftKey) {
+      completedDraft.value = undefined
+      editedDraft.value = undefined
+      approvalID.value = ''
+      approvalError.value = ''
+    }
     draftKey = key
     preview.value = result
   } catch {
@@ -90,6 +102,40 @@ async function backToAudience() {
   await nextTick()
   audienceHeading.value?.focus()
 }
+
+function openApproval() {
+  if (!completedDraft.value) return
+  editedDraft.value ??= { ...completedDraft.value }
+  showApproval.value = true
+}
+
+function editDraft(field: keyof Draft, value: string) {
+  if (!editedDraft.value || approvalPending.value) return
+  editedDraft.value[field] = value
+  approvalID.value = ''
+  approvalError.value = ''
+}
+
+async function approve() {
+  if (!preview.value || !editedDraft.value || approvalPending.value || approvalID.value) return
+  approvalPending.value = true
+  approvalError.value = ''
+  try {
+    approvalID.value = await approveDraft(preview.value.segment, editedDraft.value)
+  } catch (error) {
+    approvalError.value = error instanceof Error ? error.message : 'Onay kaydedilemedi. Tekrar dene.'
+  } finally {
+    approvalPending.value = false
+  }
+}
+
+async function backToContent() {
+  if (approvalPending.value) return
+  showApproval.value = false
+  approvalError.value = ''
+  await nextTick()
+  contentHeading.value?.focus()
+}
 </script>
 
 <template>
@@ -99,7 +145,18 @@ async function backToAudience() {
       <h1>Smart Campaign Composer</h1>
       <p>Kampanya isteğinden hedef kitleyi önizle ve mesaj taslağı oluştur. Gerçek mesaj gönderilmez.</p>
     </header>
-    <section v-if="showContent" aria-labelledby="content-heading">
+    <ApprovalStep
+      v-if="showApproval && preview && editedDraft"
+      :audience="preview"
+      :draft="editedDraft"
+      :pending="approvalPending"
+      :approved="!!approvalID"
+      :error="approvalError"
+      @edit="editDraft"
+      @approve="approve"
+      @back="backToContent"
+    />
+    <section v-else-if="showContent" aria-labelledby="content-heading">
       <p>Adım 3 / 5</p>
       <h2 id="content-heading" ref="contentHeading" tabindex="-1">İçerik</h2>
       <p role="status">{{ completedDraft ? 'Taslak doğrulandı.' : partialDraft ? 'Taslak oluşturuluyor. Metin geçici.' : '' }}</p>
@@ -109,6 +166,7 @@ async function backToAudience() {
         <dt>E-posta konusu</dt><dd>{{ (completedDraft || partialDraft)?.email_subject }}</dd>
         <dt>E-posta gövdesi</dt><dd>{{ (completedDraft || partialDraft)?.email_body }}</dd>
       </dl>
+      <button v-if="completedDraft" type="button" @click="openApproval">Önizlemeye geç</button>
       <button v-if="contentError" type="button" @click="generateContent">Tekrar dene</button>
       <button type="button" @click="backToAudience">Geri</button>
     </section>
