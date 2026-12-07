@@ -27,7 +27,7 @@
 
 ## Kitle dilimi: Brief kataloğu, kural sözleşmesi ve seed
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 **Hedef:** Doğal dil brief’inden doğrulanmış bir segment al. Gerçek PostgreSQL verisi üzerinde önizleme yap ve aynı kuralı onaylı gönderim yolunda kullan. Katalog ve anahtarsız testler, [sonraki canlı Claude karşılaştırmasına](../content/TASKS.md#canlı-claude-karşılaştırması) dayanak olur.
 
@@ -42,7 +42,7 @@
 ### Hata davranışı
 
 - Belirsiz veya desteklenmeyen istek için düzeltme iste ve brief’i koru. Geçersiz model çıktısında segment döndürme. Alan, operatör veya koşul atarak kapsamı genişletme. SQL’i sunucu oluşturur; değerler parametre olarak geçer.
-- **Geçiş önerisi:** Kuyruğa daha önce yazılmış işler ve gönderim geçmişi korunur. Eski veri kümesine göre onaylanmış ama henüz başlatılmamış gönderim için yeni önizleme ve onay gerekir. Daha büyük seed üzerinde eski onayla sessizce yeni işler oluşturulmaz.
+- **Geçiş kuralı:** Kuyruğa daha önce yazılmış işler ve gönderim geçmişi korunur. Eski veri kümesine göre onaylanmış ama henüz başlatılmamış gönderim için yeni önizleme ve onay gerekir. Daha büyük seed üzerinde eski onayla sessizce yeni işler oluşturulmaz.
 
 ### Kapsam dışı
 

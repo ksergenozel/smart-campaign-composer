@@ -28,7 +28,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Kitle verisi değişince eski onayla yeni iş açma
 
-**Durum:** Öneri. Kabul ölçütleriyle birlikte incelenir.
+**Durum:** Kabul edildi.
 
 **Seçim ve gerekçe:** Eski gönderimleri ve oluşturulmuş işleri koru. Başlatılmamış eski onay için yeniden önizleme ve onay iste; beş kayıtla alınan onay birkaç bin kayıtlık veri seti için kullanılmamalı.
 
