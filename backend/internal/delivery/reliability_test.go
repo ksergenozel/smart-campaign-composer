@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -109,6 +110,236 @@ func TestProviderAcceptanceIsIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertReceiptCount(t, db, 1)
+}
+
+func TestRetriesHonorBackoffAndLimit(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	calls := make(chan time.Time, 5)
+	worker, mux := testServer(db, reliabilityUsers(), func(_ context.Context, _ Message) error {
+		calls <- time.Now()
+		return context.DeadlineExceeded
+	})
+	delivery := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	runWorker(t, worker)
+	if got := waitForFinished(t, mux, delivery.DeliveryID); got.Failed != 1 || got.Sent != 0 {
+		t.Fatalf("unexpected terminal status: %+v", got)
+	}
+	if len(calls) != 3 {
+		t.Fatalf("want three calls, got %d", len(calls))
+	}
+	first, second, third := <-calls, <-calls, <-calls
+	if second.Sub(first) < time.Second || third.Sub(second) < 2*time.Second {
+		t.Fatalf("retry arrived early: %s and %s", second.Sub(first), third.Sub(second))
+	}
+}
+
+func TestMockProvider429DoesNotBlockReadyEmail(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	var smsAttempts int
+	provider.scenario = func(msg Message) mockOutcome {
+		if msg.Channel == "sms" {
+			smsAttempts++
+			if smsAttempts == 1 {
+				return mockRateLimited
+			}
+		}
+		return mockSuccess
+	}
+	type event struct {
+		channel string
+		at      time.Time
+		err     error
+	}
+	calls := make(chan event, 4)
+	users := reliabilityUsers()
+	users[0].EmailConsent = true
+	worker, mux := testServer(db, users, func(ctx context.Context, msg Message) error {
+		at := time.Now()
+		err := provider.Send(ctx, msg)
+		calls <- event{msg.Channel, at, err}
+		return err
+	})
+	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	runWorker(t, worker)
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 2})
+	if len(calls) != 3 {
+		t.Fatalf("want three calls, got %d", len(calls))
+	}
+	first, email, retry := <-calls, <-calls, <-calls
+	var limited *ProviderError
+	if first.channel != "sms" || !errors.As(first.err, &limited) || limited.Status != 429 || limited.RetryAfter != 2*time.Second {
+		t.Fatalf("missing 429 from mock: %+v", first)
+	}
+	if email.channel != "email" || email.err != nil || retry.channel != "sms" || retry.err != nil || retry.at.Sub(first.at) < limited.RetryAfter {
+		t.Fatalf("unexpected call sequence: %+v / %+v / %+v", first, email, retry)
+	}
+	assertReceiptCount(t, db, 2)
+}
+
+func TestPermanentRejectionDoesNotSuppressLaterApprovedMessage(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	outcomes := make(chan mockOutcome, 1)
+	outcomes <- mockRejected
+	provider.scenario = func(Message) mockOutcome {
+		select {
+		case outcome := <-outcomes:
+			return outcome
+		default:
+			return mockSuccess
+		}
+	}
+	worker, mux := testServer(db, reliabilityUsers(), provider.Send)
+	first := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	runWorker(t, worker)
+	waitForStatus(t, mux, Status{DeliveryID: first.DeliveryID, Failed: 1})
+	var attempts int
+	if err := db.QueryRowContext(t.Context(), `SELECT attempts FROM delivery_jobs WHERE delivery_id=$1`, first.DeliveryID).Scan(&attempts); err != nil || attempts != 1 {
+		t.Fatalf("permanent rejection must use one call, got %d (%v)", attempts, err)
+	}
+	second := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	waitForStatus(t, mux, Status{DeliveryID: second.DeliveryID, Sent: 1})
+	assertReceiptCount(t, db, 1)
+}
+
+func TestRetriesSurviveRestart(t *testing.T) {
+	dsn := testdb.New(t)
+	db := testdb.Connect(t, dsn)
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	provider.scenario = func(Message) mockOutcome { return mockLostResponse }
+	_, mux := testServer(db, reliabilityUsers(), provider.Send)
+	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	var msg Message
+	msg.UserID, msg.Channel, msg.Body = "buyer", "sms", "Approved SMS"
+	if err := db.QueryRowContext(t.Context(), `UPDATE delivery_jobs SET status='processing', attempts=3, next_attempt_at=now()+interval '1 second' WHERE delivery_id=$1 RETURNING id`, initial.DeliveryID).Scan(&msg.JobID); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.Send(t.Context(), msg); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected a lost response after acceptance: %v", err)
+	}
+	// The worker loses the response and exits before saving the result.
+	restarted, mux := testServer(testdb.Connect(t, dsn), reliabilityUsers(), func(context.Context, Message) error {
+		t.Error("worker must not start a fourth send")
+		return errors.New("unexpected provider call")
+	})
+	if err := restarted.Recover(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	runWorker(t, restarted)
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 1})
+	assertReceiptCount(t, db, 1)
+}
+
+func TestPendingRetryKeepsBudgetAndDueTimeAcrossRestart(t *testing.T) {
+	dsn := testdb.New(t)
+	db := testdb.Connect(t, dsn)
+	_, mux := testServer(db, reliabilityUsers(), MockSend)
+	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	var when time.Time
+	if err := db.QueryRowContext(t.Context(), `UPDATE delivery_jobs SET attempts=2, next_attempt_at=now()+interval '1800 milliseconds' WHERE delivery_id=$1 RETURNING next_attempt_at`, initial.DeliveryID).Scan(&when); err != nil {
+		t.Fatal(err)
+	}
+	calls := make(chan time.Time, 4)
+	worker, mux := testServer(testdb.Connect(t, dsn), reliabilityUsers(), func(context.Context, Message) error {
+		calls <- time.Now()
+		return context.DeadlineExceeded
+	})
+	if err := worker.Recover(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	runWorker(t, worker)
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Failed: 1})
+	if len(calls) != 1 {
+		t.Fatalf("want 1 remaining attempt, got %d", len(calls))
+	}
+	if got := <-calls; got.Before(when) {
+		t.Fatalf("retry at %s before due time %s", got, when)
+	}
+}
+
+func TestChannelRateLimit(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	const count = 110
+	users := make([]audience.User, 0, count+1)
+	for i := range count {
+		users = append(users, audience.User{ID: fmt.Sprintf("buyer-%d", i), City: "İstanbul", AddedToCartAt: fixtureTime,
+			SMSConsent: true, EmailConsent: i > 0})
+	}
+	users = append(users, audience.User{ID: "last-email", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true})
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	firstSMS := true
+	provider.scenario = func(msg Message) mockOutcome {
+		if msg.Channel == "sms" && firstSMS {
+			firstSMS = false
+			return mockTemporaryFailure
+		}
+		return mockSuccess
+	}
+	type event struct {
+		jobID   int64
+		channel string
+		at      time.Time
+		err     error
+	}
+	calls := make(chan event, 2*count+3)
+	worker, mux := testServer(db, users, func(ctx context.Context, msg Message) error {
+		at := time.Now()
+		err := provider.Send(ctx, msg)
+		calls <- event{msg.JobID, msg.Channel, at, err}
+		return err
+	})
+	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	began := time.Now()
+	runWorker(t, worker)
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 2 * count})
+	if len(calls) != 2*count+1 {
+		t.Fatalf("unexpected call count: %d", len(calls))
+	}
+	byChannel := map[string][]event{}
+	for len(calls) > 0 {
+		call := <-calls
+		if call.at.Sub(began) < time.Second {
+			t.Fatalf("first-second restart guard is missing: %s", call.at.Sub(began))
+		}
+		byChannel[call.channel] = append(byChannel[call.channel], call)
+	}
+	for channel, events := range byChannel {
+		for i := 100; i < len(events); i++ {
+			if events[i].at.Sub(events[i-100].at) < time.Second {
+				t.Fatalf("over 100 %s calls in one second", channel)
+			}
+		}
+	}
+	sms, email := byChannel["sms"], byChannel["email"]
+	if len(sms) != count+1 || len(email) != count || !email[0].at.Before(sms[len(sms)-1].at) {
+		t.Fatal("channel counts or independent scheduling are wrong")
+	}
+	var temporary *ProviderError
+	if !errors.As(sms[0].err, &temporary) || temporary.Status != 503 {
+		t.Fatalf("expected a temporary mock failure, got %v", sms[0].err)
+	}
+	var repeats int
+	for _, event := range sms[1:] {
+		if event.jobID == sms[0].jobID {
+			repeats++
+			if event.err != nil || event.at.Sub(sms[0].at) < time.Second {
+				t.Fatalf("temporary failure retry happened early or failed: %+v", event)
+			}
+		}
+	}
+	if repeats != 1 {
+		t.Fatalf("want one retry with the same delivery key, got %d", repeats)
+	}
+	assertReceiptCount(t, db, 2*count)
+}
+
+func reliabilityUsers() []audience.User {
+	return []audience.User{{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}
 }
 
 func waitForFinished(t *testing.T, mux http.Handler, id string) Status {

@@ -9,8 +9,11 @@ import (
 )
 
 func (h *Handler) Run(ctx context.Context) {
-	ticker := time.NewTicker(100 * time.Millisecond)
-	defer ticker.Stop()
+	// A full quiet window prevents a new worker from overlapping the old rate window.
+	if wait(ctx, time.Second) != nil {
+		return
+	}
+	var smsAfter, emailAfter time.Time
 	recovering := false
 	for ctx.Err() == nil {
 		if recovering {
@@ -24,12 +27,19 @@ func (h *Handler) Run(ctx context.Context) {
 			}
 			recovering = false
 		}
-		message, err := h.claim(ctx)
+		now := time.Now()
+		smsReady, emailReady := !now.Before(smsAfter), !now.Before(emailAfter)
+		message, err := h.nextJob(ctx, smsReady, emailReady)
 		if errors.Is(err, sql.ErrNoRows) {
-			select {
-			case <-ctx.Done():
+			pause := 100 * time.Millisecond
+			if !smsReady {
+				pause = min(pause, time.Until(smsAfter))
+			}
+			if !emailReady {
+				pause = min(pause, time.Until(emailAfter))
+			}
+			if wait(ctx, pause) != nil {
 				return
-			case <-ticker.C:
 			}
 			continue
 		}
@@ -50,16 +60,45 @@ func (h *Handler) Run(ctx context.Context) {
 			recovering = true
 			continue
 		}
+		var delay time.Duration
 		if state == "" {
-			state = "sent"
-			if err := h.send(ctx, message); err != nil {
-				state = "failed"
+			attempt, err := h.reserveAttempt(ctx, message.JobID)
+			if err != nil {
+				if ctx.Err() == nil {
+					log.Print("delivery attempt reservation failed; recovering queue")
+				}
+				recovering = true
+				continue
+			}
+			callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			sendErr := h.send(callCtx, message)
+			cancel()
+			// Pace from completion so actual call starts are always at least 10 ms apart.
+			next := time.Now().Add(10 * time.Millisecond)
+			if message.Channel == "sms" {
+				smsAfter = next
+			} else {
+				emailAfter = next
+			}
+			if ctx.Err() != nil {
+				return
+			}
+			state, delay = attemptResult(attempt, sendErr)
+			if state == "failed" && sendErr != nil {
+				accepted, err := h.acceptedStatus(ctx, message)
+				if err != nil {
+					if ctx.Err() == nil {
+						log.Print("final delivery receipt lookup failed; recovering queue")
+					}
+					recovering = true
+					continue
+				}
+				if accepted != "" {
+					state = accepted
+				}
 			}
 		}
-		if ctx.Err() != nil {
-			return
-		}
-		if _, err := h.db.ExecContext(ctx, `UPDATE delivery_jobs SET status = $2 WHERE id = $1`, message.JobID, state); err != nil {
+		if err := h.finishAttempt(ctx, message.JobID, state, delay); err != nil {
 			if ctx.Err() != nil {
 				return
 			}
@@ -67,4 +106,21 @@ func (h *Handler) Run(ctx context.Context) {
 			recovering = true
 		}
 	}
+}
+
+func attemptResult(attempt int, err error) (string, time.Duration) {
+	if err == nil {
+		return "sent", 0
+	}
+	var providerErr *ProviderError
+	var retryAfter time.Duration
+	retryable := errors.Is(err, context.DeadlineExceeded)
+	if errors.As(err, &providerErr) {
+		retryable = providerErr.Retryable
+		retryAfter = providerErr.RetryAfter
+	}
+	if retryable && attempt < 3 {
+		return "queued", max(time.Duration(attempt)*time.Second, retryAfter)
+	}
+	return "failed", 0
 }

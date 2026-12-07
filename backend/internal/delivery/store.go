@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
+	"time"
 
 	"smart-campaign-composer/backend/internal/audience"
 )
@@ -97,22 +98,46 @@ func (h *Handler) acceptedStatus(ctx context.Context, msg Message) (string, erro
 
 func (h *Handler) Recover(ctx context.Context) error {
 	// shortcut: startup assumes a single worker; use leases if workers are scaled out.
-	_, err := h.db.ExecContext(ctx, `UPDATE delivery_jobs SET status = 'uncertain' WHERE status = 'processing'`)
+	_, err := h.db.ExecContext(ctx, `
+		UPDATE delivery_jobs j SET status = CASE
+		    WHEN EXISTS (SELECT 1 FROM provider_receipts r WHERE r.job_id = j.id) THEN 'sent'
+		    WHEN attempts = 0 THEN 'uncertain'
+		    WHEN attempts >= 3 THEN 'failed'
+		    ELSE 'queued' END
+		WHERE status = 'processing'`)
 	return err
 }
 
-func (h *Handler) claim(ctx context.Context) (Message, error) {
+func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Message, error) {
 	var msg Message
 	err := h.db.QueryRowContext(ctx, `
-		WITH picked AS (
-		    SELECT id FROM delivery_jobs WHERE status = 'queued' ORDER BY id LIMIT 1 FOR UPDATE
-		)
-		UPDATE delivery_jobs j SET status = 'processing'
-		FROM picked, deliveries d JOIN approvals a ON a.id = d.approval_id
-		WHERE j.id = picked.id AND d.id = j.delivery_id
-		RETURNING j.id, j.recipient_id, j.channel,
-		          CASE j.channel WHEN 'email' THEN a.email_subject ELSE '' END,
-		          CASE j.channel WHEN 'email' THEN a.email_body ELSE a.sms END`).
+		SELECT j.id, j.recipient_id, j.channel,
+		       CASE j.channel WHEN 'email' THEN a.email_subject ELSE '' END,
+		       CASE j.channel WHEN 'email' THEN a.email_body ELSE a.sms END
+		FROM delivery_jobs j JOIN deliveries d ON d.id = j.delivery_id
+		JOIN approvals a ON a.id = d.approval_id
+		WHERE j.status = 'queued' AND j.next_attempt_at <= clock_timestamp()
+		  AND (j.channel = 'sms' AND $1 OR j.channel = 'email' AND $2)
+		ORDER BY j.id LIMIT 1`, smsReady, emailReady).
 		Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body)
 	return msg, err
+}
+
+func (h *Handler) reserveAttempt(ctx context.Context, id int64) (int, error) {
+	var attempt int
+	// Preserve the minimum retry delay if the process stops during the call.
+	err := h.db.QueryRowContext(ctx, `
+		UPDATE delivery_jobs
+		SET status = 'processing', attempts = attempts + 1,
+		    next_attempt_at = clock_timestamp() + (attempts + 1) * interval '1 second'
+		WHERE id = $1 AND status = 'queued' AND attempts < 3 RETURNING attempts`, id).Scan(&attempt)
+	return attempt, err
+}
+
+func (h *Handler) finishAttempt(ctx context.Context, id int64, state string, delay time.Duration) error {
+	_, err := h.db.ExecContext(ctx, `
+		UPDATE delivery_jobs SET status = $2,
+		    next_attempt_at = clock_timestamp() + $3 * interval '1 microsecond'
+		WHERE id = $1`, id, state, (delay + time.Microsecond - 1).Microseconds())
+	return err
 }

@@ -20,7 +20,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Sonucu belirsiz işi otomatik gönderme
 
-**Durum:** Kabul edildi. İlk kalıcılık dilimi için.
+**Durum:** İlk kalıcılık diliminde uygulandı. Yeni işler için yerini [kalıcı deneme bütçesi](#deneme-bütçesini-kalıcı-tut) aldı; eski belirsiz işler otomatik gönderilmez.
 
 **Seçim ve gerekçe:** İşçide hiç başlamamış işler yeniden başlatma sonrası devam eder. Sağlayıcıya iletilmiş olabilecek ve sonucu kaydedilmemiş işi `uncertain` olarak sakla. Mevcut API bu işi `failed` toplamında gösterir.
 
@@ -41,3 +41,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Sağlayıcı kabul kaydında teslimat anahtarı benzersizdir ve aynı işin yeniden denemelerinde değişmez. Farklı onaylar için aynı alıcıya, aynı kanaldan, birebir aynı son içeriğin daha önce kabul edilmesini varsayılan gönderim politikasıyla kontrol et. Kabul geçmişinde içerik için benzersizlik kısıtı koyma. Önceki kalıcı ret bir kabul sayılmaz. Atlanan işi ayrı göster.
 
 **Alternatif ve bedeli:** Yalnızca iş anahtarına bakmak yeni onayla aynı mesajın tekrar gitmesine izin verir. İçeriğe kalıcı benzersizlik kısıtı koymak ise ileride bilinçli gönderimi engeller. Süre dolunca otomatik izin verme, gönderim niyetini kanıtlamaz. İhtiyaç doğduğunda ayrı bir açık işlem, yeni onay ve yeni teslimat anahtarıyla tekrar gönderim eklenebilir; kendi yeniden denemeleri, izin kontrolü ve hız sınırı geçerli kalır. Bu dilimde bu istisna için arayüz, API veya şema alanı ekleme.
+
+## Deneme bütçesini kalıcı tut
+
+**Durum:** Kabul edildi.
+
+**Seçim ve gerekçe:** Sağlayıcı çağrısından önce ayrılan denemeyi ve en erken tekrar zamanını tek iş kaydına yaz. Geçici hatada 1 ve 2 saniye bekle; `429` daha uzun bekleme istiyorsa bu süreyi kaydet. Yeniden başlatmada önce kabul kaydına bak, sonra kalan bütçeyi kullan. Yeni işçi ilk çağrıdan önce bir saniye bekler; çağrılar tamamlandıktan sonra aynı kanalda en az 10 ms ara verir. Böylece tek işçiyle çağrı sınırı yeniden başlatmada da korunur.
+
+**Alternatif ve bedeli:** Sayacı yalnızca çağrıdan sonra artırmak, belirsiz bir kapanmada üç çağrı sınırını aşabilir. Önceden ayırmak, çağrı başlamadan kapanırsa bir hakkı tüketebilir. Kalıcı hız sayacı, birden fazla işçi için gerekli olabilir; şu an tek işçinin bir saniye beklemesi daha basit ve güvenli.

@@ -3,12 +3,29 @@ package delivery
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 )
 
 type mockOutcome uint8
 
-const mockLostResponse mockOutcome = 1
+const (
+	mockSuccess mockOutcome = iota
+	mockLostResponse
+	mockTemporaryFailure
+	mockRejected
+	mockRateLimited
+)
+
+type ProviderError struct {
+	Status     int
+	Retryable  bool
+	RetryAfter time.Duration
+}
+
+func (e *ProviderError) Error() string {
+	return fmt.Sprintf("mock provider returned %d", e.Status)
+}
 
 type MockProvider struct {
 	db       *sql.DB
@@ -22,16 +39,31 @@ func NewMockProvider(db *sql.DB) *MockProvider {
 
 func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	accepted, err := p.Accepted(ctx, message.JobID)
-	if err != nil || accepted {
-		return err
+	if err != nil {
+		return &ProviderError{Status: 503, Retryable: true}
+	}
+	if accepted {
+		return nil
 	}
 	if err := wait(ctx, p.delay); err != nil {
 		return err
 	}
-	if _, err := p.db.ExecContext(ctx, `INSERT INTO provider_receipts (job_id) VALUES ($1) ON CONFLICT DO NOTHING`, message.JobID); err != nil {
-		return err
+	outcome := mockSuccess
+	if p.scenario != nil {
+		outcome = p.scenario(message)
 	}
-	if p.scenario != nil && p.scenario(message) == mockLostResponse {
+	switch outcome {
+	case mockTemporaryFailure:
+		return &ProviderError{Status: 503, Retryable: true}
+	case mockRejected:
+		return &ProviderError{Status: 400}
+	case mockRateLimited:
+		return &ProviderError{Status: 429, Retryable: true, RetryAfter: 2 * time.Second}
+	}
+	if _, err := p.db.ExecContext(ctx, `INSERT INTO provider_receipts (job_id) VALUES ($1) ON CONFLICT DO NOTHING`, message.JobID); err != nil {
+		return &ProviderError{Status: 503, Retryable: true}
+	}
+	if outcome == mockLostResponse {
 		return context.DeadlineExceeded
 	}
 	return nil
