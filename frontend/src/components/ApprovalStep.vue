@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import type { AudiencePreview } from '../api/audience'
+import { describeSegment, type AudiencePreview } from '../api/audience'
 import type { Draft } from '../api/drafts'
 
 defineProps<{
@@ -34,9 +34,7 @@ function edit(field: keyof Draft, event: Event) {
     <dl>
       <dt>Segment</dt>
       <dd>
-        {{ audience.segment.city }} · Son
-        {{ audience.segment.lookback_days }} günde sepete ekleyip satın
-        almayanlar
+        {{ describeSegment(audience.segment) }}
       </dd>
       <dt>Eşleşen kişi sayısı</dt>
       <dd>{{ audience.match_count }}</dd>

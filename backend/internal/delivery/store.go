@@ -10,7 +10,24 @@ import (
 	"smart-campaign-composer/backend/internal/audience"
 )
 
-func (h *Handler) enqueue(ctx context.Context, approvalID string, segment audience.Segment) (Status, error) {
+var errFreshPreview = errors.New("fresh audience preview required")
+
+func (h *Handler) enqueue(ctx context.Context, approvalID, previewID string) (Status, error) {
+	if previewID == "" {
+		var id string
+		err := h.db.QueryRowContext(ctx, `SELECT id FROM deliveries WHERE approval_id = $1`, approvalID).Scan(&id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return Status{}, errFreshPreview
+		}
+		if err != nil {
+			return Status{}, err
+		}
+		return h.readStatus(ctx, id)
+	}
+	preview, err := (audience.PreviewStore{DB: h.db}).Get(ctx, previewID)
+	if err != nil {
+		return Status{}, err
+	}
 	tx, err := h.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return Status{}, err
@@ -35,11 +52,11 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, segment audien
 		return Status{}, err
 	}
 
-	now := h.now()
-	for _, user := range h.users {
-		if !segment.Matches(user, now) {
-			continue
-		}
+	users, err := audience.MatchingUsers(ctx, tx, preview.Segment, preview.ReferenceAt)
+	if err != nil {
+		return Status{}, err
+	}
+	for _, user := range users {
 		add := func(channel string) error {
 			_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel) VALUES ($1, $2, $3)`, result.DeliveryID, user.ID, channel)
 			if err == nil {
@@ -47,12 +64,12 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, segment audien
 			}
 			return err
 		}
-		if user.SMSConsent {
+		if user.SMS {
 			if err := add("sms"); err != nil {
 				return Status{}, err
 			}
 		}
-		if user.EmailConsent {
+		if user.Email {
 			if err := add("email"); err != nil {
 				return Status{}, err
 			}

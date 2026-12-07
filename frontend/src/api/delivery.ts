@@ -14,6 +14,10 @@ export async function startDelivery(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ approval_id: approvalID }),
   })
+  if (response.status === 409)
+    throw new Error(
+      'Eski onayla gönderim başlatılamaz. Brief’e dön, kitleyi yeniden bul ve tekrar onayla.',
+    )
   if (response.status === 404) {
     throw new Error('Onay bulunamadı. Yeniden onaylamak için taslağı düzenle.')
   }

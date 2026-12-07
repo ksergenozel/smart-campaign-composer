@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { approveDraft } from './api/approvals'
-import { previewAudience, type AudiencePreview } from './api/audience'
+import {
+  describeSegment,
+  previewAudience,
+  type AudiencePreview,
+} from './api/audience'
 import { streamDraft, type Draft } from './api/drafts'
 import { startDelivery, type DeliveryStatus } from './api/delivery'
 import ApprovalStep from './components/ApprovalStep.vue'
@@ -40,21 +44,20 @@ async function submit() {
   pending.value = true
   try {
     const result = await previewAudience(brief.value.trim())
-    const key = JSON.stringify([
-      brief.value.trim(),
-      result.segment.city,
-      result.segment.lookback_days,
-    ])
+    const key = JSON.stringify([brief.value.trim(), result.segment])
     if (key !== draftKey) {
       completedDraft.value = undefined
       editedDraft.value = undefined
-      approvalID.value = ''
-      approvalError.value = ''
     }
     draftKey = key
+    approvalID.value = ''
+    approvalError.value = ''
     preview.value = result
-  } catch {
-    error.value = 'Kitle önizlemesi oluşturulamadı. Tekrar dene.'
+  } catch (cause) {
+    error.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Kitle önizlemesi oluşturulamadı. Tekrar dene.'
   } finally {
     pending.value = false
   }
@@ -145,7 +148,7 @@ async function approve() {
   approvalError.value = ''
   try {
     approvalID.value = await approveDraft(
-      preview.value.segment,
+      preview.value.preview_id,
       editedDraft.value,
     )
   } catch (error) {
@@ -249,9 +252,7 @@ async function backToContent() {
       <dl>
         <dt>Segment</dt>
         <dd>
-          {{ preview.segment.city }} · Son
-          {{ preview.segment.lookback_days }} günde sepete ekleyip satın
-          almayanlar
+          {{ describeSegment(preview.segment) }}
         </dd>
         <dt>Eşleşen kişi sayısı</dt>
         <dd>{{ preview.match_count }}</dd>
@@ -262,6 +263,7 @@ async function backToContent() {
     <section v-else aria-labelledby="brief-heading">
       <p>Adım 1 / 5</p>
       <h2 id="brief-heading">Kampanya isteği</h2>
+      <p>Demo yalnızca katalogdaki örnek brief’leri tanır.</p>
       <form @submit.prevent="submit">
         <label for="brief">Kampanya isteği</label>
         <textarea

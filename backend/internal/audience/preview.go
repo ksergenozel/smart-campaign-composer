@@ -1,71 +1,63 @@
 package audience
 
 import (
-	"bytes"
 	"context"
+	"crypto/rand"
+	"database/sql"
 	"encoding/json"
-	"io"
+	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
 )
 
-type User struct {
-	ID            string
-	SMSConsent    bool
-	EmailConsent  bool
-	City          string
-	AddedToCartAt time.Time
-	PurchasedAt   time.Time
-}
-
 type Segment struct {
-	City         string      `json:"city,omitempty"`
-	LookbackDays int         `json:"lookback_days,omitempty"`
-	Conditions   []Condition `json:"conditions,omitempty"`
+	Conditions []Condition `json:"conditions"`
 }
 
-func (s Segment) Valid() bool {
-	return strings.TrimSpace(s.City) != "" && s.LookbackDays >= 1 && s.LookbackDays <= 365
+type Preview struct {
+	ID          string    `json:"preview_id"`
+	Segment     Segment   `json:"segment"`
+	ReferenceAt time.Time `json:"-"`
 }
 
-func (s Segment) Matches(user User, now time.Time) bool {
-	end := now.UTC()
-	start := end.AddDate(0, 0, -s.LookbackDays)
-	inWindow := func(at time.Time) bool { return !at.IsZero() && !at.Before(start) && !at.After(end) }
-	return strings.EqualFold(user.City, strings.TrimSpace(s.City)) && inWindow(user.AddedToCartAt) && !inWindow(user.PurchasedAt)
-}
-
-func NewHandler(generate func(context.Context, string) ([]byte, error), users []User, now func() time.Time) http.Handler {
+func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		brief := campaignhttp.ReadBrief(w, r)
 		if brief == "" {
 			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief.")
 			return
 		}
-
-		raw, err := generate(r.Context(), brief)
-		var rule Segment
-		decoder := json.NewDecoder(bytes.NewReader(raw))
-		decoder.DisallowUnknownFields()
-		if err != nil || decoder.Decode(&rule) != nil || decoder.Decode(new(any)) != io.EOF ||
-			!rule.Valid() {
+		at := now().UTC().Truncate(time.Microsecond)
+		ctx := r.Context()
+		raw, err := generate(ctx, brief)
+		if errors.Is(err, ErrClarify) {
+			campaignhttp.WriteError(w, http.StatusUnprocessableEntity, "Clarify the audience brief.")
+			return
+		}
+		segment, parseErr := ParseSegment(raw)
+		if err != nil || parseErr != nil {
 			campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a supported segment.")
 			return
 		}
-		rule.City = strings.TrimSpace(rule.City)
-		at := now()
-		count := 0
-		for _, user := range users {
-			if rule.Matches(user, at) {
-				count++
-			}
+		recipients, err := MatchingUsers(ctx, db, segment, at)
+		if err != nil {
+			campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Audience storage is unavailable.")
+			return
+		}
+		preview := Preview{ID: rand.Text(), Segment: segment, ReferenceAt: at}
+		normalized, err := json.Marshal(segment)
+		if err == nil {
+			_, err = db.ExecContext(ctx, `INSERT INTO audience_previews(id,segment,reference_at) VALUES ($1,$2,$3)`, preview.ID, normalized, at)
+		}
+		if err != nil {
+			campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Audience storage is unavailable.")
+			return
 		}
 		campaignhttp.WriteJSON(w, http.StatusOK, struct {
-			Segment    Segment `json:"segment"`
-			MatchCount int     `json:"match_count"`
-		}{rule, count})
+			Preview
+			Count int `json:"match_count"`
+		}{preview, len(recipients)})
 	})
 }

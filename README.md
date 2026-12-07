@@ -10,9 +10,9 @@ Docker ve Docker Compose gerekir. Proje kökünde:
 docker compose up
 ```
 
-[http://localhost:8080](http://localhost:8080) adresini aç. [Örnek kampanya isteğini](docs/CASE.md) yaz, `Tab` ile **Kitleyi bul** düğmesine geç ve `Enter` ile gönder. Arayüz segmenti ve eşleşen iki kişiyi gösterir. `Tab` ve `Enter` ile **İçeriği oluştur** düğmesini etkinleştir; SMS, e-posta konusu ve gövdesi parça parça görünür. Taslak doğrulanınca **Önizlemeye geç**. Kitleyi kontrol et, SMS ve e-postayı düzenle ve **Onayla** düğmesini açıkça etkinleştir. Ardından **Gönderimi başlat** düğmesini etkinleştir. İlk gönderimde bir SMS ve bir e-posta işinin kuyruktan **Gönderildi** durumuna geçtiğini gör. Aynı içeriği yeni bir onayla gönderirsen, daha önce kabul edilmiş işler **Atlandı** olarak görünür. **Geri** önceki adıma döndürür; başlayan işleri durdurmaz. Go, Node veya API anahtarı kurman gerekmez.
+[http://localhost:8080](http://localhost:8080) adresini aç. [Örnek kampanya isteğini](docs/CASE.md) yaz, `Tab` ile **Kitleyi bul** düğmesine geç ve `Enter` ile gönder. İlk kurulumda arayüz segmenti ve eşleşen iki kişiyi gösterir. Başka desteklenen istekler [örnek brief kataloğunda](backend/internal/audience/testdata/briefs.json) bulunur. `Tab` ve `Enter` ile **İçeriği oluştur** düğmesini etkinleştir; SMS, e-posta konusu ve gövdesi parça parça görünür. Taslak doğrulanınca **Önizlemeye geç**. Kitleyi kontrol et, SMS ve e-postayı düzenle ve **Onayla** düğmesini açıkça etkinleştir. Ardından **Gönderimi başlat** düğmesini etkinleştir. İlk gönderimde bir SMS ve bir e-posta işinin kuyruktan **Gönderildi** durumuna geçtiğini gör. Aynı içeriği yeni bir onayla gönderirsen, daha önce kabul edilmiş işler **Atlandı** olarak görünür. **Geri** önceki adıma döndürür; başlayan işleri durdurmaz. Go, Node veya API anahtarı kurman gerekmez.
 
-Durdurmak için `docker compose down` çalıştır. PostgreSQL verileri `campaign-db` adlı Docker volume’da kalır. `docker compose down -v` bu verileri siler.
+Durdurmak için `docker compose down` çalıştır. PostgreSQL verileri `campaign-db` adlı Docker volume’da kalır. Başlangıç verisi mevcut volume’a tekrar eklenmez. `docker compose down -v` bu verileri siler.
 
 ## Test
 
@@ -40,5 +40,5 @@ Nginx, derlenmiş Vue arayüzünü sunar ve `/api/` isteklerini Go servisine ile
 
 ## Bilinen sınırlamalar
 
-- Sahte dil modeli sabit segment ve taslak üretir. Sunucu beş sahte kaydı filtreler ve gönderimde kanal izinlerini uygular. Kalıcı başlangıç verisi, önizlemede kanal bazında kişi sayısı ve gerçek Claude bağlantısı sonraki dilimlere aittir.
+- Sahte segment üreticisi katalogdaki örnek brief’leri tanır ve belirsiz veya desteklenmeyen istek için açıklama ister. Sahte içerik üreticisi sabit taslak verir. PostgreSQL’deki 3.000 sahte alıcı ve alışveriş olayları aynı kuralla önizlenir ve gönderim için seçilir. Seed olayları ilk kurulum anına göre tarihlenir; zaman penceresi ilerledikçe örnek eşleşme sayısı değişebilir. Kanal bazında önizleme sayıları ve gerçek Claude bağlantısı sonraki dilimlere aittir.
 - Gönderim kuyruğunu tek Go işçisi işler. Saniyede 100 çağrı kanal başına üst sınırdır; işçi bu hızı garanti etmez. Yükseltme öncesinden kalan belirsiz işler otomatik gönderilmez. Birebir aynı mesaj için bilinçli tekrar gönderim seçeneği henüz yoktur. Kişiselleştirme, ölçüm ve uygulama sağlık uç noktaları sonraki çekirdek işlerdir.

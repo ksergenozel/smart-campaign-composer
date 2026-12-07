@@ -1,27 +1,58 @@
 package approval
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
 	"smart-campaign-composer/backend/internal/testdb"
 )
 
-const segmentJSON = `{"city":"İstanbul","lookback_days":30}`
+const fixturePreviewID = "fixture-preview"
+
+func insertPreview(t *testing.T, db *sql.DB) {
+	t.Helper()
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ($1,'{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z')`, fixturePreviewID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestApprovalUsesStoredPreview(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	handler := NewHandler(db)
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('stored','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	input := `{"preview_id":"stored","draft":{"sms":"Approved SMS","email_subject":"Subject","email_body":"Body"}}`
+	id := approvedID(t, postApproval(handler, input))
+	var previewID string
+	if err := db.QueryRowContext(t.Context(), `SELECT preview_id FROM approvals WHERE id=$1`, id).Scan(&previewID); err != nil || previewID != "stored" {
+		t.Fatalf("wrong preview id %q (%v)", previewID, err)
+	}
+	if r := postApproval(handler, strings.Replace(input, "stored", "missing", 1)); r.Code != 404 {
+		t.Fatalf("unknown preview: %d %s", r.Code, r.Body)
+	}
+	if r := postApproval(handler, `{"reference_at":"2026-02-01",`+input[1:]); r.Code != 400 {
+		t.Fatalf("untrusted reference: %d %s", r.Code, r.Body)
+	}
+}
 
 func TestApproveSavesIndependentCopies(t *testing.T) {
-	handler := NewHandler(testdb.Connect(t, testdb.New(t)))
-	first := approvedID(t, postApproval(handler, approvalJSON(segmentJSON, "Yeni SMS", "Yeni konu", "Yeni gövde")))
-	second := approvedID(t, postApproval(handler, approvalJSON(segmentJSON, "Diğer SMS", "Yeni konu", "Yeni gövde")))
+	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
+	handler := NewHandler(db)
+	first := approvedID(t, postApproval(handler, approvalJSON(fixturePreviewID, "Yeni SMS", "Yeni konu", "Yeni gövde")))
+	second := approvedID(t, postApproval(handler, approvalJSON(fixturePreviewID, "Diğer SMS", "Yeni konu", "Yeni gövde")))
 	if first == second {
 		t.Fatal("two approvals have the same ID")
 	}
 	for id, sms := range map[string]string{first: "Yeni SMS", second: "Diğer SMS"} {
 		got, err := handler.Get(t.Context(), id)
-		if err != nil || got.Segment.City != "İstanbul" || got.Segment.LookbackDays != 30 ||
+		if err != nil || got.PreviewID != fixturePreviewID ||
 			got.Draft.SMS != sms || got.Draft.EmailSubject != "Yeni konu" || got.Draft.EmailBody != "Yeni gövde" {
 			t.Fatalf("wrong snapshot for %s: %+v (error: %v)", id, got, err)
 		}
@@ -30,11 +61,13 @@ func TestApproveSavesIndependentCopies(t *testing.T) {
 
 func TestApprovalSurvivesRestart(t *testing.T) {
 	dsn := testdb.New(t)
-	first := NewHandler(testdb.Connect(t, dsn))
-	id := approvedID(t, postApproval(first, approvalJSON(segmentJSON, "Onaylı SMS", "Konu", "Gövde")))
+	db := testdb.Connect(t, dsn)
+	insertPreview(t, db)
+	first := NewHandler(db)
+	id := approvedID(t, postApproval(first, approvalJSON(fixturePreviewID, "Onaylı SMS", "Konu", "Gövde")))
 	restarted := NewHandler(testdb.Connect(t, dsn))
 	got, err := restarted.Get(t.Context(), id)
-	if err != nil || got.Segment.City != "İstanbul" || got.Segment.LookbackDays != 30 ||
+	if err != nil || got.PreviewID != fixturePreviewID ||
 		got.Draft.SMS != "Onaylı SMS" || got.Draft.EmailSubject != "Konu" || got.Draft.EmailBody != "Gövde" {
 		t.Fatalf("approval did not survive handler restart: %+v (error: %v)", got, err)
 	}
@@ -42,23 +75,24 @@ func TestApprovalSurvivesRestart(t *testing.T) {
 
 func TestRejectInvalidApproval(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
 	handler := NewHandler(db)
 	for _, tc := range []struct {
 		name, body string
 		status     int
 	}{
-		{"blank sms", approvalJSON(segmentJSON, " ", "Subject", "Body"), 400},
-		{"blank subject", approvalJSON(segmentJSON, "SMS", "", "Body"), 400},
-		{"blank body", approvalJSON(segmentJSON, "SMS", "Subject", ""), 400},
-		{"long sms", approvalJSON(segmentJSON, strings.Repeat("ş", 161), "Subject", "Body"), 400},
-		{"long subject", approvalJSON(segmentJSON, "SMS", strings.Repeat("ş", 81), "Body"), 400},
-		{"missing segment", approvalJSON("null", "SMS", "Subject", "Body"), 400},
-		{"invalid window", approvalJSON(`{"city":"İstanbul","lookback_days":366}`, "SMS", "Subject", "Body"), 400},
-		{"unsupported rule", approvalJSON(`{"city":"İstanbul","lookback_days":30,"operator":"or"}`, "SMS", "Subject", "Body"), 400},
-		{"untrusted count", strings.TrimSuffix(approvalJSON(segmentJSON, "SMS", "Subject", "Body"), "}") + `,"match_count":3}`, 400},
+		{"blank sms", approvalJSON(fixturePreviewID, " ", "Subject", "Body"), 400},
+		{"blank subject", approvalJSON(fixturePreviewID, "SMS", "", "Body"), 400},
+		{"blank body", approvalJSON(fixturePreviewID, "SMS", "Subject", ""), 400},
+		{"long sms", approvalJSON(fixturePreviewID, strings.Repeat("ş", 161), "Subject", "Body"), 400},
+		{"long subject", approvalJSON(fixturePreviewID, "SMS", strings.Repeat("ş", 81), "Body"), 400},
+		{"missing segment", approvalJSON("", "SMS", "Subject", "Body"), 400},
+		{"missing preview record", approvalJSON("missing", "SMS", "Subject", "Body"), 404},
+		{"unsupported rule", `{"preview_id":"fixture-preview","segment":{"city":"İstanbul"},"draft":{"sms":"SMS","email_subject":"Subject","email_body":"Body"}}`, 400},
+		{"untrusted count", strings.TrimSuffix(approvalJSON(fixturePreviewID, "SMS", "Subject", "Body"), "}") + `,"match_count":3}`, 400},
 		{"bad json", `{`, 400},
-		{"trailing json", approvalJSON(segmentJSON, "SMS", "Subject", "Body") + `{}`, 400},
-		{"oversized request", approvalJSON(segmentJSON, "SMS", "Subject", strings.Repeat("a", 1<<20)), 413},
+		{"trailing json", approvalJSON(fixturePreviewID, "SMS", "Subject", "Body") + `{}`, 400},
+		{"oversized request", approvalJSON(fixturePreviewID, "SMS", "Subject", strings.Repeat("a", 1<<20)), 413},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			response := postApproval(handler, tc.body)
@@ -74,8 +108,10 @@ func TestRejectInvalidApproval(t *testing.T) {
 }
 
 func TestApproveUnicodeLimits(t *testing.T) {
-	handler := NewHandler(testdb.Connect(t, testdb.New(t)))
-	response := postApproval(handler, approvalJSON(segmentJSON, strings.Repeat("ş", 160), strings.Repeat("📨", 80), "Body"))
+	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
+	handler := NewHandler(db)
+	response := postApproval(handler, approvalJSON(fixturePreviewID, strings.Repeat("ş", 160), strings.Repeat("📨", 80), "Body"))
 	approvedID(t, response)
 }
 
@@ -96,10 +132,10 @@ func postApproval(handler http.Handler, body string) *httptest.ResponseRecorder 
 	return response
 }
 
-func approvalJSON(segment, sms, subject, body string) string {
+func approvalJSON(previewID, sms, subject, body string) string {
 	draft, err := json.Marshal(map[string]string{"sms": sms, "email_subject": subject, "email_body": body})
 	if err != nil {
 		panic(err)
 	}
-	return `{"segment":` + segment + `,"draft":` + string(draft) + `}`
+	return `{"preview_id":` + strconv.Quote(previewID) + `,"draft":` + string(draft) + `}`
 }

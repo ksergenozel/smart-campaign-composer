@@ -24,8 +24,8 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
    ('seed-case-edge','Deniz',NULL,'+12025550101','İstanbul',true,false),
    ('seed-case-multi','Ece','ece@example.invalid',NULL,'İstanbul',false,true),
    ('seed-case-bought','Can','can@example.invalid','+12025550103','İstanbul',true,true),
-   ('seed-case-end','Ada',NULL,NULL,'İstanbul',false,false),
-   ('seed-case-future','Ege',NULL,NULL,'İstanbul',false,false),
+   ('seed-case-past','Ada',NULL,NULL,'İstanbul',false,false),
+   ('seed-case-no-history','Ege',NULL,NULL,'İstanbul',false,false),
    ('seed-case-no-event','Su',NULL,NULL,'İstanbul',false,false),
    ('seed-case-ankara','Arda',NULL,NULL,'Ankara',false,false),
    ('seed-case-izmir','İpek',NULL,NULL,'İzmir',false,false)
@@ -42,14 +42,13 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
   UNION ALL
   SELECT 'seed-case-event-'||suffix, 'seed-case-'||person, kind, $1::timestamptz + shift
   FROM (VALUES
-   ('edge','edge','cart_add',interval '-30 days'),
-   ('multi-edge','multi','cart_add',interval '-1 day'),
+   ('edge','edge','cart_add',interval '-29 days'),
+   ('multi-edge','multi','cart_add',interval '-12 hours'),
    ('multi-cart','multi','cart_add',interval '-2 hours'),
    ('multi-old','multi','purchase',interval '-31 days'),
    ('bought-cart','bought','cart_add',interval '-5 days'),
    ('bought-purchase','bought','purchase',interval '-2 days'),
-   ('end','end','cart_add',interval '0'),
-   ('future','future','cart_add',interval '1 day')
+   ('past','past','cart_add',interval '-31 days')
   ) AS cases(suffix,person,kind,shift)
   ON CONFLICT (id) DO NOTHING`, at.UTC().Truncate(time.Microsecond)); err != nil {
 		return err

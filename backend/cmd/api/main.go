@@ -25,13 +25,16 @@ func main() {
 		log.Fatal("database schema is unavailable")
 	}
 
+	if err := audience.Seed(startup, db, time.Now()); err != nil {
+		log.Fatal("audience seed is unavailable")
+	}
+
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/drafts", draft.NewHandler(draft.MockGenerate))
-	users, now := audience.DemoData()
-	mux.Handle("POST /api/audience/preview", audience.NewDemoHandler(users, now))
+	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, audience.GenerateCatalogSegment, time.Now))
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)
-	deliveries := delivery.NewHandler(db, approvals, users, now, delivery.NewMockProvider(db).Send)
+	deliveries := delivery.NewHandler(db, approvals, delivery.NewMockProvider(db).Send)
 	deliveries.Register(mux)
 	if err := deliveries.Recover(startup); err != nil {
 		log.Fatal("delivery recovery is unavailable")

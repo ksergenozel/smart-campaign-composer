@@ -1,15 +1,18 @@
-import type { AudiencePreview } from './audience'
 import type { Draft } from './drafts'
 
 export async function approveDraft(
-  segment: AudiencePreview['segment'],
+  previewID: string,
   draft: Draft,
 ): Promise<string> {
   const response = await fetch('/api/approvals', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ segment, draft }),
+    body: JSON.stringify({ preview_id: previewID, draft }),
   })
+  if (response.status === 404)
+    throw new Error(
+      'Kitle önizlemesi bulunamadı. Brief’e dönüp kitleyi yeniden bul.',
+    )
   if (response.status === 400) {
     throw new Error(
       'Alanları boş bırakma. SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir.',

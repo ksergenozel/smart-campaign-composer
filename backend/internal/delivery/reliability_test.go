@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/storage"
 	"smart-campaign-composer/backend/internal/testdb"
 )
@@ -22,7 +21,7 @@ func TestAcceptedContentIsSkippedAcrossApprovals(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
 	provider.delay = 0
-	worker, mux := testServer(db, []audience.User{
+	worker, mux := testServer(t, db, []fixtureUser{
 		{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true, SMSConsent: true},
 	}, provider.Send)
 	ids := []string{approve(t, mux, approvalBody), approve(t, mux, approvalBody)}
@@ -75,7 +74,7 @@ func TestReliabilityMigrationPreservesSentJobs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	worker, mux := testServer(db, []audience.User{
+	worker, mux := testServer(t, db, []fixtureUser{
 		{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
 	}, NewMockProvider(db).Send)
 	if got := readStatus(t, start(mux, "old-approval"), http.StatusAccepted); got != (Status{DeliveryID: "old-delivery", Sent: 1}) {
@@ -93,7 +92,7 @@ func TestProviderAcceptanceIsIdempotent(t *testing.T) {
 	provider := NewMockProvider(db)
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockLostResponse }
-	_, mux := testServer(db, []audience.User{
+	_, mux := testServer(t, db, []fixtureUser{
 		{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
 	}, provider.Send)
 	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
@@ -115,7 +114,7 @@ func TestProviderAcceptanceIsIdempotent(t *testing.T) {
 func TestRetriesHonorBackoffAndLimit(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	calls := make(chan time.Time, 5)
-	worker, mux := testServer(db, reliabilityUsers(), func(_ context.Context, _ Message) error {
+	worker, mux := testServer(t, db, reliabilityUsers(), func(_ context.Context, _ Message) error {
 		calls <- time.Now()
 		return context.DeadlineExceeded
 	})
@@ -155,7 +154,7 @@ func TestMockProvider429DoesNotBlockReadyEmail(t *testing.T) {
 	calls := make(chan event, 4)
 	users := reliabilityUsers()
 	users[0].EmailConsent = true
-	worker, mux := testServer(db, users, func(ctx context.Context, msg Message) error {
+	worker, mux := testServer(t, db, users, func(ctx context.Context, msg Message) error {
 		at := time.Now()
 		err := provider.Send(ctx, msg)
 		calls <- event{msg.Channel, at, err}
@@ -192,7 +191,7 @@ func TestPermanentRejectionDoesNotSuppressLaterApprovedMessage(t *testing.T) {
 			return mockSuccess
 		}
 	}
-	worker, mux := testServer(db, reliabilityUsers(), provider.Send)
+	worker, mux := testServer(t, db, reliabilityUsers(), provider.Send)
 	first := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	runWorker(t, worker)
 	waitForStatus(t, mux, Status{DeliveryID: first.DeliveryID, Failed: 1})
@@ -211,7 +210,7 @@ func TestRetriesSurviveRestart(t *testing.T) {
 	provider := NewMockProvider(db)
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockLostResponse }
-	_, mux := testServer(db, reliabilityUsers(), provider.Send)
+	_, mux := testServer(t, db, reliabilityUsers(), provider.Send)
 	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	var msg Message
 	msg.UserID, msg.Channel, msg.Body = "buyer", "sms", "Approved SMS"
@@ -222,7 +221,7 @@ func TestRetriesSurviveRestart(t *testing.T) {
 		t.Fatalf("expected a lost response after acceptance: %v", err)
 	}
 	// The worker loses the response and exits before saving the result.
-	restarted, mux := testServer(testdb.Connect(t, dsn), reliabilityUsers(), func(context.Context, Message) error {
+	restarted, mux := testServer(t, testdb.Connect(t, dsn), reliabilityUsers(), func(context.Context, Message) error {
 		t.Error("worker must not start a fourth send")
 		return errors.New("unexpected provider call")
 	})
@@ -237,14 +236,14 @@ func TestRetriesSurviveRestart(t *testing.T) {
 func TestPendingRetryKeepsBudgetAndDueTimeAcrossRestart(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
-	_, mux := testServer(db, reliabilityUsers(), MockSend)
+	_, mux := testServer(t, db, reliabilityUsers(), MockSend)
 	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	var when time.Time
 	if err := db.QueryRowContext(t.Context(), `UPDATE delivery_jobs SET attempts=2, next_attempt_at=now()+interval '1800 milliseconds' WHERE delivery_id=$1 RETURNING next_attempt_at`, initial.DeliveryID).Scan(&when); err != nil {
 		t.Fatal(err)
 	}
 	calls := make(chan time.Time, 4)
-	worker, mux := testServer(testdb.Connect(t, dsn), reliabilityUsers(), func(context.Context, Message) error {
+	worker, mux := testServer(t, testdb.Connect(t, dsn), reliabilityUsers(), func(context.Context, Message) error {
 		calls <- time.Now()
 		return context.DeadlineExceeded
 	})
@@ -264,12 +263,12 @@ func TestPendingRetryKeepsBudgetAndDueTimeAcrossRestart(t *testing.T) {
 func TestChannelRateLimit(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	const count = 110
-	users := make([]audience.User, 0, count+1)
+	users := make([]fixtureUser, 0, count+1)
 	for i := range count {
-		users = append(users, audience.User{ID: fmt.Sprintf("buyer-%d", i), City: "İstanbul", AddedToCartAt: fixtureTime,
+		users = append(users, fixtureUser{ID: fmt.Sprintf("buyer-%d", i), City: "İstanbul", AddedToCartAt: fixtureTime,
 			SMSConsent: true, EmailConsent: i > 0})
 	}
-	users = append(users, audience.User{ID: "last-email", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true})
+	users = append(users, fixtureUser{ID: "last-email", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true})
 	provider := NewMockProvider(db)
 	provider.delay = 0
 	firstSMS := true
@@ -287,7 +286,7 @@ func TestChannelRateLimit(t *testing.T) {
 		err     error
 	}
 	calls := make(chan event, 2*count+3)
-	worker, mux := testServer(db, users, func(ctx context.Context, msg Message) error {
+	worker, mux := testServer(t, db, users, func(ctx context.Context, msg Message) error {
 		at := time.Now()
 		err := provider.Send(ctx, msg)
 		calls <- event{msg.JobID, msg.Channel, at, err}
@@ -338,8 +337,8 @@ func TestChannelRateLimit(t *testing.T) {
 	assertReceiptCount(t, db, 2*count)
 }
 
-func reliabilityUsers() []audience.User {
-	return []audience.User{{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}
+func reliabilityUsers() []fixtureUser {
+	return []fixtureUser{{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}
 }
 
 func waitForFinished(t *testing.T, mux http.Handler, id string) Status {

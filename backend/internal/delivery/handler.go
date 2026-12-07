@@ -8,10 +8,8 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"smart-campaign-composer/backend/internal/approval"
-	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/campaignhttp"
 )
 
@@ -31,13 +29,11 @@ type Status struct {
 type Handler struct {
 	db        *sql.DB
 	approvals *approval.Handler
-	users     []audience.User
-	now       func() time.Time
 	send      func(context.Context, Message) error
 }
 
-func NewHandler(db *sql.DB, approvals *approval.Handler, users []audience.User, now func() time.Time, send func(context.Context, Message) error) *Handler {
-	return &Handler{db: db, approvals: approvals, users: users, now: now, send: send}
+func NewHandler(db *sql.DB, approvals *approval.Handler, send func(context.Context, Message) error) *Handler {
+	return &Handler{db: db, approvals: approvals, send: send}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
@@ -62,7 +58,11 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		var result Status
-		result, err = h.enqueue(r.Context(), input.ApprovalID, snapshot.Segment)
+		result, err = h.enqueue(r.Context(), input.ApprovalID, snapshot.PreviewID)
+		if errors.Is(err, errFreshPreview) {
+			campaignhttp.WriteError(w, http.StatusConflict, "Create a new audience preview and approval.")
+			return
+		}
 		if err == nil {
 			campaignhttp.WriteJSON(w, http.StatusAccepted, result)
 			return

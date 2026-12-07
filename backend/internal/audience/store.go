@@ -8,6 +8,20 @@ import (
 	"time"
 )
 
+type PreviewStore struct{ DB *sql.DB }
+
+func (s PreviewStore) Get(ctx context.Context, id string) (Preview, error) {
+	var result Preview
+	var raw []byte
+	result.ID = id
+	if err := s.DB.QueryRowContext(ctx, `SELECT segment,reference_at FROM audience_previews WHERE id=$1`, id).Scan(&raw, &result.ReferenceAt); err != nil {
+		return Preview{}, err
+	}
+	segment, err := ParseSegment(raw)
+	result.Segment = segment
+	return result, err
+}
+
 type Queryer interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
@@ -32,9 +46,9 @@ func MatchingUsers(ctx context.Context, q Queryer, segment Segment, at time.Time
 			}
 			values := make([]string, 0, len(c.Values))
 			for _, v := range c.Values {
-				values = append(values, "lower("+bind(v)+")")
+				values = append(values, bind(v))
 			}
-			where = append(where, "lower(u.city) IN ("+strings.Join(values, ",")+")")
+			where = append(where, "u.city IN ("+strings.Join(values, ",")+")")
 			continue
 		}
 		if c.Window == nil || (c.Op != "exists" && c.Op != "not_exists") {

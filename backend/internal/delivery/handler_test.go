@@ -19,13 +19,13 @@ import (
 
 var fixtureTime = time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
 
-const approvalBody = `{"segment":{"city":"İstanbul","lookback_days":30},"draft":{"sms":"Approved SMS","email_subject":"Approved subject","email_body":"Approved body"}}`
+const approvalBody = `{"preview_id":"istanbul","draft":{"sms":"Approved SMS","email_subject":"Approved subject","email_body":"Approved body"}}`
 
 func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	release := make(chan struct{})
 	sent := make(chan Message, 2)
-	handler, mux := testServer(db, []audience.User{
+	handler, mux := testServer(t, db, []fixtureUser{
 		{ID: "sms-user", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
 		{ID: "email-user", City: "İstanbul", AddedToCartAt: fixtureTime.AddDate(0, 0, -30), EmailConsent: true},
 		{ID: "no-consent", City: "İstanbul", AddedToCartAt: fixtureTime},
@@ -55,8 +55,8 @@ func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 	close(release)
 	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 2})
 	for _, want := range []Message{
-		{UserID: "sms-user", Channel: "sms", Body: "Approved SMS"},
 		{UserID: "email-user", Channel: "email", Subject: "Approved subject", Body: "Approved body"},
+		{UserID: "sms-user", Channel: "sms", Body: "Approved SMS"},
 	} {
 		select {
 		case got := <-sent:
@@ -76,9 +76,9 @@ func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 func TestConcurrentStartsShareOneDelivery(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
-	users := []audience.User{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true, EmailConsent: true}}
-	_, first := testServer(db, users, MockSend)
-	_, second := testServer(testdb.Connect(t, dsn), users, MockSend)
+	users := []fixtureUser{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true, EmailConsent: true}}
+	_, first := testServer(t, db, users, MockSend)
+	_, second := testServer(t, testdb.Connect(t, dsn), users, MockSend)
 	id := approve(t, first, approvalBody)
 	var wait sync.WaitGroup
 	var responses [8]*httptest.ResponseRecorder
@@ -93,7 +93,7 @@ func TestConcurrentStartsShareOneDelivery(t *testing.T) {
 			t.Fatalf("unexpected duplicate start: %+v", got)
 		}
 	}
-	worker, restarted := testServer(testdb.Connect(t, dsn), users, MockSend)
+	worker, restarted := testServer(t, testdb.Connect(t, dsn), users, MockSend)
 	if got := status(t, restarted, initial.DeliveryID); got != initial {
 		t.Fatalf("delivery did not survive restart: %+v", got)
 	}
@@ -105,9 +105,66 @@ func TestConcurrentStartsShareOneDelivery(t *testing.T) {
 	}
 }
 
+func TestLegacyApprovalRequiresNewPreview(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	_, mux := testServer(t, db, nil, MockSend)
+	for _, sql := range []string{
+		`INSERT INTO approvals (id,city,lookback_days,sms,email_subject,email_body) VALUES ('old-new','İstanbul',30,'SMS','Subject','Body'),('old-started','İstanbul',30,'SMS','Subject','Body')`,
+		`INSERT INTO deliveries (id,approval_id) VALUES ('old-delivery','old-started')`,
+		`INSERT INTO delivery_jobs (delivery_id,recipient_id,channel,status) VALUES ('old-delivery','demo-1','sms','sent')`,
+	} {
+		if _, err := db.ExecContext(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := start(mux, "old-new"); r.Code != http.StatusConflict {
+		t.Fatalf("want fresh preview: %d %s", r.Code, r.Body)
+	}
+	if got := readStatus(t, start(mux, "old-started"), http.StatusAccepted); got != (Status{DeliveryID: "old-delivery", Sent: 1}) {
+		t.Fatalf("old delivery lost: %+v", got)
+	}
+	var count int
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM delivery_jobs`).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("unexpected jobs: %d (%v)", count, err)
+	}
+}
+
+func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if err := audience.Seed(t.Context(), db, fixtureTime); err != nil {
+		t.Fatal(err)
+	}
+	_, mux := testServer(t, db, nil, MockSend)
+	preview := audience.NewPreviewHandler(db, audience.GenerateCatalogSegment, func() time.Time { return fixtureTime })
+	raw, _ := json.Marshal(map[string]string{"brief": "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."})
+	r := request(preview, http.MethodPost, "/api/audience/preview", string(raw))
+	var result struct {
+		ID    string `json:"preview_id"`
+		Count int    `json:"match_count"`
+	}
+	if r.Code != 200 || json.Unmarshal(r.Body.Bytes(), &result) != nil || result.ID == "" || result.Count != 2 {
+		t.Fatalf("wrong preview: %d %s", r.Code, r.Body)
+	}
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET sms_opt_in=false WHERE id='seed-case-edge'; UPDATE users SET sms_opt_in=true,phone=NULL WHERE id='seed-case-multi'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO events (id,user_id,type,occurred_at) VALUES ('after-preview','seed-case-multi','purchase',$1)`, fixtureTime.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	id := approve(t, mux, `{"preview_id":"`+result.ID+`","draft":{"sms":"Approved SMS","email_subject":"Approved subject","email_body":"Approved body"}}`)
+	got := readStatus(t, start(mux, id), http.StatusAccepted)
+	if got.Queued != 1 {
+		t.Fatalf("want only one permitted job: %+v", got)
+	}
+	var recipient, channel string
+	if err := db.QueryRowContext(t.Context(), `SELECT recipient_id,channel FROM delivery_jobs WHERE delivery_id=$1`, got.DeliveryID).Scan(&recipient, &channel); err != nil || recipient != "seed-case-multi" || channel != "email" {
+		t.Fatalf("bad job: %s %s (%v)", recipient, channel, err)
+	}
+}
+
 func TestEnqueueIsAtomic(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	_, mux := testServer(db, []audience.User{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true, EmailConsent: true}}, MockSend)
+	_, mux := testServer(t, db, []fixtureUser{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true, EmailConsent: true}}, MockSend)
 	if _, err := db.ExecContext(t.Context(), `ALTER TABLE delivery_jobs ADD CHECK (channel <> 'email')`); err != nil {
 		t.Fatal(err)
 	}
@@ -127,17 +184,17 @@ func TestEnqueueIsAtomic(t *testing.T) {
 func TestWorkerRecoversPendingJobs(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
-	users := []audience.User{
+	users := []fixtureUser{
 		{ID: "new", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
 		{ID: "interrupted", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
 		{ID: "finished", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true},
 	}
-	_, first := testServer(db, users, MockSend)
+	_, first := testServer(t, db, users, MockSend)
 	initial := readStatus(t, start(first, approve(t, first, approvalBody)), http.StatusAccepted)
 	if _, err := db.ExecContext(t.Context(), `UPDATE delivery_jobs SET status = CASE recipient_id WHEN 'finished' THEN 'sent' ELSE 'processing' END WHERE recipient_id IN ('finished', 'interrupted')`); err != nil {
 		t.Fatal(err)
 	}
-	worker, restarted := testServer(testdb.Connect(t, dsn), users, func(ctx context.Context, msg Message) error {
+	worker, restarted := testServer(t, testdb.Connect(t, dsn), users, func(ctx context.Context, msg Message) error {
 		if msg.UserID != "new" {
 			t.Errorf("unexpected repeat send: %+v", msg)
 		}
@@ -156,8 +213,8 @@ func TestWorkerRecoversPendingJobs(t *testing.T) {
 
 func TestWorkerRecoversFromTemporaryStorageError(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	users := []audience.User{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}
-	worker, mux := testServer(db, users, MockSend)
+	users := []fixtureUser{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}
+	worker, mux := testServer(t, db, users, MockSend)
 	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	if _, err := db.ExecContext(t.Context(), `ALTER TABLE delivery_jobs RENAME TO paused_jobs`); err != nil {
 		t.Fatal(err)
@@ -175,7 +232,7 @@ func TestWorkerRecoversFromTemporaryStorageError(t *testing.T) {
 
 func TestDatabaseUnavailable(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	_, mux := testServer(db, nil, MockSend)
+	_, mux := testServer(t, db, nil, MockSend)
 	id := approve(t, mux, approvalBody)
 	delivery := readStatus(t, start(mux, id), http.StatusAccepted)
 	if err := db.Close(); err != nil {
@@ -194,7 +251,7 @@ func TestDatabaseUnavailable(t *testing.T) {
 }
 
 func TestRejectInvalidStartAndUnknownDelivery(t *testing.T) {
-	_, mux := testServer(testdb.Connect(t, testdb.New(t)), nil, MockSend)
+	_, mux := testServer(t, testdb.Connect(t, testdb.New(t)), nil, MockSend)
 	for _, tc := range []struct {
 		body string
 		want int
@@ -215,10 +272,10 @@ func TestRejectInvalidStartAndUnknownDelivery(t *testing.T) {
 }
 
 func TestNoRecipientsAndProviderFailure(t *testing.T) {
-	worker, mux := testServer(testdb.Connect(t, testdb.New(t)), []audience.User{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true}}, func(context.Context, Message) error {
+	worker, mux := testServer(t, testdb.Connect(t, testdb.New(t)), []fixtureUser{{ID: "eligible", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true}}, func(context.Context, Message) error {
 		return errors.New("provider rejected the message")
 	})
-	emptyID := approve(t, mux, strings.Replace(approvalBody, "İstanbul", "Ankara", 1))
+	emptyID := approve(t, mux, strings.Replace(approvalBody, "istanbul", "ankara", 1))
 	empty := readStatus(t, start(mux, emptyID), http.StatusAccepted)
 	if empty != (Status{DeliveryID: empty.DeliveryID}) || status(t, mux, empty.DeliveryID) != empty || readStatus(t, start(mux, emptyID), http.StatusAccepted) != empty {
 		t.Fatalf("no eligible recipients: %+v", empty)
@@ -228,13 +285,49 @@ func TestNoRecipientsAndProviderFailure(t *testing.T) {
 	waitForStatus(t, mux, Status{DeliveryID: failed.DeliveryID, Failed: 1})
 }
 
-func testServer(db *sql.DB, users []audience.User, send func(context.Context, Message) error) (*Handler, *http.ServeMux) {
+func testServer(t *testing.T, db *sql.DB, users []fixtureUser, send func(context.Context, Message) error) (*Handler, *http.ServeMux) {
 	approvals := approval.NewHandler(db)
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/approvals", approvals)
-	handler := NewHandler(db, approvals, users, func() time.Time { return fixtureTime }, send)
+	seedDeliveryFixtures(t, db, users)
+	handler := NewHandler(db, approvals, send)
 	handler.Register(mux)
 	return handler, mux
+}
+
+type fixtureUser struct {
+	ID, City                   string
+	SMSConsent, EmailConsent   bool
+	AddedToCartAt, PurchasedAt time.Time
+}
+
+func seedDeliveryFixtures(t *testing.T, db *sql.DB, users []fixtureUser) {
+	t.Helper()
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews (id,segment,reference_at) VALUES
+ ('istanbul','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}},{"event":"purchase","op":"not_exists","window":{"type":"last_days","days":30}}]}',$1),
+ ('ankara','{"conditions":[{"field":"city","op":"eq","values":["Ankara"]}]}',$1) ON CONFLICT DO NOTHING`, fixtureTime); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range users {
+		if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,email,sms_opt_in,email_opt_in) VALUES ($1,'Demo',$2,'+12025550100','demo@example.invalid',$3,$4) ON CONFLICT DO NOTHING`, u.ID, u.City, u.SMSConsent, u.EmailConsent); err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range []struct {
+			kind string
+			at   time.Time
+		}{{"cart_add", u.AddedToCartAt}, {"purchase", u.PurchasedAt}} {
+			if e.at.IsZero() {
+				continue
+			}
+			at := e.at
+			if at.Equal(fixtureTime) {
+				at = at.Add(-time.Microsecond)
+			}
+			if _, err := db.ExecContext(t.Context(), `INSERT INTO events (id,user_id,type,occurred_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, u.ID+"-"+e.kind, u.ID, e.kind, at); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 }
 
 func MockSend(ctx context.Context, _ Message) error {

@@ -1,9 +1,5 @@
 # Kitle görevleri
 
-## Etkin görev
-
-- [ ] Kural sözleşmesini, brief kataloğunu ve PostgreSQL seed’ini bağla; önizleme ve gönderimi aynı kuralla doğrula. [Kabul ölçütleri](SPEC.md#kitle-dilimi-brief-kataloğu-kural-sözleşmesi-ve-seed).
-
 ## Sıradaki
 
 - [ ] Kanal izinlerine göre gönderime uygun kişi sayılarını önizlemede göster ve doğrula.
@@ -19,4 +15,5 @@
 
 ## Tamamlananlar
 
+- [x] Kural sözleşmesini, brief kataloğunu ve PostgreSQL seed’ini bağla; önizleme ve gönderimi aynı kuralla doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-brief-kataloğu-kural-sözleşmesi-ve-seed).
 - [x] Kampanya isteğinden kitle önizlemesine klavyeyle geç. [Doğrulama kaydı](PLAN.md#doğrulama).

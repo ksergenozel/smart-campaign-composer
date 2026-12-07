@@ -7,15 +7,14 @@ import (
 	"errors"
 	"io"
 	"net/http"
-
-	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/campaignhttp"
 	"smart-campaign-composer/backend/internal/draft"
+	"strings"
 )
 
 type Snapshot struct {
-	Segment audience.Segment `json:"segment"`
-	Draft   draft.Draft      `json:"draft"`
+	PreviewID string      `json:"preview_id"`
+	Draft     draft.Draft `json:"draft"`
 }
 
 type Handler struct{ db *sql.DB }
@@ -41,13 +40,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		campaignhttp.WriteError(w, http.StatusRequestEntityTooLarge, "Approval is too large.")
 		return
 	}
-	if err != nil || !snapshot.Segment.Valid() || !snapshot.Draft.Valid() {
+	if err != nil || strings.TrimSpace(snapshot.PreviewID) == "" || !snapshot.Draft.Valid() {
 		campaignhttp.WriteError(w, http.StatusBadRequest, invalid)
 		return
 	}
 
 	id := rand.Text()
-	if err := h.save(r.Context(), id, snapshot); err != nil {
+	if err := h.save(r.Context(), id, snapshot); errors.Is(err, sql.ErrNoRows) {
+		campaignhttp.WriteError(w, http.StatusNotFound, "Audience preview not found.")
+		return
+	} else if err != nil {
 		campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Approval storage is unavailable.")
 		return
 	}
