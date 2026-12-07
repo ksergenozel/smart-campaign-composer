@@ -36,9 +36,9 @@ Veri modeli kararları için bkz. [onay ve gönderim kayıtları](delivery/DECIS
 
 ### Claude’u kitle ve taslak üretimine bağla
 
-**Durum:** [Davranış](content/SPEC.md#claude-dilimi-kitle-kuralı-ve-akan-taslak) ve resmî Go SDK seçimi kabul edildi. Kesin sürüm ve başlangıç modeli plan onayına sunuldu.
+**Durum:** Kabul edildi. [Davranış](content/SPEC.md#claude-dilimi-kitle-kuralı-ve-akan-taslak), SDK `v2.19.0` ve başlangıç modeli `claude-haiku-5-5` (`low`) onaylandı.
 
-**Seçim ve gerekçe:** [Anthropic’in resmî Go SDK’sını](https://github.com/anthropics/anthropic-sdk-go) kullan. SDK, HTTP ve SSE olaylarının ayrıştırılmasını üstlenir. [Yapılandırılmış JSON](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) kitle ve taslak çıktısını sınırlar. Uygulama geçerli bitişi, nihai JSON yapısını ve iş kurallarını ayrıca doğrular. Otomatik SDK yeniden denemelerini kapat; kullanıcı açıkça tekrar deneyebilsin. [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) (`claude-haiku-5-5`, `low` effort) dar sözlük ve kısa metinler için başlangıç önerisidir. Katalog performansı ve hesabın erişimi doğrulanmadı.
+**Seçim ve gerekçe:** [Anthropic’in resmî Go SDK’sını](https://github.com/anthropics/anthropic-sdk-go) kullan. SDK, HTTP ve SSE olaylarının ayrıştırılmasını üstlenir. [Yapılandırılmış JSON](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) kitle ve taslak çıktısını sınırlar. Uygulama geçerli bitişi, nihai JSON yapısını ve iş kurallarını ayrıca doğrular. Otomatik SDK yeniden denemelerini kapat; kullanıcı açıkça tekrar deneyebilsin. [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) (`claude-haiku-5-5`, `low` effort) dar sözlük ve kısa metinler için başlangıç modelidir. Katalog performansı ve hesabın erişimi doğrulanmadı.
 
 **Alternatif ve bedeli:** İlk `net/http` önerisi yeni bağımlılık getirmiyordu. Buna karşılık SSE çerçeveleri, sağlayıcı hataları ve akış yönetimi için bize daha fazla kod bırakıyordu. SDK yeni bir bağımlılık getirir ve uygulamaya özgü JSON parçalarını veya iş kurallarını doğrulamaz. Daha yüksek effort veya Sonnet, [canlı karşılaştırmada](content/TASKS.md#canlı-claude-karşılaştırması) kalite için değerlendirilebilir; bu dilimde otomatik yedek ekleme.
 

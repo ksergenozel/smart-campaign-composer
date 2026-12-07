@@ -5,10 +5,12 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"smart-campaign-composer/backend/internal/approval"
 	"smart-campaign-composer/backend/internal/audience"
+	"smart-campaign-composer/backend/internal/claude"
 	"smart-campaign-composer/backend/internal/delivery"
 	"smart-campaign-composer/backend/internal/draft"
 	"smart-campaign-composer/backend/internal/storage"
@@ -29,9 +31,13 @@ func main() {
 		log.Fatal("audience seed is unavailable")
 	}
 
+	generateSegment := audience.GenerateCatalogSegment
+	if key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")); key != "" {
+		generateSegment = claude.New(key).GenerateSegment
+	}
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/drafts", draft.NewHandler(draft.MockGenerate))
-	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, audience.GenerateCatalogSegment, time.Now))
+	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, generateSegment, time.Now))
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)
 	deliveries := delivery.NewHandler(db, approvals, delivery.NewMockProvider(db).Send)
