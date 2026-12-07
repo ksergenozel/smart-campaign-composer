@@ -18,7 +18,9 @@ Durdurmak için `docker compose down` çalıştır. PostgreSQL verileri `campaig
 
 Anahtarsız mod katalogdaki brief’leri ve sabit taslağı kullanır. Claude’u etkinleştirmek için `.env.example` dosyasını `.env` olarak kopyala ve `ANTHROPIC_API_KEY` değerini doldur. Ardından `docker compose up --build` çalıştır. `.env` Git’e eklenmez; anahtar yalnız Go servisine iletilir. Brief’e kişisel veri ekleme: Claude’a brief ile ilgili sistem yönergesi gider, alıcı kayıtları ve kanal izinleri gitmez. Gönderim yine sahtedir.
 
-Claude Haiku 5.5 (`low`) kitle kuralını ve akan taslağı üretir. Sağlayıcı hatasında uygulama sahte sonuca geçmez; kullanıcı tekrar deneyebilir. Bu entegrasyonun canlı Claude çağrısı bu dalda henüz doğrulanmadı.
+Claude Haiku 5.5 (`low`) kitle kuralını ve akan taslağı üretir. Sağlayıcı hatasında uygulama sahte sonuca geçmez; kullanıcı tekrar deneyebilir.
+
+**Canlı doğrulama:** İzole Docker Compose kurulumunda, [katalogdaki `case` brief’i](backend/internal/audience/testdata/briefs.json) için Nginx ve Go üzerinden bir kitle ve bir taslak isteği çalıştırıldı. Kitle, beklenen İstanbul ve son 30 günlük sepet/satın alma kurallarıyla 2 sahte kullanıcı buldu. Taslak akışında 13 `delta` olayı `done` olayından önce geldi. Birleştirilen parçalar nihai taslakla aynıydı: SMS 110, e-posta konusu 47, gövde 163 karakter. Bu tek çalıştırmada ilk parça yaklaşık 5,7 saniyede, `done` yaklaşık 6,2 saniyede geldi. Onay veya gönderim isteği yapılmadı. Bu kontrol bir model karşılaştırması değildir.
 
 ## Test
 
