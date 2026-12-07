@@ -18,6 +18,14 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Alternatif ve bedeli:** Vue dosyalarını Go ile sunmak bir servis ve proxy ayarı kazandırır, ancak istenen Nginx topolojisini sonraki dilime bırakır. Nginx seçilirse, içerik akışı eklendiğinde parçaların proxy’de beklemediğini tarayıcıda doğrula.
 
+## API adresini Docker DNS ile yeniden çöz
+
+**Durum:** Kabul edildi.
+
+**Seçim ve gerekçe:** Nginx, Compose içindeki `api` servisinin adresini Docker DNS üzerinden takip eder. API kapsayıcısı yeniden oluşturulunca eski IP adresi kullanılmaz. İçerik akışı için proxy tamponlaması kapalı kalır.
+
+**Alternatif ve bedeli:** API yeniden oluşturulduğunda Nginx’i de yeniden başlatmak statik adres çözümünü korur, ancak bağımsız API toparlanmasında çalışan tarayıcı bağlantısını keser. Dinamik çözümleme, API döndükten sonra Nginx yeniden başlatılmadan durum sorgusunun devam etmesini sağlar.
+
 ## Kod kontrollerini Docker üzerinden çalıştır
 
 **Durum:** Kabul edildi.
