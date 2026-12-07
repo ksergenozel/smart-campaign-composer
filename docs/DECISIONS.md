@@ -32,7 +32,7 @@ Her karar için açıklayıcı bir başlık, **Durum** (öneri / kabul edildi / 
 
 **Alternatif ve bedeli:** SQLite ayrı servis gerektirmez ve vaka ölçeğindeki sahte veri için yeterlidir; aynı veritabanı dosyasına yazan işlemleri sıraya alır. PostgreSQL eşzamanlı yazan işlemleri yönetmek için daha fazla seçenek sunar. Karşılığında Compose’a bir veritabanı servisi, Go sürücüsü ve veritabanı hazırlık kontrolü gerekir.
 
-Bu karar veritabanı seçimini kapsar. Veri modeli ortak inceleme ve onaydan sonra kesinleşir. İlk kapsam için bkz. [gönderim kalıcılığı](delivery/SPEC.md#kalıcılık-dilimi-onaylar-ve-gönderim).
+Veri modeli kararları için bkz. [onay ve gönderim kayıtları](delivery/DECISIONS.md#onay-gönderim-ve-işi-ayrı-kaydet) ve [sahte kullanıcılar ve olaylar](audience/DECISIONS.md#sahte-kullanıcıları-ve-olayları-ayrı-sakla).
 
 ### Git geçmişini okunabilir tut
 

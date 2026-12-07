@@ -33,6 +33,7 @@ Bu ilk dilimde yalnızca sahte sağlayıcı ve mevcut örnek veri ile uçtan uca
 ### Kalıcılık kabul ölçütleri
 
 - Go servisi yeniden başlatılınca kaydedilmiş onay, aynı kimlikle gönderim başlatmak için kullanılabilir. Bekleyen işler işlenmeye devam eder; gönderim kimliği ve tamamlanmış işlerin durumu korunur.
+- Yeniden başlatmada sağlayıcıya iletilmiş olabilecek ve sonucu kaydedilmemiş iş belirsiz olarak işaretlenir; otomatik gönderilmez ve gönderildi sayılmaz. Mevcut durum yanıtında bu iş `failed` toplamına girer.
 - Aynı onayla eşzamanlı başlatma istekleri aynı gönderim kimliğini döndürür. İstekleri servis yeniden başladıktan sonra tekrarlamak yeni iş oluşturmaz.
 - `docker compose up` ek kurulum veya API anahtarı istemeden demoyu başlatır. `make test`, geçici gerçek PostgreSQL üzerinde kalıcılık ve eşzamanlı başlatma davranışını Docker içinde doğrular.
 
@@ -42,4 +43,4 @@ Bu ilk dilimde yalnızca sahte sağlayıcı ve mevcut örnek veri ile uçtan uca
 
 ### Kalıcılık kapsamı dışında
 
-Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sağlayıcı hataları ve `429`, sınırlı yeniden deneme, sağlayıcı kabul edip sonuç kaydedilemediğinde yeniden denemeler arası tekilleştirme bir sonraki gönderim dilimine aittir. Veri modeli, şema ve migration uygulaması bu kabul ölçütleriyle kesinleşmez; önce veri modeli onaylanır.
+Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sağlayıcı hataları ve `429`, sınırlı yeniden deneme, sağlayıcı kabul edip sonuç kaydedilemediğinde yeniden denemeler arası tekilleştirme bir sonraki gönderim dilimine aittir. Onaylanan tablo sınırları için bkz. [kalıcı gönderim modeli](DECISIONS.md#onay-gönderim-ve-işi-ayrı-kaydet).

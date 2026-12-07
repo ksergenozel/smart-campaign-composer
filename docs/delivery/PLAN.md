@@ -1,5 +1,43 @@
 # Gönderim uygulama planı
 
+> Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
+
+## Etkin dilim: PostgreSQL kalıcılığı
+
+**Hedef:** Mevcut arayüzü koru. Onay, gönderim ve işleri PostgreSQL’de sakla; yeniden başlatma ve eşzamanlı başlatmayı gerçek veritabanıyla doğrula.
+
+**Mimari:** Mevcut Go servisi ve tek işçi devam eder. PostgreSQL işlerin tek kaynağıdır. [Onaylı model](DECISIONS.md#onay-gönderim-ve-işi-ayrı-kaydet) · [Kabul ölçütleri](SPEC.md#kalıcılık-dilimi-onaylar-ve-gönderim).
+
+**Teknoloji önerisi:** `postgres:18-alpine` ve Go `database/sql` ile [`pgx/v5/stdlib` v5.13.0](https://github.com/jackc/pgx/releases/tag/v5.13.0). Uygulamadan önce onaylanır. Tek yeni doğrudan Go bağımlılığı; ORM, ayrı kuyruk servisi ve API anahtarı gerekmez.
+
+### Dosyalar ve sınırlar
+
+- `backend/internal/storage/postgres.go`, `schema.sql`: `Open(ctx context.Context, dsn string) (*sql.DB, error)` ve `Migrate(ctx context.Context, db *sql.DB) error`. İlk şemayı tekrar çalıştırılabilir ve tek işlem içinde uygula. `backend/go.mod`, `backend/go.sum`, `backend/Dockerfile`: sürücüyü sabitle ve Docker derlemesine ekle.
+- `backend/internal/approval/handler.go`, `store.go`, `handler_test.go`: `NewHandler(db *sql.DB) *Handler`; `(*Handler).Get(ctx context.Context, id string) (Snapshot, error)`. Onay içeriğini aynı doğrulama kurallarıyla yaz; bulunmayan kaydı `sql.ErrNoRows` ile ayırt et.
+- `backend/internal/delivery/handler.go`, `store.go`, `handler_test.go`: `NewHandler(db *sql.DB, approvals *approval.Handler, users []audience.User, now func() time.Time, send func(context.Context, Message) error) *Handler`. `(*Handler).Recover(ctx context.Context) error` işçi başlamadan belirsiz işleri işaretler; `(*Handler).Run(ctx context.Context) error` kuyruk işçisini yürütür. Testlerde gerçek PostgreSQL bağlantısı, sağlayıcı sınırında kontrollü gecikme ve hata kullanılır.
+- `compose.yaml`, `compose.test.yaml`, `Makefile`, `backend/cmd/api/main.go`, `README.md`: uygulama ve test için birbirinden ayrı PostgreSQL. Demo için kalıcı Docker volume ve hazırlık denetimi; testlerde geçici veritabanı ve test sonunda temizleme. Uygulama, şema ve toparlama hazır olmadan HTTP isteklerini kabul etmez. Arayüz ve uç noktaların JSON biçimi değişmez.
+
+### Kırmızı
+
+- [ ] `TestApprovalSurvivesRestart`: geçerli onayı ilk bağlantıyla oluştur (`201`); yeni bir bağlantı ve yeni işleyiciyle aynı onayı oku. SMS, e-posta ve segment alanlarının değişmediğini doğrula. Geçersiz onay testlerini ve Unicode sınırlarını koru.
+- [ ] `TestConcurrentStartsShareOneDelivery`: sekiz eşzamanlı istekten tek gönderim kimliği ve iki izinli iş çıkmalı. Yeni bağlantı ve işleyicide tekrar başlatınca aynı kimlik ve iş sayısı dönmeli. `TestEnqueueIsAtomic`: veritabanında işlerden birinin eklenmesini hata ile durdur; başarılı yanıt, gönderim kaydı veya yarım iş grubu kalmamalı.
+- [ ] `TestWorkerRecoversPendingJobs`: PostgreSQL’de bir `sent`, bir `processing`, bir `queued` iş bırak. Yeni işçi yalnız `queued` işi sağlayıcıya iletsin. Sonuç `queued: 0`, `sent: 2`, `failed: 1`; belirsiz iş veritabanında `uncertain` kalmalı. `TestNoRecipientsAndProviderFailure`: sıfır işli gönderim yeniden açılabilmeli, reddedilen iş yalnız `failed` sayılmalı.
+- [ ] `TestDatabaseUnavailable`: gerçek, bağımsız test bağlantısını kapat. Onay yazma, gönderim başlatma ve durum okuma `503` dönmeli; yanıtta DSN, SQL veya yeni kimlik bulunmamalı. Çalışan veritabanında bilinmeyen kimlik `404` kalmalı.
+- [ ] `make test` ile PostgreSQL davranış testlerinin henüz karşılanmadığını doğrula. Test bağlantıları ve işçiler süre sınırlı olsun; test veritabanı demoyu etkilemesin.
+
+### Yeşil
+
+- [ ] `approvals`: `id`, `city`, `lookback_days`, `sms`, `email_subject`, `email_body`, `approved_at`. `deliveries`: `id`, `approval_id`, `started_at`. `delivery_jobs`: `id`, `delivery_id`, `recipient_id`, `channel`, `status`. Kimlik ve benzersizlik kurallarını veritabanında uygula. `approval_id` ve `delivery_id` için yabancı anahtar kullan. `recipient_id` mevcut sabit sahte kimliktir; `users` tablosu bu dilime girmez.
+- [ ] Başlatma tek işlemde gönderimi oluşturur ve tüm işleri ekler. Aynı `approval_id` zaten varsa mevcut gönderimi okur. Bilinmeyen kimlik `404`, depolama hatası genel `503`. `GET`, sayaçları işlerden hesaplar: `queued` ve `processing` bekleyen; `sent` gönderilen; `failed` ve `uncertain` başarısız toplamına girer. Sıfır işli gönderim `200` ile tüm sayaçlarda sıfır döndürür.
+- [ ] İşçi bir işi kısa işlemle `processing` yapıp işlemi kapatır, sonra sağlayıcıyı çağırır. Sonucu `sent` veya `failed` olarak kaydeder. Depolama hatası yüzünden işin sonucu kaydedilemezse sağlayıcıyı yeniden çağırma. Bir sonraki başlangıçta `Recover`, kalan `processing` işlerini `uncertain` yapar. Bu dilimde aynı veritabanında tek işçi varsayılır.
+
+### Kalıcılık doğrulaması
+
+- [ ] `make check` ve `docker compose up --build` ile anahtarsız demoyu doğrula. Ayrı Compose projesinde onaydan sonra API’yi yeniden başlat; aynı onayla gönderim başlat. Gönderim başladıktan sonra API’yi tekrar başlatıp aynı kimliği ve sayaçları doğrula. Başka projelerin servislerine dokunma.
+- [ ] Docker Chromium’da klavyeyle örnek onay ve gönderimi tamamla; gönderim sırasında durum sorgusu kesilirse tekrar denemede son duruma ulaş. Sonuçları kaydet, README sınırlarını güncelle ve yalnız geçen kontrollerle [görevi](TASKS.md) kapat.
+
+## Önceki dilim: Bellekte sahte gönderim
+
 **Hedef:** Onaylı kampanyayı klavyeyle kuyruğa al ve sahte teslimat durumunu aynı ekranda izle.
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Kuyruk kararı](DECISIONS.md)

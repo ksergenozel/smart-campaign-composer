@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] Onayları, gönderim işlerini ve durumlarını PostgreSQL’de kalıcı tut. [Kabul ölçütleri](SPEC.md#kalıcılık-dilimi-onaylar-ve-gönderim). Veri modeli onayından sonra uygulamaya geç.
+- [ ] Onayları, gönderim işlerini ve durumlarını PostgreSQL’de kalıcı tut. [Kabul ölçütleri](SPEC.md#kalıcılık-dilimi-onaylar-ve-gönderim). [Onaylanan veri modeli](DECISIONS.md#onay-gönderim-ve-işi-ayrı-kaydet).
 
 ## Sıradaki
 
