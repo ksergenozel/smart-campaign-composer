@@ -1,10 +1,10 @@
 # Altyapı planı
 
-**Durum:** Onay bekliyor. Bkz. [etkin görev](TASKS.md), [kabul ölçütleri](SPEC.md) ve [altyapı kararları](DECISIONS.md).
+**Durum:** Uygulandı ve Docker ile tarayıcıda doğrulandı. Bkz. [etkin görev](TASKS.md), [kabul ölçütleri](SPEC.md) ve [altyapı kararları](DECISIONS.md).
 
 **Hedef:** Tek komutla açılan Vue ekranından kampanya isteği gönder ve API anahtarı olmadan doğrulanmış SMS ve e-posta taslağını gör.
 
-**Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Bu araçlar ve sürümleri kullanıcıyla görüşülmeden kurulmaz; ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi önerilmiyor.
+**Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Onaylanan sürümler: Go 1.27, Node 24, Vue 3.5.47, Vite 8.4.1, Vue eklentisi 6.1.1, TypeScript 6.0.3 ve Nginx `stable-alpine`. Ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi yok.
 
 ## Değişecek dosyalar
 

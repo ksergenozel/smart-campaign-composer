@@ -4,7 +4,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## İlk Vue dilimini Go üzerinden sun
 
-**Durum:** Kabul edildi. [Nginx önerisi](#vueyu-nginx-ile-sun) bu kararı yeniden ele alır.
+**Durum:** Yerini başka karar aldı. [Nginx kararı](#vueyu-nginx-ile-sun) bu kararı yeniden ele alır.
 
 **Seçim ve gerekçe:** Vue uygulamasını Docker içinde derle. Derlenmiş sayfayı ve API’yi tek Go servisiyle sun. Değerlendiren kişi tek port kullanır; sayfa API’ye aynı kaynaktan erişir. Sağlayıcı sınırında sahte dil modeli kullan. Sağlayıcılar aynı sunucu tarafı doğrulamasından geçsin.
 
@@ -12,7 +12,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Vue’yu Nginx ile sun
 
-**Durum:** Öneri.
+**Durum:** Kabul edildi.
 
 **Seçim ve gerekçe:** Vue’yu Docker içinde derle. Nginx derlenmiş dosyaları sunsun ve API isteklerini tek Go servisine iletsin. Tarayıcı tek dış porttan aynı kaynağa erişir; Go API için ayrı bir dış port gerekmez.
 
