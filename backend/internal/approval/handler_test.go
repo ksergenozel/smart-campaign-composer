@@ -6,27 +6,43 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"smart-campaign-composer/backend/internal/testdb"
 )
 
 const segmentJSON = `{"city":"İstanbul","lookback_days":30}`
 
 func TestApproveSavesIndependentCopies(t *testing.T) {
-	handler := NewHandler()
+	handler := NewHandler(testdb.Connect(t, testdb.New(t)))
 	first := approvedID(t, postApproval(handler, approvalJSON(segmentJSON, "Yeni SMS", "Yeni konu", "Yeni gövde")))
 	second := approvedID(t, postApproval(handler, approvalJSON(segmentJSON, "Diğer SMS", "Yeni konu", "Yeni gövde")))
 	if first == second {
 		t.Fatal("two approvals have the same ID")
 	}
 	for id, sms := range map[string]string{first: "Yeni SMS", second: "Diğer SMS"} {
-		got, ok := handler.Get(id)
-		if !ok || got.Segment.City != "İstanbul" || got.Segment.LookbackDays != 30 ||
+		got, err := handler.Get(t.Context(), id)
+		if err != nil || got.Segment.City != "İstanbul" || got.Segment.LookbackDays != 30 ||
 			got.Draft.SMS != sms || got.Draft.EmailSubject != "Yeni konu" || got.Draft.EmailBody != "Yeni gövde" {
-			t.Fatalf("wrong snapshot for %s: %+v (found: %t)", id, got, ok)
+			t.Fatalf("wrong snapshot for %s: %+v (error: %v)", id, got, err)
 		}
 	}
 }
 
+func TestApprovalSurvivesRestart(t *testing.T) {
+	dsn := testdb.New(t)
+	first := NewHandler(testdb.Connect(t, dsn))
+	id := approvedID(t, postApproval(first, approvalJSON(segmentJSON, "Onaylı SMS", "Konu", "Gövde")))
+	restarted := NewHandler(testdb.Connect(t, dsn))
+	got, err := restarted.Get(t.Context(), id)
+	if err != nil || got.Segment.City != "İstanbul" || got.Segment.LookbackDays != 30 ||
+		got.Draft.SMS != "Onaylı SMS" || got.Draft.EmailSubject != "Konu" || got.Draft.EmailBody != "Gövde" {
+		t.Fatalf("approval did not survive handler restart: %+v (error: %v)", got, err)
+	}
+}
+
 func TestRejectInvalidApproval(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	handler := NewHandler(db)
 	for _, tc := range []struct {
 		name, body string
 		status     int
@@ -45,17 +61,20 @@ func TestRejectInvalidApproval(t *testing.T) {
 		{"oversized request", approvalJSON(segmentJSON, "SMS", "Subject", strings.Repeat("a", 1<<20)), 413},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			handler := NewHandler()
 			response := postApproval(handler, tc.body)
-			if response.Code != tc.status || strings.Contains(response.Body.String(), "approval_id") || len(handler.records) != 0 {
-				t.Fatalf("want %d without an approval; got %d %s (%d records)", tc.status, response.Code, response.Body, len(handler.records))
+			var count int
+			if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM approvals").Scan(&count); err != nil {
+				t.Fatal(err)
+			}
+			if response.Code != tc.status || strings.Contains(response.Body.String(), "approval_id") || count != 0 {
+				t.Fatalf("want %d without an approval; got %d %s (%d records)", tc.status, response.Code, response.Body, count)
 			}
 		})
 	}
 }
 
 func TestApproveUnicodeLimits(t *testing.T) {
-	handler := NewHandler()
+	handler := NewHandler(testdb.Connect(t, testdb.New(t)))
 	response := postApproval(handler, approvalJSON(segmentJSON, strings.Repeat("ş", 160), strings.Repeat("📨", 80), "Body"))
 	approvedID(t, response)
 }

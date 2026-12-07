@@ -1,7 +1,11 @@
 .PHONY: test lint typecheck format format-check check frontend-tools backend-tools
 
 test: backend-tools
-	docker run --rm smart-campaign-composer-test
+	@set -eu; project="scc-test-$$$$"; \
+	compose() { docker compose -f compose.test.yaml -p "$$project" "$$@"; }; \
+	trap 'compose down --volumes' EXIT; \
+	compose up --wait db; \
+	compose run --rm --no-deps test
 
 lint: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run lint

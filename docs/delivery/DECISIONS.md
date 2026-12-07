@@ -25,3 +25,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** İşçide hiç başlamamış işler yeniden başlatma sonrası devam eder. Sağlayıcıya iletilmiş olabilecek ve sonucu kaydedilmemiş işi `uncertain` olarak sakla. Mevcut API bu işi `failed` toplamında gösterir.
 
 **Alternatif ve bedeli:** Yarım kalan işi otomatik kuyruğa almak iş kaybını azaltır, fakat önceki çağrı kabul edildiyse çift teslimat oluşturabilir. Bu riski sonraki dilimde aynı iş kimliğiyle sağlayıcı tekilleştirmesi ve sınırlı yeniden denemeyle ele al.
+
+## PostgreSQL erişimini tek sürücüyle kur
+
+**Durum:** Kabul edildi.
+
+**Seçim ve gerekçe:** `postgres:18-alpine` ve Go `database/sql` ile `pgx/v5/stdlib` v5.13.0 kullan. Şemayı Go servisi açılışta tek işlemde kurar. Demo ayrı bir kalıcı volume, test ise geçici bir PostgreSQL kullanır. Veritabanı geçici olarak kesilirse işçi depolama geri gelene kadar bekler ve devam etmeden önce belirsiz işleri ayırır.
+
+**Alternatif ve bedeli:** Ayrı migration aracı veya ORM daha kapsamlı şema yönetimi sağlayabilir. İlk şema ve mevcut sorgular için ek bağımlılık ve çalışma adımı getirir. Bu dilim ilk şemayı tekrar çalıştırabilir; sonraki şema değişikliklerinde sürümlü migration ihtiyacını yeniden değerlendir.

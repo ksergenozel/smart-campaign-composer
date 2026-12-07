@@ -2,11 +2,11 @@ package approval
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
-	"sync"
 
 	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/campaignhttp"
@@ -18,19 +18,9 @@ type Snapshot struct {
 	Draft   draft.Draft      `json:"draft"`
 }
 
-type Handler struct {
-	mu      sync.RWMutex
-	records map[string]Snapshot
-}
+type Handler struct{ db *sql.DB }
 
-func NewHandler() *Handler { return &Handler{records: make(map[string]Snapshot)} }
-
-func (h *Handler) Get(id string) (Snapshot, bool) {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	snapshot, ok := h.records[id]
-	return snapshot, ok
-}
+func NewHandler(db *sql.DB) *Handler { return &Handler{db: db} }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	const invalid = "Enter valid content and a supported audience segment."
@@ -57,8 +47,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := rand.Text()
-	h.mu.Lock()
-	h.records[id] = snapshot
-	h.mu.Unlock()
+	if err := h.save(r.Context(), id, snapshot); err != nil {
+		campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Approval storage is unavailable.")
+		return
+	}
 	campaignhttp.WriteJSON(w, http.StatusCreated, map[string]string{"approval_id": id})
 }

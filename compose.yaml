@@ -1,9 +1,30 @@
 services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: campaign
+      POSTGRES_PASSWORD: campaign-demo
+      POSTGRES_DB: campaign
+    volumes:
+      - campaign-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U campaign -d campaign"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
   api:
     build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://campaign:campaign-demo@db:5432/campaign?sslmode=disable
   web:
     build: ./frontend
     depends_on:
       - api
     ports:
       - "127.0.0.1:8080:80"
+
+volumes:
+  campaign-db:
