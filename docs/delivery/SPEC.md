@@ -44,3 +44,16 @@ Bu ilk dilimde yalnızca sahte sağlayıcı ve mevcut örnek veri ile uçtan uca
 ### Kalıcılık kapsamı dışında
 
 Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sağlayıcı hataları ve `429`, sınırlı yeniden deneme, sağlayıcı kabul edip sonuç kaydedilemediğinde yeniden denemeler arası tekilleştirme bir sonraki gönderim dilimine aittir. Onaylanan tablo sınırları için bkz. [kalıcı gönderim modeli](DECISIONS.md#onay-gönderim-ve-işi-ayrı-kaydet).
+
+## Güvenilirlik dilimi: Hız sınırı ve güvenli yeniden deneme
+
+**Durum:** İncelemeye açık.
+
+- SMS ve e-posta için ayrı ayrı, herhangi bir kayan bir saniyelik aralıkta en fazla 100 sağlayıcı çağrısı başlar. İlk çağrılar ve yeniden denemeler aynı kanal sınırına tabidir. Sınır, gönderim başına değil kanal başına uygulanır; uygulama yeniden başlayınca aşılmaz. Bu bir üst sınırdır, asgari hız taahhüdü değildir.
+- Sahte sağlayıcı, başarı, gecikme, geçici hata, kalıcı ret, `429` ve mesaj kabul edildikten sonra yanıtın kaybolduğu senaryoları belirlenebilir biçimde üretir. Varsayılan demo gerçek mesaj göndermez ve API anahtarı istemez.
+- İş başına en fazla üç gönderim çağrısı yapılır (ilk çağrı ve iki yeniden deneme). Geçici hata ve zaman aşımında sonraki deneme sırasıyla en az 1 ve 2 saniye bekler; `429` geçerli bir `Retry-After` ile daha uzun bekleme istiyorsa ona uyulur. Kalıcı ret tekrar denenmez. Deneme sayısı ve bekleme süresi yeniden başlatmada sıfırlanmaz. Bekleyen denemeler kuyrukta görünür.
+- Aynı işin her çağrısında aynı teslimat anahtarı kullanılır. Sahte sağlayıcı kabulü kalıcı kaydeder; yanıt kaybı veya yeniden başlatma sonrası aynı anahtar ikinci bir teslimat üretmez. Son denemenin sonucu belirsizse var olan kabul kaydı okunarak sonuç belirlenebilir; yeni gönderim çağrısı yapılmaz.
+- **Önerilen onaylar arası kural:** Aynı alıcıya aynı kanaldan, gönderilecek içerik birebir aynıysa ikinci teslimatı atla. E-postada konu ve gövde birlikte karşılaştırılır. İçerik veya kanal farklıysa ayrı teslimata izin verilir. Daha önce kabul edilen bir mesaj başka bir işte tekrar istenirse yeni teslimat sayılmaz; durum ekranında atlandığı görünür.
+- `make test`, gerçek PostgreSQL ve sahte sağlayıcıyla hız sınırını, bekleme kurallarını, deneme sınırını ve kaybolan yanıt sonrası tek kabulü doğrular. Mevcut [onay ve kanal izni kuralları](#ilk-dilim-onaylı-kampanyayı-sahte-sağlayıcıya-gönder) korunur.
+
+**Kapsam dışı:** Gerçek sağlayıcılar, birden çok işçi, kampanya geçmişi, yeni kitle verisi ve bonuslar. Ölçümler ve uygulama sağlık kontrolü [takip dilimine](../tracking/SPEC.md) aittir.

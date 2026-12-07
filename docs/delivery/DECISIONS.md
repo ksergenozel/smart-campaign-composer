@@ -33,3 +33,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** `postgres:18-alpine` ve Go `database/sql` ile `pgx/v5/stdlib` v5.13.0 kullan. Şemayı Go servisi açılışta tek işlemde kurar. Demo ayrı bir kalıcı volume, test ise geçici bir PostgreSQL kullanır. Veritabanı geçici olarak kesilirse işçi depolama geri gelene kadar bekler ve devam etmeden önce belirsiz işleri ayırır.
 
 **Alternatif ve bedeli:** Ayrı migration aracı veya ORM daha kapsamlı şema yönetimi sağlayabilir. İlk şema ve mevcut sorgular için ek bağımlılık ve çalışma adımı getirir. Bu dilim ilk şemayı tekrar çalıştırabilir; sonraki şema değişikliklerinde sürümlü migration ihtiyacını yeniden değerlendir.
+
+## Yeniden deneme ve mesaj tekrarını ayrı ele al
+
+**Durum:** Öneri. [Güvenilirlik ölçütleri](SPEC.md#güvenilirlik-dilimi-hız-sınırı-ve-güvenli-yeniden-deneme) onayından sonra kesinleşir.
+
+**Seçim ve gerekçe:** Aynı iş için değişmeyen teslimat anahtarı, sağlayıcı yanıtı kaybolduğunda aynı işin iki kez teslim edilmesini engeller. Buna ek olarak, farklı onaylardaki aynı alıcı, kanal ve birebir aynı gönderim içeriği için ikinci teslimatı atlamayı öneriyoruz. Böylece aynı işin yeniden denenmesi ile aynı mesajın yeni bir işte istenmesi ayrı kurallarla test edilir.
+
+**Alternatif ve bedeli:** Tekilleştirmeyi yalnızca onay veya iş içinde tutmak, sonraki kampanyada aynı metnin bilinçli olarak yeniden kullanılmasına izin verir; kullanıcı yeni bir onay açarsa aynı mesaj tekrar gidebilir. Onaylar arası tekilleştirme ise bilinçli, birebir aynı yeniden gönderimi de engeller. Case süre sınırı tanımlamıyor; bu davranış uygulamadan önce netleşmeli.
