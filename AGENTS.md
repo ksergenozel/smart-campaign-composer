@@ -17,6 +17,8 @@ Ship the shortest working demo first: brief → audience count → streamed SMS 
 
 ## Work one slice at a time
 
+Manage spec-driven development in the project’s `docs/<area>/` files. Do not create or recreate `.superpowers/` or a separate workflow ledger.
+
 Use `docs/<area>/` for infra, audience, content, approval, delivery, tracking and handoff. At the start of a turn, check Git status and read only the affected area files. Use the owning area for a cross-area task; link other specs instead of duplicating the task. Follow the [document formats](docs/WORKFLOW.md). Consult the user before choosing technologies or adding dependencies.
 
 1. **Task:** In `TASKS.md`, choose one unchecked outcome and mark it active. Keep later work short and defer bonuses until the core is verified.
