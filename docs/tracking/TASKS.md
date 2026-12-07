@@ -1,8 +1,8 @@
 # Takip görevleri
 
-## Sıradaki
+## Etkin görev
 
-- [ ] Hata ve yeniden deneme durumlarını, ölçümleri ve sağlık kontrolü uç noktalarını doğrula.
+- [ ] Gerçek kuyruk ölçümlerini, sağlık kontrolünü ve canlı takipte hata/yeniden deneme durumlarını doğrula. [Kabul ölçütleri](SPEC.md#takip-dilimi-sağlık-ölçüm-ve-yeniden-deneme).
 
 ## Tamamlananlar
 
