@@ -22,8 +22,9 @@ type User struct {
 }
 
 type Segment struct {
-	City         string `json:"city"`
-	LookbackDays int    `json:"lookback_days"`
+	City         string      `json:"city,omitempty"`
+	LookbackDays int         `json:"lookback_days,omitempty"`
+	Conditions   []Condition `json:"conditions,omitempty"`
 }
 
 func (s Segment) Valid() bool {

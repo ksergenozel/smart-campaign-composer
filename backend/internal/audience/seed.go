@@ -1,0 +1,58 @@
+package audience
+
+import (
+	"context"
+	"database/sql"
+	"time"
+)
+
+func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// Reserve a few stable users for catalog boundary cases; never reuse demo-* IDs.
+	if _, err = tx.ExecContext(ctx, `
+  INSERT INTO users (id,first_name,email,phone,city,sms_opt_in,email_opt_in)
+  SELECT 'seed-'||i, 'Kullanıcı '||i, 'user-'||i||'@example.invalid',
+         '+1202555'||lpad((100+i%100)::text,4,'0'),
+         (ARRAY['Bursa','Adana','Konya'])[1+i%3], i%2=0, i%4>=2
+  FROM generate_series(1,2992) i
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO users (id,first_name,email,phone,city,sms_opt_in,email_opt_in) VALUES
+   ('seed-case-edge','Deniz',NULL,'+12025550101','İstanbul',true,false),
+   ('seed-case-multi','Ece','ece@example.invalid',NULL,'İstanbul',false,true),
+   ('seed-case-bought','Can','can@example.invalid','+12025550103','İstanbul',true,true),
+   ('seed-case-end','Ada',NULL,NULL,'İstanbul',false,false),
+   ('seed-case-future','Ege',NULL,NULL,'İstanbul',false,false),
+   ('seed-case-no-event','Su',NULL,NULL,'İstanbul',false,false),
+   ('seed-case-ankara','Arda',NULL,NULL,'Ankara',false,false),
+   ('seed-case-izmir','İpek',NULL,NULL,'İzmir',false,false)
+  ON CONFLICT (id) DO NOTHING`); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, `
+  INSERT INTO events (id,user_id,type,occurred_at)
+  SELECT 'seed-cart-'||i, 'seed-'||i, 'cart_add', $1::timestamptz - (1+i%45)*interval '1 day'
+  FROM generate_series(1,2992) i WHERE i%3<>0
+  UNION ALL
+  SELECT 'seed-purchase-'||i, 'seed-'||i, 'purchase', $1::timestamptz - (1+i%40)*interval '1 day'
+  FROM generate_series(1,2992) i WHERE i%4=0
+  UNION ALL
+  SELECT 'seed-case-event-'||suffix, 'seed-case-'||person, kind, $1::timestamptz + shift
+  FROM (VALUES
+   ('edge','edge','cart_add',interval '-30 days'),
+   ('multi-edge','multi','cart_add',interval '-1 day'),
+   ('multi-cart','multi','cart_add',interval '-2 hours'),
+   ('multi-old','multi','purchase',interval '-31 days'),
+   ('bought-cart','bought','cart_add',interval '-5 days'),
+   ('bought-purchase','bought','purchase',interval '-2 days'),
+   ('end','end','cart_add',interval '0'),
+   ('future','future','cart_add',interval '1 day')
+  ) AS cases(suffix,person,kind,shift)
+  ON CONFLICT (id) DO NOTHING`, at.UTC().Truncate(time.Microsecond)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
