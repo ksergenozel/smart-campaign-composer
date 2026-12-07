@@ -5,13 +5,17 @@ import (
 	"net/http"
 	"time"
 
+	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/draft"
 )
 
 func main() {
+	mux := http.NewServeMux()
+	mux.Handle("POST /api/drafts", draft.NewHandler(draft.MockGenerate))
+	mux.Handle("POST /api/audience/preview", audience.NewDemoHandler())
 	server := &http.Server{
 		Addr:              ":8080",
-		Handler:           draft.NewHandler(draft.MockGenerate),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 	}

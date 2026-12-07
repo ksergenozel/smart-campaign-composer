@@ -5,7 +5,7 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
-## Etkin dilim: Kampanya isteğinden kitle önizlemesine
+## İlk dilim: Kampanya isteğinden kitle önizlemesine
 
 **Hedef:** Kampanya isteği → Kitle → İçerik → Önizleme ve onay → Gönderim akışının ilk geçişini kur. Bu dilimde yalnızca ilk iki adımı bağla.
 
