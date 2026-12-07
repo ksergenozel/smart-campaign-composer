@@ -1,4 +1,4 @@
 # Infra tasks
 
-- [ ] Choose and document the stack for the first keyless slice.
-- [ ] Verify a clean Compose startup and Docker-backed test command.
+- [x] Choose and document the stack for the first keyless slice. See [Decisions](../DECISIONS.md).
+- [ ] **Active:** Boot the keyless app in Compose and generate a validated draft from the Vue screen. Verify the Docker-backed test command.
