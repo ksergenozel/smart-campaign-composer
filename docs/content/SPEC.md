@@ -102,7 +102,7 @@ Başka değişkenler, koşullu şablonlar, serbest şablon motoru, alıcı bazı
 
 ## Bonus: A/B varyantları
 
-**Durum:** Kabul edildi. [TDD planı](PLAN.md#etkin-dilim-ab-varyantları) incelemeye açıktır.
+**Durum:** Kabul edildi ve uygulandı. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-ab-varyantları).
 
 - A/B isteğe bağlıdır. Kapalıyken mevcut tek taslak, dil yönlendirme, onay ve gönderim akışı değişmez. Açıkken Claude, onaylanacak her hedef dil için **A** ve **B** SMS, e-posta konusu ve gövdesini aynı brief’ten üretir. Buna yalnız yedek olarak kullanılan dil de dahildir. B farklı bir ifade veya çağrı kullanabilir; teklif, koşullar ve gerçek bilgiler iki varyantta aynı kalır. Model alıcı verisini veya kanal sayılarını almaz. Anahtarsız mod ayırt edilebilir sahte metinler üretir.
 - Akış her parçanın dilini ve varyantını ayırt eder. Tüm gereken taslaklar doğrulanmadan onaya geçilmez. Bir taslak başarısız olursa tamamlanmış dil/varyant çiftleri korunur; yeniden deneme eksik olanları üretir. **Geri** etkin akışı iptal eder. Brief, kitle, seçilen diller veya A/B seçimi değişirse eski sonuç ve onay yeni bağlamda kullanılamaz.

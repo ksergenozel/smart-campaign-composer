@@ -49,6 +49,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if input.LocalizedContent.hasIdenticalVariants() {
+		campaignhttp.WriteJSON(w, http.StatusBadRequest, map[string]string{"code": "identical_variants"})
+		return
+	}
+
 	ctx := r.Context()
 	preview, err := (audience.PreviewStore{DB: h.db}).Get(ctx, input.PreviewID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -69,7 +74,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "language_routing_required"})
 		return
 	}
-	lengths, err := input.LocalizedContent.RenderMessages(users, nil)
+	lengths, err := input.LocalizedContent.validateMessages(users)
 	if code := PersonalizationErrorCode(err); code != "" {
 		campaignhttp.WriteJSON(w, http.StatusUnprocessableEntity, struct {
 			Code string `json:"code"`

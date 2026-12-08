@@ -4,16 +4,25 @@ export type Draft = {
   email_body: string
 }
 
+export type DraftTarget = { language: string; variant?: 'A' | 'B' }
+export type DraftEntry = DraftTarget & { draft: Draft }
+
+export function draftKey(target: DraftTarget): string {
+  return target.variant
+    ? `${target.language}-${target.variant}`
+    : target.language
+}
+
 export async function streamDraft(
   brief: string,
-  language: string,
+  target: DraftTarget,
   signal: AbortSignal,
   onDelta: (field: keyof Draft, text: string) => void,
 ): Promise<Draft> {
   const response = await fetch('/api/drafts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brief, language }),
+    body: JSON.stringify({ brief, ...target }),
     signal,
   })
   if (!response.ok || !response.body) throw new Error('Draft request failed')

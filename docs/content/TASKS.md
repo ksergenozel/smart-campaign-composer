@@ -1,9 +1,5 @@
 # İçerik görevleri
 
-## Etkin görev
-
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle. [Kabul ölçütleri](SPEC.md#bonus-ab-varyantları) · [TDD planı](PLAN.md#etkin-dilim-ab-varyantları).
-
 ## Sıradaki
 
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
@@ -19,6 +15,7 @@
 
 ## Tamamlananlar
 
+- [x] İki onaylı A/B varyantını dengeli ve kalıcı biçimde ata, sonuçları ayrı izle. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-ab-varyantları).
 - [x] Claude ile seçilen dillerde taslak üret ve onaylı dil yönlendirmesini doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-alıcının-diline-göre-içerik).
 - [x] Sabit modelle üç katalog örneğinin canlı sonucunu doğrula ve yayımlanabilir kanıtı kaydet. [Canlı sonuçlar](PLAN.md#canlı-claude-kitle-doğrulaması).
 - [x] Üç katalog örneğinde bağdaştırıcı ve PostgreSQL davranışını anahtarsız doğrula. [Test ve olumsuz prova kaydı](PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula).

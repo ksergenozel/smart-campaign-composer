@@ -6,7 +6,13 @@ import {
   type RenderedLengths,
 } from './api/approvals'
 import { previewAudience, type AudiencePreview } from './api/audience'
-import { streamDraft, type Draft } from './api/drafts'
+import {
+  draftKey,
+  streamDraft,
+  type Draft,
+  type DraftEntry,
+  type DraftTarget,
+} from './api/drafts'
 import { startDelivery, type DeliveryStatus } from './api/delivery'
 import ApprovalStep from './components/ApprovalStep.vue'
 import AudienceSummary from './components/AudienceSummary.vue'
@@ -28,7 +34,7 @@ const pending = ref(false)
 const showContent = ref(false)
 const contentHeading = ref<HTMLHeadingElement>()
 const contentError = ref('')
-const partialDraft = ref<{ language: string; draft: Draft }>()
+const partialDraft = ref<DraftEntry>()
 const completedDrafts = ref<Record<string, Draft>>({})
 const showApproval = ref(false)
 const editedDrafts = ref<Record<string, Draft>>()
@@ -38,12 +44,37 @@ const routing = ref<Routing>({
   include_unknown: false,
 })
 const routingError = ref('')
-const targets = computed(() => generationTargets(routing.value))
+const abTest = ref(false)
+const targets = computed<DraftTarget[]>(() =>
+  generationTargets(routing.value).flatMap((language): DraftTarget[] =>
+    abTest.value
+      ? [
+          { language, variant: 'A' },
+          { language, variant: 'B' },
+        ]
+      : [{ language }],
+  ),
+)
 const allDraftsReady = computed(
   () =>
     targets.value.length > 0 &&
-    targets.value.every((language) => completedDrafts.value[language]),
+    targets.value.every((target) => completedDrafts.value[draftKey(target)]),
 )
+
+function draftLabel(target: DraftTarget): string {
+  const name = languageLabel(target.language)
+  return target.variant ? `${name} · ${target.variant}` : name
+}
+
+function shownDraft(target: DraftTarget) {
+  const key = draftKey(target)
+  return (
+    completedDrafts.value[key] ??
+    (partialDraft.value && draftKey(partialDraft.value) === key
+      ? partialDraft.value.draft
+      : undefined)
+  )
+}
 const approvalID = ref('')
 const approvalLengths = ref<RenderedLengths>()
 const approvedRoutes = ref<LanguageRoute[]>()
@@ -66,6 +97,7 @@ async function submit() {
   try {
     const result = await previewAudience(brief.value.trim())
     preview.value = result
+    abTest.value = false
     const known = result.language_counts
       .map((group) => group.language)
       .filter((language): language is string => language !== null)
@@ -104,6 +136,15 @@ function invalidateApproval() {
 
 function changeRouting(next: Routing) {
   routing.value = next
+  clearDrafts()
+}
+
+function changeABTest(event: Event) {
+  abTest.value = (event.currentTarget as HTMLInputElement).checked
+  clearDrafts()
+}
+
+function clearDrafts() {
   routingError.value = ''
   completedDrafts.value = {}
   editedDrafts.value = undefined
@@ -142,15 +183,16 @@ async function generateContent() {
   activeStream = request
   contentError.value = ''
   try {
-    for (const language of targets.value) {
-      if (completedDrafts.value[language]) continue
+    for (const target of targets.value) {
+      const key = draftKey(target)
+      if (completedDrafts.value[key]) continue
       partialDraft.value = {
-        language,
+        ...target,
         draft: { sms: '', email_subject: '', email_body: '' },
       }
       const result = await streamDraft(
         brief.value.trim(),
-        language,
+        target,
         request.signal,
         (field, text) => {
           if (activeStream === request && partialDraft.value)
@@ -158,11 +200,11 @@ async function generateContent() {
         },
       )
       if (activeStream !== request) return
-      completedDrafts.value[language] = result
+      completedDrafts.value[key] = result
     }
   } catch {
     if (activeStream === request && partialDraft.value)
-      contentError.value = languageLabel(partialDraft.value.language)
+      contentError.value = draftLabel(partialDraft.value)
   } finally {
     if (activeStream === request) {
       activeStream = undefined
@@ -197,8 +239,8 @@ function openApproval() {
   showApproval.value = true
 }
 
-function editDraft(language: string, field: keyof Draft, value: string) {
-  const draft = editedDrafts.value?.[language]
+function editDraft(key: string, field: keyof Draft, value: string) {
+  const draft = editedDrafts.value?.[key]
   if (!draft || approvalPending.value || deliveryPending.value) return
   draft[field] = value
   invalidateApproval()
@@ -213,13 +255,18 @@ async function approve() {
     approvalID.value
   )
     return
+  const drafts = editedDrafts.value
   approvalPending.value = true
   approvalError.value = ''
   try {
     const result = await approveDraft(
       preview.value.preview_id,
       routing.value,
-      editedDrafts.value,
+      targets.value.map((target) => ({
+        ...target,
+        draft: drafts[draftKey(target)],
+      })),
+      abTest.value,
     )
     approvalID.value = result.approval_id
     approvalLengths.value = result
@@ -281,6 +328,7 @@ async function backToContent() {
       v-else-if="showApproval && preview && editedDrafts"
       :audience="preview"
       :drafts="editedDrafts"
+      :targets="targets"
       :routing="routing"
       :approved-routes="approvedRoutes"
       :pending="approvalPending"
@@ -302,39 +350,23 @@ async function backToContent() {
           allDraftsReady
             ? 'Taslaklar doğrulandı.'
             : partialDraft
-              ? `${languageLabel(partialDraft.language)} taslak oluşturuluyor. Metin geçici.`
+              ? `${draftLabel(partialDraft)} taslak oluşturuluyor. Metin geçici.`
               : ''
         }}
       </p>
       <p v-if="contentError" role="alert">
         {{ contentError }} taslak tamamlanamadı. Tekrar dene.
       </p>
-      <template v-for="language in targets" :key="language">
-        <section
-          v-if="
-            completedDrafts[language] || partialDraft?.language === language
-          "
-          :lang="language"
-        >
-          <h3 lang="tr">{{ languageLabel(language) }}</h3>
+      <template v-for="target in targets" :key="draftKey(target)">
+        <section v-if="shownDraft(target)" :lang="target.language">
+          <h3 lang="tr">{{ draftLabel(target) }}</h3>
           <dl>
             <dt lang="tr">SMS</dt>
-            <dd>
-              {{ (completedDrafts[language] || partialDraft?.draft)?.sms }}
-            </dd>
+            <dd>{{ shownDraft(target)?.sms }}</dd>
             <dt lang="tr">E-posta konusu</dt>
-            <dd>
-              {{
-                (completedDrafts[language] || partialDraft?.draft)
-                  ?.email_subject
-              }}
-            </dd>
+            <dd>{{ shownDraft(target)?.email_subject }}</dd>
             <dt lang="tr">E-posta gövdesi</dt>
-            <dd>
-              {{
-                (completedDrafts[language] || partialDraft?.draft)?.email_body
-              }}
-            </dd>
+            <dd>{{ shownDraft(target)?.email_body }}</dd>
           </dl>
         </section>
       </template>
@@ -355,6 +387,15 @@ async function backToContent() {
         :routing="routing"
         @change="changeRouting"
       />
+      <label for="ab-test">
+        <input
+          id="ab-test"
+          type="checkbox"
+          :checked="abTest"
+          @change="changeABTest"
+        />
+        A/B varyantları oluştur
+      </label>
       <p v-if="routingError" role="alert">{{ routingError }}</p>
       <button type="button" @click="openContent">İçeriği oluştur</button>
       <button type="button" @click="goBack">Geri</button>

@@ -69,6 +69,28 @@ func TestClaudeDraftReceivesTargetLanguage(t *testing.T) {
 	}
 }
 
+func TestClaudeDraftReceivesVariant(t *testing.T) {
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			System   []struct{ Text string }
+			Messages []struct{ Content []struct{ Text string } }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || len(payload.System) != 1 || !strings.Contains(payload.System[0].Text, "Variant B") || !strings.Contains(payload.System[0].Text, "French") || len(payload.Messages) != 1 || len(payload.Messages[0].Content) != 1 || payload.Messages[0].Content[0].Text != "Sahte brief" {
+			t.Errorf("expected B instruction, French target and original brief: %+v (%v)", payload, err)
+		}
+		startDraft(w)
+		draftText(w, `{"sms":["Votre panier"],"email_subject":["Votre offre"],"email_body":["Bonjour !"]}`)
+		finishDraft(w, "end_turn", true)
+	}))
+	defer provider.Close()
+	client := newClient("test-key", provider.URL, time.Second)
+	response := httptest.NewRecorder()
+	draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"fr","variant":"B"}`)))
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"type":"done"`) {
+		t.Fatalf("expected validated stream: %d %s", response.Code, response.Body)
+	}
+}
+
 func TestGenerateDraftStream(t *testing.T) {
 	continueText, finish := make(chan struct{}), make(chan struct{})
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

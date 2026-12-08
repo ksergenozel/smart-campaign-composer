@@ -47,6 +47,12 @@ Onay ekranında İtalyanca grubun İngilizce alacağını ve bilinmeyenlerin kap
 
 İlk sürüm Türkçe, İngilizce, Fransızca, İtalyanca ve Almanca taslak üretir. Dil, kayıtlı tercihten gelir. Hemen gönderimde ya da zamanlama anında alıcıya ayrılan metin sabitlenir. [Doğrulama kaydı](docs/content/PLAN.md#tamamlanan-dilim-alıcının-diline-göre-içerik).
 
+### A/B varyantları
+
+Kitle ekranında **A/B varyantları oluştur** seçeneğini aç. Antalya örneğinde Türkçe ve Fransızca seçip İngilizceyi yalnız yedek dil yaparsan **altı taslak** görürsün: her dil için A ve B. İki varyantı düzenleyip tek seferde onayla. A ve B aynı dilde bütünüyle aynıysa onay reddedilir.
+
+İlk gönderimde üç uygun kişi, iki varyant arasında 2/1 bölünür ve toplam **5 sahte mesaj** kuyruğa alınır. İki kanala da uygun kişi ikisinde aynı varyantı alır. **Varyanta göre teslimat işleri** tablosu mesaj işlerini sayar; kişi sayısını veya içerik performansını ölçmez. Hemen ve zamanlanmış gönderim aynı atamayı kuyrukta saklar. [Doğrulama kaydı](docs/content/PLAN.md#tamamlanan-dilim-ab-varyantları).
+
 ### Tek seferlik zamanlanmış gönderim
 
 Onaydan sonra **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; iki kabul görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
@@ -136,4 +142,4 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 - Anahtarsız kitle modu katalogdaki metinleri tanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
 - Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s bir üst sınırdır, kapasite hedefi değildir. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
-- A/B varyantları henüz eklenmedi. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
+- A/B için özel dağılım oranı, etkileşim takibi veya kazanan seçimi yoktur. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.

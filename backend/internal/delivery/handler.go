@@ -22,8 +22,9 @@ type Message struct {
 }
 
 type Status struct {
-	DeliveryID  string     `json:"delivery_id"`
-	ScheduledAt *time.Time `json:"scheduled_at,omitempty"`
+	DeliveryID    string         `json:"delivery_id"`
+	ScheduledAt   *time.Time     `json:"scheduled_at,omitempty"`
+	VariantCounts *VariantCounts `json:"variant_counts,omitempty"`
 	JobCounts
 }
 

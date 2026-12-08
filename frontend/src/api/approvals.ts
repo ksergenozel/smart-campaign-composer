@@ -1,6 +1,6 @@
 import type { Routing } from '../languages'
 import type { LanguageCount } from './audience'
-import type { Draft } from './drafts'
+import type { DraftEntry } from './drafts'
 
 export type LanguageRoute = LanguageCount & { target_language: string | null }
 
@@ -26,7 +26,8 @@ export function personalizationError(code: unknown): string {
 export async function approveDraft(
   previewID: string,
   routing: Routing,
-  drafts: Record<string, Draft>,
+  drafts: DraftEntry[],
+  abTest: boolean,
 ): Promise<
   RenderedLengths & {
     approval_id: string
@@ -40,10 +41,8 @@ export async function approveDraft(
     body: JSON.stringify({
       preview_id: previewID,
       routing,
-      drafts: Object.entries(drafts).map(([language, draft]) => ({
-        language,
-        draft,
-      })),
+      drafts,
+      ab_test: abTest || undefined,
     }),
   })
   if (response.status === 404)
@@ -52,6 +51,9 @@ export async function approveDraft(
     )
   if (response.status === 409) throw new Error(routingChanged)
   if (response.status === 400) {
+    const result = await response.json()
+    if (result.code === 'identical_variants')
+      throw new Error('A ve B aynı. Bu dilde en az bir alanı değiştir.')
     throw new Error(
       'Dil seçimini, metinleri ve yer tutucuları kontrol et. SMS 160, e-posta konusu 80 karakteri aşamaz.',
     )

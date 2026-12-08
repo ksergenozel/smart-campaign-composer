@@ -1,6 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { getDelivery, type DeliveryStatus } from '../api/delivery'
+import {
+  getDelivery,
+  type DeliveryStatus,
+  type JobCounts,
+} from '../api/delivery'
+
+const states: [keyof JobCounts, string][] = [
+  ['queued', 'Kuyrukta'],
+  ['processing', 'İşleniyor'],
+  ['retrying', 'Yeniden deneme bekliyor'],
+  ['sent', 'Gönderildi'],
+  ['failed', 'Başarısız'],
+  ['uncertain', 'Sonucu belirsiz'],
+  ['skipped', 'Atlandı'],
+]
 
 const props = defineProps<{ initialStatus: DeliveryStatus }>()
 const emit = defineEmits<{ back: [] }>()
@@ -80,15 +94,30 @@ onUnmounted(() => {
     <p v-if="planLabel">Planlanan zaman: {{ planLabel }} UTC</p>
     <div role="status">
       <p v-if="scheduled">Zamanlandı</p>
-      <p>Kuyrukta: {{ status.queued }}</p>
-      <p v-if="status.processing">İşleniyor: {{ status.processing }}</p>
-      <p v-if="status.retrying">
-        Yeniden deneme bekliyor: {{ status.retrying }}
-      </p>
-      <p>Gönderildi: {{ status.sent }}</p>
-      <p v-if="status.failed">Başarısız: {{ status.failed }}</p>
-      <p v-if="status.uncertain">Sonucu belirsiz: {{ status.uncertain }}</p>
-      <p v-if="status.skipped">Atlandı: {{ status.skipped }}</p>
+      <template v-for="[state, label] in states" :key="state">
+        <p v-if="state === 'queued' || state === 'sent' || status[state]">
+          {{ label }}: {{ status[state] }}
+        </p>
+      </template>
+      <table v-if="status.variant_counts">
+        <caption>
+          Varyanta göre teslimat işleri
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Durum</th>
+            <th scope="col">A</th>
+            <th scope="col">B</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="[state, label] in states" :key="state">
+            <th scope="row">{{ label }}</th>
+            <td>{{ status.variant_counts.A[state] }}</td>
+            <td>{{ status.variant_counts.B[state] }}</td>
+          </tr>
+        </tbody>
+      </table>
       <p v-if="empty">Bu kampanya için gönderime uygun alıcı yok.</p>
     </div>
     <p v-if="error" role="alert">

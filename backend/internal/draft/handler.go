@@ -17,14 +17,15 @@ type Draft struct {
 	EmailBody    string `json:"email_body"`
 }
 
-func NewHandler(generate func(context.Context, string, string, func(field, text string) error) error) http.Handler {
+func NewHandler(generate func(context.Context, string, string, string, func(field, text string) error) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/drafts", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			Brief    string `json:"brief"`
 			Language string `json:"language"`
+			Variant  string `json:"variant"`
 		}
-		if !campaignhttp.ReadBriefRequest(w, r, &input) || strings.TrimSpace(input.Brief) == "" || LanguageName(input.Language) == "" {
+		if !campaignhttp.ReadBriefRequest(w, r, &input) || strings.TrimSpace(input.Brief) == "" || LanguageName(input.Language) == "" || (input.Variant != "" && input.Variant != "A" && input.Variant != "B") {
 			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief and target language.")
 			return
 		}
@@ -70,7 +71,7 @@ func NewHandler(generate func(context.Context, string, string, func(field, text 
 			}
 			return nil
 		}
-		err := generate(ctx, strings.TrimSpace(input.Brief), input.Language, emit)
+		err := generate(ctx, strings.TrimSpace(input.Brief), input.Language, input.Variant, emit)
 		if ctx.Err() != nil {
 			return
 		}

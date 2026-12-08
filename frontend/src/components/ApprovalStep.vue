@@ -2,13 +2,14 @@
 import { computed, onMounted, ref } from 'vue'
 import type { LanguageRoute, RenderedLengths } from '../api/approvals'
 import type { AudiencePreview } from '../api/audience'
-import type { Draft } from '../api/drafts'
+import { draftKey, type Draft, type DraftTarget } from '../api/drafts'
 import { deliveryLanguage, languageLabel, type Routing } from '../languages'
 import AudienceSummary from './AudienceSummary.vue'
 
 const props = defineProps<{
   audience: AudiencePreview
   drafts: Record<string, Draft>
+  targets: DraftTarget[]
   routing: Routing
   approvedRoutes?: LanguageRoute[]
   pending: boolean
@@ -19,7 +20,7 @@ const props = defineProps<{
   error: string
 }>()
 const emit = defineEmits<{
-  edit: [language: string, field: keyof Draft, value: string]
+  edit: [key: string, field: keyof Draft, value: string]
   approve: []
   send: [scheduledAt?: string]
   back: []
@@ -49,13 +50,16 @@ const excluded = computed(() =>
     ),
 )
 
-function edit(language: string, field: keyof Draft, event: Event) {
-  emit(
-    'edit',
-    language,
-    field,
-    (event.currentTarget as HTMLTextAreaElement).value,
-  )
+const entries = computed(() =>
+  props.targets.map((target) => ({
+    ...target,
+    key: draftKey(target),
+    draft: props.drafts[draftKey(target)],
+  })),
+)
+
+function edit(key: string, field: keyof Draft, event: Event) {
+  emit('edit', key, field, (event.currentTarget as HTMLTextAreaElement).value)
 }
 </script>
 
@@ -83,42 +87,44 @@ function edit(language: string, field: keyof Draft, event: Event) {
       <code v-text="'{{last_name}}'"></code>.
     </p>
     <form @submit.prevent="emit('approve')">
-      <fieldset v-for="(draft, language) in drafts" :key="language">
-        <legend>{{ languageLabel(language) }}</legend>
-        <label :for="`approval-sms-${language}`">SMS</label>
+      <fieldset v-for="{ draft, language, variant, key } in entries" :key="key">
+        <legend>
+          {{ languageLabel(language) }}{{ variant ? ` · ${variant}` : '' }}
+        </legend>
+        <label :for="`approval-sms-${key}`">SMS</label>
         <textarea
-          :id="`approval-sms-${language}`"
+          :id="`approval-sms-${key}`"
           :lang="language"
           :value="draft.sms"
           :readonly="pending || startingDelivery"
           rows="3"
-          :aria-describedby="`sms-count-${language}`"
-          @input="edit(language, 'sms', $event)"
+          :aria-describedby="`sms-count-${key}`"
+          @input="edit(key, 'sms', $event)"
         />
-        <p :id="`sms-count-${language}`">
+        <p :id="`sms-count-${key}`">
           Şablon: {{ [...draft.sms].length }} karakter
         </p>
-        <label :for="`approval-subject-${language}`">E-posta konusu</label>
+        <label :for="`approval-subject-${key}`">E-posta konusu</label>
         <textarea
-          :id="`approval-subject-${language}`"
+          :id="`approval-subject-${key}`"
           :lang="language"
           :value="draft.email_subject"
           :readonly="pending || startingDelivery"
           rows="2"
-          :aria-describedby="`subject-count-${language}`"
-          @input="edit(language, 'email_subject', $event)"
+          :aria-describedby="`subject-count-${key}`"
+          @input="edit(key, 'email_subject', $event)"
         />
-        <p :id="`subject-count-${language}`">
+        <p :id="`subject-count-${key}`">
           Şablon: {{ [...draft.email_subject].length }} karakter
         </p>
-        <label :for="`approval-body-${language}`">E-posta gövdesi</label>
+        <label :for="`approval-body-${key}`">E-posta gövdesi</label>
         <textarea
-          :id="`approval-body-${language}`"
+          :id="`approval-body-${key}`"
           :lang="language"
           :value="draft.email_body"
           :readonly="pending || startingDelivery"
           rows="5"
-          @input="edit(language, 'email_body', $event)"
+          @input="edit(key, 'email_body', $event)"
         />
       </fieldset>
       <p v-if="error" role="alert">{{ error }}</p>

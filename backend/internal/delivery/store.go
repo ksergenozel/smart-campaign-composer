@@ -43,6 +43,9 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	defer tx.Rollback()
 
 	result := Status{ScheduledAt: due}
+	if snapshot.Content.ABTest {
+		result.VariantCounts = &VariantCounts{}
+	}
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO deliveries (id, approval_id, scheduled_at) VALUES ($1, $2, $3)
 		ON CONFLICT (approval_id) DO NOTHING RETURNING id`, rand.Text(), approvalID, due).Scan(&result.DeliveryID)
@@ -74,11 +77,14 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	if err != nil {
 		return Status{}, err
 	}
-	_, err = snapshot.Content.RenderMessages(users, func(msg approval.RenderedMessage) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body, next_attempt_at)
-			VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()))`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body, due)
+	_, err = snapshot.Content.RenderMessages(approvalID, users, func(msg approval.RenderedMessage) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body, next_attempt_at, variant)
+			VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()), NULLIF($7, ''))`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body, due, msg.Variant)
 		if err == nil {
 			result.Queued++
+			if result.VariantCounts != nil {
+				result.VariantCounts.get(msg.Variant).Queued++
+			}
 		}
 		return err
 	})
@@ -92,15 +98,43 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 }
 
 func (h *Handler) readStatus(ctx context.Context, id string) (Status, error) {
+	rows, err := h.db.QueryContext(ctx, `SELECT d.id, d.scheduled_at,
+		COALESCE(a.localized_content->>'ab_test' = 'true', false), COALESCE(j.variant, ''), `+jobCountColumns+`
+		FROM deliveries d JOIN approvals a ON a.id = d.approval_id
+		LEFT JOIN delivery_jobs j ON j.delivery_id = d.id
+		WHERE d.id = $1 GROUP BY d.id, a.id, j.variant`, id)
+	if err != nil {
+		return Status{}, err
+	}
+	defer rows.Close()
 	var result Status
-	err := h.db.QueryRowContext(ctx, `SELECT d.id, d.scheduled_at, `+jobCountColumns+`
-		FROM deliveries d LEFT JOIN delivery_jobs j ON j.delivery_id = d.id
-		WHERE d.id = $1 GROUP BY d.id`, id).
-		Scan(append([]any{&result.DeliveryID, &result.ScheduledAt}, result.destinations()...)...)
+	for rows.Next() {
+		var counts JobCounts
+		var abTest bool
+		var variant string
+		if err := rows.Scan(append([]any{&result.DeliveryID, &result.ScheduledAt, &abTest, &variant}, counts.destinations()...)...); err != nil {
+			return Status{}, err
+		}
+		result.JobCounts.add(counts)
+		if abTest {
+			if result.VariantCounts == nil {
+				result.VariantCounts = &VariantCounts{}
+			}
+			if variant != "" {
+				*result.VariantCounts.get(variant) = counts
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return Status{}, err
+	}
+	if result.DeliveryID == "" {
+		return Status{}, sql.ErrNoRows
+	}
 	if result.ScheduledAt != nil {
 		*result.ScheduledAt = result.ScheduledAt.UTC()
 	}
-	return result, err
+	return result, nil
 }
 
 func (h *Handler) acceptedStatus(ctx context.Context, msg Message) (string, error) {

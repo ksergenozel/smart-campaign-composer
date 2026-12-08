@@ -19,11 +19,13 @@ type Routing struct {
 
 type LanguageDraft struct {
 	Language string      `json:"language"`
+	Variant  string      `json:"variant,omitempty"`
 	Draft    draft.Draft `json:"draft"`
 }
 
 type LocalizedContent struct {
 	Routing Routing         `json:"routing"`
+	ABTest  bool            `json:"ab_test,omitempty"`
 	Drafts  []LanguageDraft `json:"drafts"`
 }
 
@@ -50,16 +52,48 @@ func (c *LocalizedContent) valid() bool {
 	} else if routing.Fallback != "" || routing.IncludeUnknown {
 		return false
 	}
-	if len(required) == 0 || len(required) != len(c.Drafts) {
+	if len(required) == 0 || len(required)*len(c.variants()) != len(c.Drafts) {
 		return false
 	}
+	seen := map[draftKey]bool{}
 	for _, item := range c.Drafts {
-		if !required[item.Language] || !item.Draft.ValidTemplate() {
+		key := draftKey{item.Language, item.Variant}
+		if !required[item.Language] || seen[key] || !slices.Contains(c.variants(), item.Variant) || !item.Draft.ValidTemplate() {
 			return false
 		}
-		delete(required, item.Language)
+		seen[key] = true
 	}
 	return true
+}
+
+func (c LocalizedContent) variants() []string {
+	if c.ABTest {
+		return []string{"A", "B"}
+	}
+	return []string{""}
+}
+
+type draftKey struct{ language, variant string }
+
+func (c LocalizedContent) byKey() map[draftKey]draft.Draft {
+	drafts := make(map[draftKey]draft.Draft, len(c.Drafts))
+	for _, item := range c.Drafts {
+		drafts[draftKey{item.Language, item.Variant}] = item.Draft
+	}
+	return drafts
+}
+
+func (c LocalizedContent) hasIdenticalVariants() bool {
+	if !c.ABTest {
+		return false
+	}
+	drafts := c.byKey()
+	for key, content := range drafts {
+		if key.variant == "A" && drafts[draftKey{key.language, "B"}] == content {
+			return true
+		}
+	}
+	return false
 }
 
 func (r Routing) target(language string) (string, error) {

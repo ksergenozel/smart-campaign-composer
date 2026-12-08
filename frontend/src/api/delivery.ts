@@ -1,8 +1,6 @@
 import { personalizationError, routingChanged } from './approvals'
 
-export type DeliveryStatus = {
-  delivery_id: string
-  scheduled_at?: string
+export type JobCounts = {
   queued: number
   processing: number
   retrying: number
@@ -10,6 +8,12 @@ export type DeliveryStatus = {
   failed: number
   uncertain: number
   skipped: number
+}
+
+export type DeliveryStatus = JobCounts & {
+  delivery_id: string
+  scheduled_at?: string
+  variant_counts?: Record<'A' | 'B', JobCounts>
 }
 
 export async function startDelivery(

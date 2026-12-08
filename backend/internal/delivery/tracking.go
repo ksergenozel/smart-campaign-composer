@@ -22,6 +22,16 @@ func (c *JobCounts) destinations() []any {
 	return []any{&c.Queued, &c.Processing, &c.Retrying, &c.Sent, &c.Failed, &c.Uncertain, &c.Skipped}
 }
 
+func (c *JobCounts) add(other JobCounts) {
+	c.Queued += other.Queued
+	c.Processing += other.Processing
+	c.Retrying += other.Retrying
+	c.Sent += other.Sent
+	c.Failed += other.Failed
+	c.Uncertain += other.Uncertain
+	c.Skipped += other.Skipped
+}
+
 const jobCountColumns = `
 	count(*) FILTER (WHERE j.status = 'queued' AND j.attempts = 0),
 	count(*) FILTER (WHERE j.status = 'processing'),
@@ -30,6 +40,18 @@ const jobCountColumns = `
 	count(*) FILTER (WHERE j.status = 'failed'),
 	count(*) FILTER (WHERE j.status = 'uncertain'),
 	count(*) FILTER (WHERE j.status = 'skipped')`
+
+type VariantCounts struct {
+	A JobCounts `json:"A"`
+	B JobCounts `json:"B"`
+}
+
+func (v *VariantCounts) get(variant string) *JobCounts {
+	if variant == "A" {
+		return &v.A
+	}
+	return &v.B
+}
 
 type channelMetrics struct {
 	JobCounts

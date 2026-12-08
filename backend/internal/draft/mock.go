@@ -23,7 +23,12 @@ var mockCollections = map[string]Draft{
 	"de": {"Entdecke die neue Kollektion und finde deine Favoriten!", "Die neue Kollektion ist da", "Hallo! Entdecke die Neuheiten unserer Kollektion."},
 }
 
-func MockGenerate(ctx context.Context, brief, language string, emit func(field, text string) error) error {
+var mockCallsToAction = map[string]string{
+	"tr": "Şimdi göz at.", "en": "Take a look now.", "fr": "Découvrez dès maintenant.",
+	"it": "Dai un’occhiata ora.", "de": "Schau jetzt vorbei.",
+}
+
+func MockGenerate(ctx context.Context, brief, language, variant string, emit func(field, text string) error) error {
 	drafts := mockReminders
 	if strings.Contains(brief, "yeni koleksiyon") {
 		drafts = mockCollections
@@ -31,6 +36,12 @@ func MockGenerate(ctx context.Context, brief, language string, emit func(field, 
 	content, ok := drafts[language]
 	if !ok {
 		return fmt.Errorf("unsupported mock draft language %q", language)
+	}
+	if variant == "B" {
+		action := mockCallsToAction[language]
+		content.SMS = action + " " + content.SMS
+		content.EmailSubject = action + " " + content.EmailSubject
+		content.EmailBody = action + " " + content.EmailBody
 	}
 	var parts [][2]string
 	for _, field := range [][2]string{{"sms", content.SMS}, {"email_subject", content.EmailSubject}, {"email_body", content.EmailBody}} {

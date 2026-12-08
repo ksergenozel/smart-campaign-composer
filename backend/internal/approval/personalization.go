@@ -14,14 +14,27 @@ type Lengths struct {
 }
 
 type RenderedMessage struct {
-	RecipientID, Channel, Subject, Body string
+	RecipientID, Channel, Subject, Body, Variant string
 }
 
-func (c LocalizedContent) RenderMessages(users []audience.Recipient, visit func(RenderedMessage) error) (Lengths, error) {
-	drafts := make(map[string]draft.Draft, len(c.Drafts))
-	for _, item := range c.Drafts {
-		drafts[item.Language] = item.Draft
+func (c LocalizedContent) validateMessages(users []audience.Recipient) (Lengths, error) {
+	return c.renderMessages(users, nil, nil)
+}
+
+func (c LocalizedContent) RenderMessages(approvalID string, users []audience.Recipient, visit func(RenderedMessage) error) (Lengths, error) {
+	assigned := map[string]string{}
+	if c.ABTest {
+		var err error
+		assigned, err = c.assignVariants(approvalID, users)
+		if err != nil {
+			return Lengths{}, err
+		}
 	}
+	return c.renderMessages(users, assigned, visit)
+}
+
+func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned map[string]string, visit func(RenderedMessage) error) (Lengths, error) {
+	drafts := c.byKey()
 	var lengths Lengths
 	var resultErr error
 	measure := func(maximum **int, text string, err error) {
@@ -46,22 +59,31 @@ func (c LocalizedContent) RenderMessages(users []audience.Recipient, visit func(
 		if target == "" {
 			continue
 		}
-		content := drafts[target]
-		if user.SMS {
-			body, err := content.RenderSMS(user.FirstName, user.LastName)
-			measure(&lengths.SMS, body, err)
-			if resultErr == nil && visit != nil {
-				if err := visit(RenderedMessage{user.ID, "sms", "", body}); err != nil {
-					return lengths, err
+		variants := c.variants()
+		if assigned != nil {
+			variants = []string{assigned[user.ID]}
+		}
+		for _, variant := range variants {
+			content, ok := drafts[draftKey{target, variant}]
+			if !ok {
+				return lengths, errors.New("missing approved draft")
+			}
+			if user.SMS {
+				body, err := content.RenderSMS(user.FirstName, user.LastName)
+				measure(&lengths.SMS, body, err)
+				if resultErr == nil && visit != nil {
+					if err := visit(RenderedMessage{user.ID, "sms", "", body, variant}); err != nil {
+						return lengths, err
+					}
 				}
 			}
-		}
-		if user.Email {
-			subject, body, err := content.RenderEmail(user.FirstName, user.LastName)
-			measure(&lengths.Subject, subject, err)
-			if resultErr == nil && visit != nil {
-				if err := visit(RenderedMessage{user.ID, "email", subject, body}); err != nil {
-					return lengths, err
+			if user.Email {
+				subject, body, err := content.RenderEmail(user.FirstName, user.LastName)
+				measure(&lengths.Subject, subject, err)
+				if resultErr == nil && visit != nil {
+					if err := visit(RenderedMessage{user.ID, "email", subject, body, variant}); err != nil {
+						return lengths, err
+					}
 				}
 			}
 		}

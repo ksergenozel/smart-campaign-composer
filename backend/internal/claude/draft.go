@@ -20,12 +20,19 @@ type textReader func([]byte) (int, error)
 
 func (r textReader) Read(p []byte) (int, error) { return r(p) }
 
-func (c *Client) GenerateDraft(ctx context.Context, brief, language string, emit func(field, text string) error) error {
+func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant string, emit func(field, text string) error) error {
 	target := draft.LanguageName(language)
 	if target == "" {
 		return errProvider
 	}
-	stream := c.sdk.Messages.NewStreaming(ctx, params(brief, draftInstruction+" Target language: "+target+".", draftSchema))
+	instruction := draftInstruction + " Target language: " + target + "."
+	switch variant {
+	case "A":
+		instruction += " Variant A: Lead with the offer or the main campaign benefit."
+	case "B":
+		instruction += " Variant B: Lead with the action the reader should take. Use distinct phrasing without changing facts, terms or the offer."
+	}
+	stream := c.sdk.Messages.NewStreaming(ctx, params(brief, instruction, draftSchema))
 	defer stream.Close()
 	var chunk strings.Reader
 	var reason string

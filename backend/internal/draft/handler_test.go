@@ -25,7 +25,7 @@ type receivedEvent struct {
 
 func TestDraftResponse(t *testing.T) {
 	release := make(chan struct{})
-	handler := NewHandler(func(ctx context.Context, brief, language string, emit func(string, string) error) error {
+	handler := NewHandler(func(ctx context.Context, brief, language, _ string, emit func(string, string) error) error {
 		if brief != "Send a cart reminder" || language != "fr" {
 			return errors.New("brief was not forwarded")
 		}
@@ -86,9 +86,41 @@ func TestDraftStreamsRequestedLanguage(t *testing.T) {
 	}
 }
 
+func TestDraftStreamsRequestedVariant(t *testing.T) {
+	for _, language := range []string{"fr", "tr", "en", "it", "de"} {
+		t.Run(language, func(t *testing.T) {
+			read := func(variant string) receivedEvent {
+				t.Helper()
+				response := postDraft(NewHandler(MockGenerate), `{"brief":"Send a cart reminder","language":"`+language+`"`+variant+`}`)
+				if response.Code != http.StatusOK {
+					t.Fatalf("expected stream: %d %s", response.Code, response.Body)
+				}
+				decoder := json.NewDecoder(response.Body)
+				if first := readEvent(t, decoder); first.Type != "delta" || first.Text == "" {
+					t.Fatalf("missing delta: %+v", first)
+				}
+				for {
+					event := readEvent(t, decoder)
+					if event.Type == "delta" {
+						continue
+					}
+					if event.Type != "done" {
+						t.Fatalf("missing validated draft: %+v", event)
+					}
+					return event
+				}
+			}
+			a, b := read(`,"variant":"A"`), read(`,"variant":"B"`)
+			if a.Draft == b.Draft || a.Draft != read("").Draft {
+				t.Fatalf("want different A and B drafts and unchanged default: A=%+v B=%+v", a.Draft, b.Draft)
+			}
+		})
+	}
+}
+
 func TestRejectInvalidBrief(t *testing.T) {
-	for _, body := range []string{`{"brief":"Valid"}`, `{"brief":"Valid","language":""}`, `{"brief":"Valid","language":"xx"}`, `{"brief":"  ","language":"tr"}`, `{"brief":`, `{"brief":"Valid"}{}`, `{"brief":"` + strings.Repeat("a", 17<<10) + `"}`} {
-		handler := NewHandler(func(context.Context, string, string, func(string, string) error) error {
+	for _, body := range []string{`{"brief":"Valid","language":"tr","variant":"C"}`, `{"brief":"Valid"}`, `{"brief":"Valid","language":""}`, `{"brief":"Valid","language":"xx"}`, `{"brief":"  ","language":"tr"}`, `{"brief":`, `{"brief":"Valid"}{}`, `{"brief":"` + strings.Repeat("a", 17<<10) + `"}`} {
+		handler := NewHandler(func(context.Context, string, string, string, func(string, string) error) error {
 			t.Fatal("generation started for an invalid brief")
 			return nil
 		})
@@ -112,7 +144,7 @@ func TestValidateProviderOutput(t *testing.T) {
 		{"broken placeholder", "SMS", "Subject", "Body {{last_name}", "error"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			handler := NewHandler(func(_ context.Context, _, _ string, emit func(string, string) error) error {
+			handler := NewHandler(func(_ context.Context, _, _, _ string, emit func(string, string) error) error {
 				return emitParts(emit, tc.sms, tc.subject, tc.body)
 			})
 			response := postDraft(handler, `{"brief":"Create a draft","language":"tr"}`)
@@ -123,7 +155,7 @@ func TestValidateProviderOutput(t *testing.T) {
 
 func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 	for _, started := range []bool{false, true} {
-		handler := NewHandler(func(_ context.Context, _, _ string, emit func(string, string) error) error {
+		handler := NewHandler(func(_ context.Context, _, _, _ string, emit func(string, string) error) error {
 			if started {
 				if err := emit("sms", "Partial"); err != nil {
 					return err
@@ -144,7 +176,7 @@ func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 }
 
 func TestRejectUnknownProviderField(t *testing.T) {
-	handler := NewHandler(func(_ context.Context, _, _ string, emit func(string, string) error) error {
+	handler := NewHandler(func(_ context.Context, _, _, _ string, emit func(string, string) error) error {
 		if err := emit("sms", "Partial"); err != nil {
 			return err
 		}
@@ -159,7 +191,7 @@ func TestRejectUnknownProviderField(t *testing.T) {
 
 func TestCancelStopsProvider(t *testing.T) {
 	stopped := make(chan struct{})
-	handler := NewHandler(func(ctx context.Context, _, _ string, emit func(string, string) error) error {
+	handler := NewHandler(func(ctx context.Context, _, _, _ string, emit func(string, string) error) error {
 		if err := emit("sms", "Partial"); err != nil {
 			return err
 		}
