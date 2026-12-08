@@ -17,3 +17,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Mevcut katalogdan bir geçerli, bir belirsiz ve bir desteklenmeyen örnek seç. Anahtarsız test bağdaştırıcıyı ve PostgreSQL davranışını ölçer. Ayrı onaylı canlı deneme, sabit modelin gerçek brief koşullarını koruyup korumadığını gösterir. İki sonuç ayrı kaydedilir.
 
 **Alternatif ve bedeli:** Yalnız anahtarsız test tekrarlanabilir ama modelin anlamı koruduğunu göstermez. Birden çok model, ayar ve tekrar daha geniş bir kalite ölçümü verir; daha fazla çağrı gerektirir ve teslimdeki bu üç örneği doğrulamak için şart değildir.
+
+## Kalan dil grupları için açık karar iste
+
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#bonus-alıcının-diline-göre-içerik).
+
+**Seçim ve gerekçe:** Kitledeki kayıtlı dil gruplarını kanal uygunluklarıyla göster. Claude, pazarlamacının seçtiği dilleri ve gerekiyorsa tek yedek dili üretir. Bir dil eşleşmiyorsa yalnız onaylı kurala göre işlem yap: gönderme veya onaylı yedek metni kullan. Dili bilinmeyenleri ayrı bir seçim olmadan dahil etme. Tek onay hem metinleri hem yönlendirmeyi kapsar; kuyruk işinin metni daha sonra değişmez.
+
+**Alternatif ve bedeli:** Kitledeki her dile otomatik üretim, daha çok grubu kapsar ama model çağrısı ve pazarlamacının inceleme işini artırır. Yabancı dil metnini elle girmek uygulamayı sadeleştirir ama mevcut Claude üretim akışını bu alıcılara sunmaz. Grup başına ayrı eşleme daha esnektir; tek yedek dil ilk dilimde aynı ihtiyacı daha az kararla karşılar.

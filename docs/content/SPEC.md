@@ -23,7 +23,7 @@
 
 Taslak düzenleme, kişiselleştirme, gerçek Claude bağdaştırıcısı, önizleme ve onay, gönderim. Bunlar sonraki çekirdek işlerdir. Bu spec yeni teknoloji veya paket seçmez.
 
-**Ertelenen bonus:** A/B varyantları; kullanıcı diline göre içerik.
+**Bonuslar:** [Alıcının diline göre içerik](#bonus-alıcının-diline-göre-içerik) ayrı dilimde ele alınır. A/B varyantları bu ilk dilimin dışındadır.
 
 ## Claude dilimi: Kitle kuralı ve akan taslak
 
@@ -86,3 +86,16 @@ Başka değişkenler, koşullu şablonlar, serbest şablon motoru, alıcı bazı
 - **Teslim kaydı:** README, anahtarsız test ile canlı ölçümü ayrı gösteren, yayımlanabilir bir kanıta bağlanır. Model/ayar, katalog örneği ve beklenen/gözlenen sonuç bulunur. Anahtar, alıcı kaydı ve ham sağlayıcı hatası bulunmaz. Canlı çalışma onaylanmazsa bunu açıkça yaz; canlı doğrulama tamamlandı sayılmaz.
 
 **Kapsam dışı:** Model karşılaştırması, yeni model/ayar, yeni prompt veya kural sözlüğü, ürün ekranı, e-posta/SMS gönderimi, ham oturumların düzenlenmesi veya yayın.
+
+## Bonus: Alıcının diline göre içerik
+
+**Durum:** Dil seçimi ve yönlendirme kabul edildi. Uygulama planı incelemeye açıktır.
+
+- Kitle ekranı kayıtlı dil tercihine göre SMS ve e-posta uygunluk sayılarını gösterir. Dili bilinmeyenleri ayrı sayar. Bir kişi iki kanala da uygun olabilir; kanal sayılarını kişi sayısı gibi toplama. İsim, şehir veya brief üzerinden dil tahmin etme. Dil tercihi kitle kuralını değiştirmez; yalnız içerik yönlendirmesinde kullanılır.
+- Pazarlamacı kitleden içerik adımına geçmeden önce üretilecek dilleri seçer. Seçilmeyen, bilinen dil grubu varsa açıkça **Gönderme** veya **Yedek dilde gönder** seçer. Yedek metin ayrı bir gönderim değildir. Seçilen dillerden biri kullanılabilir veya yalnız yedek olarak yeni bir dil üretilebilir. Dili bilinmeyenler varsayılan olarak kapsam dışıdır; pazarlamacı onları ayrıca dahil ederse aynı yedek dili alırlar. Yedek dil seçilmeden bilinmeyenleri dahil etme.
+- Örnek: Türkçe ve Fransızca üretilip **Gönderme** seçilirse İtalyanca tercihli alıcıya iş oluşturulmaz. İngilizce açıkça yedek seçilirse bu alıcı onaylı İngilizce metni alır. İngilizce tercihli alıcı bulunması gerekmez. Dili bilinmeyenler için ayrı dahil etme kararı geçerlidir. Alıcının tercihine uygun seçilmiş dil varsa yedekten önceliklidir.
+- Claude her gereken dil için aynı brief’ten SMS, konu ve gövde üretir; yedek dil zaten seçiliyse bir kez üretilir. Her taslağı mevcut akış gibi parça parça göster ve sunucuda doğrula. Claude’a yalnız brief ve hedef dil ile üretim yönergesi gider; alıcı bilgileri ve kanal sayıları gitmez. Anahtarsız mod aynı yolları sahte metinlerle çalıştırır. Başarısız veya iptal edilmiş taslak onaya girmez. Aynı brief, kitle ve seçimle tekrar denemede tamamlanmış diller korunur; bağlam değişirse önceki sonuç yeni onaya kullanılamaz.
+- Onay ekranı düzenlenebilir metinleri, hangi grubun hangi dilde alacağını ve kapsam dışında kalan kanal sayılarını gösterir. Tek açık onay, gösterilen metinlerin tamamını ve yönlendirme seçimini sabitler. Metin veya yönlendirme değişirse yeniden onay gerekir. Sunucu bilinmeyen dil kodunu, eksik taslağı ve açık seçim gerektiren eksik yönlendirmeyi reddeder. SMS ve e-posta konusu sınırlarını, doğrudan ve yedek dil alan izinli alıcılar için kişiselleştirme sonrası uygula. Sıfır uygun alıcıda iş oluşturma.
+- Hemen gönderimde ve zamanlama anında onaylı kural ve referans zamanıyla alıcıları yeniden bul, izinleri, güncel dil tercihlerini ve onaylı yönlendirmeyi uygula. Başlangıçta yeni bir bilinen dil grubu ortaya çıkarsa ve onayda kalan diller için karar yoksa yeni önizleme ve onay iste; iş oluşturma. Kapsam dışı dil gruplarına iş oluşturma ve bunları işçinin **Atlandı** sayacına katma. Oluşan işte son metni sabitle; plan saati veya yeniden deneme geldiğinde yeniden çeviri veya dil seçimi yapma. İşçi her denemeden önce güncel kanal uygunluğunu kontrol etmeye devam eder.
+
+**Kapsam dışı:** Alıcı başına dil tahmini, dil grubu başına ayrı yedek, otomatik çeviri, A/B varyantları, gerçek sağlayıcı ve ayrı onaysız canlı Claude çağrısı.

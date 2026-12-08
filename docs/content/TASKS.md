@@ -1,9 +1,12 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] Claude ile seçilen dillerde taslak üret ve onaylı dil yönlendirmesini doğrula. [Kabul ölçütleri](SPEC.md#bonus-alıcının-diline-göre-içerik) · [TDD planı](PLAN.md#etkin-dilim-alıcının-diline-göre-içerik).
+
 ## Sıradaki
 
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre alıcının diline uygun, onaylı içeriği gönder.
-- [ ] İki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle.
+- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle.
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması
