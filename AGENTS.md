@@ -16,8 +16,8 @@ Ship the shortest working demo first: brief → audience count → streamed SMS 
 | Command | Purpose |
 | --- | --- |
 | `docker compose up` | Run the seeded local demo. Leave `ANTHROPIC_API_KEY` empty for keyless mode. |
-| `make test` | Run Go tests against isolated PostgreSQL in Docker. |
-| `make check` | Check formatting, lint, typecheck/build, and run the Go tests. |
+| `make test` | Run Vitest and Go/PostgreSQL tests in Docker. |
+| `make check` | Check formatting, lint, typecheck/build, and run both test suites. |
 | `make test-browser` | Run the keyless Vue-to-delivery smoke test in isolated Docker Chromium. |
 
 - `backend/cmd/api/` wires up the API, seed, and worker. `backend/internal/` owns audience rules, Claude, draft streaming, approval, delivery, storage migrations, and the campaign workspace.

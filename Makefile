@@ -1,6 +1,6 @@
 .PHONY: test test-browser test-frontend lint typecheck format format-check check frontend-tools backend-tools
 
-test: backend-tools
+test: backend-tools test-frontend
 	@set -eu; project="scc-test-$$$$"; \
 	compose() { docker compose -f compose.test.yaml -p "$$project" "$$@"; }; \
 	trap 'compose down --volumes' EXIT; \
@@ -29,7 +29,7 @@ format-check: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run format:check
 	docker run --rm smart-campaign-composer-test sh -ec 'files=$$(gofmt -l .); test -z "$$files" || { printf "%s\n" "$$files"; exit 1; }'
 
-check: format-check lint typecheck test-frontend test
+check: format-check lint typecheck test
 
 frontend-tools:
 	docker build --target source --tag smart-campaign-composer-frontend-tools frontend

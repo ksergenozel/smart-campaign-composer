@@ -7,7 +7,11 @@
 
 ## Altyapı dilimi: Ön yüz sınır testleri
 
-Docker’daki `make check`, Vitest ile gerçek NDJSON ayrıştırıcısını ve kampanya kayıt kuyruğunu çalıştırır. Bölünmüş satır tamamlanır; eksik, bilinmeyen veya geçersiz bitiş reddedilir. İkinci kayıt ilk yanıtı ve yeni sürümü bekler; kayıt hatası arayüze iletilir. Ürün davranışı, tarayıcı testi ve CI workflow dosyası değişmez.
+Docker’daki `make test` ve `make check`, Vitest ile gerçek NDJSON ayrıştırıcısını ve kampanya kayıt kuyruğunu çalıştırır. Bölünmüş satır tamamlanır; eksik, bilinmeyen veya geçersiz bitiş reddedilir. İkinci kayıt ilk yanıtı ve yeni sürümü bekler; kayıt hatası arayüze iletilir. Ürün davranışı, tarayıcı testi ve CI workflow dosyası değişmez.
+
+## Teslim dilimi: Ana test komutunda iki süiti çalıştır
+
+`make test`, Docker içinde Vitest ve Go/PostgreSQL süitlerini çalıştırır ve bir süit başarısızsa hata döndürür. `make check` bunları bir kez çalıştırır. Tarayıcı provası ayrı, mevcut yalnız Compose komutu sunucu testleri için kullanılabilir. Paket ve CI workflow dosyası değişmez.
 
 ## İlk dilim: API anahtarı olmadan taslak oluşturma
 

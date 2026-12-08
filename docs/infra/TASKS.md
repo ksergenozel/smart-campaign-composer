@@ -6,6 +6,8 @@
 
 ## Tamamlananlar
 
+- [x] Vitest ve Go süitlerini `make test` altında çalıştır. [Doğrulama](PLAN.md#ana-test-komutunda-iki-süit).
+
 - [x] NDJSON ve kayıt kuyruğu sınırlarını Docker’da test et. [Doğrulama](PLAN.md#ön-yüz-sınır-testleri).
 
 - [x] Kampanya çalışma alanı: kalıcı taslak, beş adım, kullanılabilir demo ve kişiselleştirme editörü. [Doğrulama kaydı](CAMPAIGN-WORKSPACE.md#doğrulama-kaydı).

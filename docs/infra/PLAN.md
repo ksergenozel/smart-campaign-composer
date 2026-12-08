@@ -6,6 +6,12 @@
 
 **Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Onaylanan sürümler: Go 1.27, Node 24, Vue 3.5.47, Vite 8.4.1, Vue eklentisi 6.1.1, TypeScript 6.0.3 ve Nginx `stable-alpine`. Ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi yok.
 
+## Ana test komutunda iki süit
+
+[Ölçüt](SPEC.md#teslim-dilimi-ana-test-komutunda-iki-süiti-çalıştır). `Makefile`, README ve komut haritasını değiştir. `make -n test` çıktısında Vitest yokluğu kırmızı kanıtıdır. `test-frontend` hedefini `test` altına al; `check` tek girişten çalışsın. `make test`, `make check` ve ayrı tarayıcı provasını doğrula. Geçici test ile Vitest hatasının `make test` çıkış koduna yansıdığını da göster.
+
+**Sonuç:** Değişiklikten önce `make -n test` yalnız Go yolunu gösterdi. Sonrasında `make test` ve `make check` Vitest’i birer kez çalıştırdı; 6 Vitest testi ve Go/PostgreSQL süiti geçti. `make test-browser` 44 sahte teslimatla geçti. Geçici Vitest hatası `make test` için çıkış kodu `2` üretti; hata testi kaldırıldı.
+
 ## Ön yüz sınır testleri
 
 [Ölçüt](SPEC.md#altyapı-dilimi-ön-yüz-sınır-testleri). `frontend/src/api/drafts.test.ts` gerçek `Response` ve `ReadableStream` kullanır. `frontend/src/workspace.test.ts`, Vue yaşam döngüsünü ve kontrollü HTTP yanıtlarını kullanarak ikinci isteğin yeni sürümü beklediğini ve HTTP hatasının `error` durumuna geçtiğini doğrular. Vitest `5.1.2` Node 24 ve Vite 8 ile uyumlu; DOM paketi yok. `Makefile`, testleri var olan frontend imajında `make check` kapsamında çalıştırır.

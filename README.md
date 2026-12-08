@@ -91,7 +91,7 @@ make check
 
 | Komut | Ne çalışır? |
 | --- | --- |
-| `make test` | Docker’da Go testleri. Ayrı, geçici bir PostgreSQL başlatır ve sonunda kaldırır. Demo veritabanına dokunmaz. Model yanıtları yerel HTTP test sunucusundan gelir; gerçek Claude çağrılmaz. |
+| `make test` | Docker’da Vitest ve Go/PostgreSQL testleri. Go süiti için geçici PostgreSQL başlatır ve sonunda kaldırır. Demo veritabanına dokunmaz. Model yanıtları yerel HTTP test sunucusundan gelir; gerçek Claude çağrılmaz. |
 | `make check` | `make test` ile birlikte aşağıdaki biçim, lint ve tip/derleme kontrolleri. |
 
 ### Kod kontrolleri
@@ -102,16 +102,16 @@ make check
 
 [GitHub Actions workflow’u](.github/workflows/check.yml), `master` dalına yapılan push’larda ve `master`’ı hedefleyen pull request’lerde aynı `make check` komutunu anahtarsız çalıştırır. Workflow sözdizimi ve komut [yerelde doğrulandı](docs/infra/PLAN.md#github-actions-yerel-doğrulaması); GitHub’daki ilk çalıştırma henüz yapılmadı.
 
-### `make` yoksa yalnız Compose ile test
+### `make` yoksa yalnız Compose ile Go testleri
 
 ```sh
 docker compose -f compose.test.yaml -p scc-review-test up --build --exit-code-from test --no-attach db
 docker compose -f compose.test.yaml -p scc-review-test down --volumes
 ```
 
-İlk komut mevcut Go test imajını derler, geçici PostgreSQL’i başlatır ve `make test` ile aynı süiti çalıştırır. Test kapsayıcısının çıkış kodunu verir. Veritabanı logları test çıktısına karışmaz; gerekirse temizlemeden önce `docker compose -f compose.test.yaml -p scc-review-test logs db` ile okuyabilirsin. İkinci komutu test başarısız olsa da çalıştır. `-p scc-review-test` kaynakları demodan ayırır; bu adla bir proje zaten varsa iki komutta da başka bir ad kullan.
+İlk komut mevcut Go test imajını derler, geçici PostgreSQL’i başlatır ve `make test` içindeki aynı Go süitini çalıştırır; Vitest’i çalıştırmaz. Test kapsayıcısının çıkış kodunu verir. Veritabanı logları test çıktısına karışmaz; gerekirse temizlemeden önce `docker compose -f compose.test.yaml -p scc-review-test logs db` ile okuyabilirsin. İkinci komutu test başarısız olsa da çalıştır. `-p scc-review-test` kaynakları demodan ayırır; bu adla bir proje zaten varsa iki komutta da başka bir ad kullan.
 
-**Otomatik tarayıcı provası:** `make test-browser` veya `sh tests/browser/run.sh`. Docker’daki Chromium, yeni ve anahtarsız bir Compose projesinde kitle → akan taslak → yeniden yükleme → onay → sahte gönderim akışını doğrular. Host portu açmaz ve mevcut demo verisini değiştirmez. İlk çalıştırma tarayıcı imajına ve npm kaydına erişim ister. `make test` ve `make check` tarayıcıyı başlatmaz. `make check`, Docker içindeki Vitest ile NDJSON ve taslak kayıt kuyruğu testlerini de çalıştırır. Yalnız bunları çalıştırmak için `make test-frontend` kullan. [Doğrulama kaydı](docs/handoff/PLAN.md#kalıcı-tarayıcı-provası).
+**Otomatik tarayıcı provası:** `make test-browser` veya `sh tests/browser/run.sh`. Docker’daki Chromium, yeni ve anahtarsız bir Compose projesinde kitle → akan taslak → yeniden yükleme → onay → sahte gönderim akışını doğrular. Host portu açmaz ve mevcut demo verisini değiştirmez. İlk çalıştırma tarayıcı imajına ve npm kaydına erişim ister. `make test` ve `make check` tarayıcıyı başlatmaz. Yalnız NDJSON ve taslak kayıt kuyruğu testlerini çalıştırmak için `make test-frontend` kullan. [Doğrulama kaydı](docs/handoff/PLAN.md#kalıcı-tarayıcı-provası).
 
 ## Mimari ve inceleme
 
