@@ -5,6 +5,10 @@
 - Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
 - Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
+## Belge ölçütü: Tekilleştirme ve ret
+
+Kök karar özeti, yalnız kabul edilmiş aynı alıcı, kanal ve nihai içeriğin sonraki gönderimi engellediğini belirtir. Geçici veya kalıcı ret tek başına kabul sayılmaz. Kod, yeniden deneme politikası ve arayüz değişmez.
+
 ## İlk dilim: Onaylı kampanyayı sahte sağlayıcıya gönder
 
 **Hedef:** [Önizleme ve onaydan](../approval/SPEC.md) sonra klavyeyle **Gönderim** adımına geç ve sahte teslimatı izle.

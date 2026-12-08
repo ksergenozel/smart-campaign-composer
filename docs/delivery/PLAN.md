@@ -2,6 +2,10 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Belge düzeltmesi: Tekilleştirme ve ret
+
+[Ölçüt](SPEC.md#belge-ölçütü-tekilleştirme-ve-ret). Kök `DECISIONS.md` metnini `acceptedStatus`, `TestPermanentRejectionDoesNotSuppressLaterApprovedMessage`, alan karar kaydı ve README ile karşılaştır. Değişiklik belgeyle sınırlı; yeni kırmızı test yok. Anahtarsız `make check` ve `make test-browser` çıkış kodu `0`. Tarayıcı provasında 44 sahte teslimat tamamlandı. `git diff --check` geçti.
+
 ## Tamamlanan dilim: Tek seferlik zamanlanmış gönderim
 
 **Hedef:** [Onaylanan zamanlama davranışını](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim) mevcut onay akışına ve PostgreSQL kuyruğuna ekle. Tek işçi, mevcut sahte sağlayıcı ve anahtarsız demo korunur.

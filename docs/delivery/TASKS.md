@@ -2,6 +2,8 @@
 
 ## Tamamlananlar
 
+- [x] Kök tekilleştirme özetinde geçici ve kalıcı ret davranışını açıkla. [Doğrulama](PLAN.md#belge-düzeltmesi-tekilleştirme-ve-ret).
+
 - [x] Tek seferlik UTC gönderimini mevcut PostgreSQL kuyruğuna ekle ve klavyeyle doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).
 
 - [x] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-kapanmada-429-beklemesini-koru).
