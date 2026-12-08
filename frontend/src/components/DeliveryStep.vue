@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { getDelivery, type DeliveryStatus } from '../api/delivery'
 
 const props = defineProps<{ initialStatus: DeliveryStatus }>()
@@ -7,23 +7,42 @@ const emit = defineEmits<{ back: [] }>()
 const heading = ref<HTMLHeadingElement>()
 const status = ref(props.initialStatus)
 const error = ref(false)
+const polling = ref(false)
+const pending = computed(
+  () => status.value.queued + status.value.processing + status.value.retrying,
+)
+const empty = computed(
+  () =>
+    pending.value +
+      status.value.sent +
+      status.value.failed +
+      status.value.uncertain +
+      status.value.skipped ===
+    0,
+)
 const controller = new AbortController()
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function schedulePoll() {
-  if (status.value.queued > 0) timer = setTimeout(poll, 300)
+  if (pending.value > 0) timer = setTimeout(poll, 300)
 }
 
 async function poll() {
-  error.value = false
+  if (polling.value || controller.signal.aborted) return
+  polling.value = true
   try {
-    status.value = await getDelivery(
+    const current = await getDelivery(
       status.value.delivery_id,
       controller.signal,
     )
-    if (!controller.signal.aborted) schedulePoll()
+    if (controller.signal.aborted) return
+    status.value = current
+    error.value = false
+    schedulePoll()
   } catch {
     if (!controller.signal.aborted) error.value = true
+  } finally {
+    polling.value = false
   }
 }
 
@@ -49,19 +68,22 @@ onUnmounted(() => {
     <p>Bu bir sahte gönderimdir. Gerçek mesaj gönderilmez.</p>
     <div role="status">
       <p>Kuyrukta: {{ status.queued }}</p>
+      <p v-if="status.processing">İşleniyor: {{ status.processing }}</p>
+      <p v-if="status.retrying">
+        Yeniden deneme bekliyor: {{ status.retrying }}
+      </p>
       <p>Gönderildi: {{ status.sent }}</p>
       <p v-if="status.failed">Başarısız: {{ status.failed }}</p>
+      <p v-if="status.uncertain">Sonucu belirsiz: {{ status.uncertain }}</p>
       <p v-if="status.skipped">Atlandı: {{ status.skipped }}</p>
-      <p
-        v-if="
-          !status.queued && !status.sent && !status.failed && !status.skipped
-        "
-      >
-        Bu kampanya için gönderime uygun alıcı yok.
-      </p>
+      <p v-if="empty">Bu kampanya için gönderime uygun alıcı yok.</p>
     </div>
-    <p v-if="error" role="alert">Gönderim durumu alınamadı.</p>
-    <button v-if="error" type="button" @click="retry">Tekrar dene</button>
+    <p v-if="error" role="alert">
+      Gönderim durumu güncellenemedi. Son bilinen sayaçlar gösteriliyor.
+    </p>
+    <button v-if="error" type="button" :disabled="polling" @click="retry">
+      Durumu tekrar al
+    </button>
     <button type="button" @click="emit('back')">Geri</button>
   </section>
 </template>

@@ -3,8 +3,11 @@ import { personalizationError } from './approvals'
 export type DeliveryStatus = {
   delivery_id: string
   queued: number
+  processing: number
+  retrying: number
   sent: number
   failed: number
+  uncertain: number
   skipped: number
 }
 

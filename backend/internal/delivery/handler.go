@@ -20,10 +20,7 @@ type Message struct {
 
 type Status struct {
 	DeliveryID string `json:"delivery_id"`
-	Queued     int    `json:"queued"`
-	Sent       int    `json:"sent"`
-	Failed     int    `json:"failed"`
-	Skipped    int    `json:"skipped"`
+	JobCounts
 }
 
 type Handler struct {
@@ -39,6 +36,8 @@ func NewHandler(db *sql.DB, approvals *approval.Handler, send func(context.Conte
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/deliveries", h.start)
 	mux.HandleFunc("GET /api/deliveries/{id}", h.status)
+	mux.HandleFunc("GET /api/health", h.health)
+	mux.HandleFunc("GET /api/metrics", h.metrics)
 }
 
 func (h *Handler) start(w http.ResponseWriter, r *http.Request) {

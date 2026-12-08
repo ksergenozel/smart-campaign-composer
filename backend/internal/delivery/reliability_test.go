@@ -45,7 +45,7 @@ func TestAcceptedContentIsSkippedAcrossApprovals(t *testing.T) {
 	for _, change := range [][2]string{{"Approved subject", "New subject"}, {"Approved body", "New body"}, {"Approved SMS", "New SMS"}} {
 		changed := strings.Replace(approvalBody, change[0], change[1], 1)
 		third := readStatus(t, start(mux, approve(t, mux, changed)), http.StatusAccepted)
-		if got := waitForFinished(t, mux, third.DeliveryID); got != (Status{DeliveryID: third.DeliveryID, Sent: 1, Skipped: 1}) {
+		if got := waitForFinished(t, mux, third.DeliveryID); got != (Status{DeliveryID: third.DeliveryID, JobCounts: JobCounts{Sent: 1, Skipped: 1}}) {
 			t.Fatalf("changed content must be delivered: %+v", got)
 		}
 	}
@@ -87,9 +87,9 @@ func TestQueuedPersonalizedContentStaysFixedAndDeduplicates(t *testing.T) {
 	}
 	worker, restarted := testServer(t, testdb.Connect(t, dsn), users, provider.Send)
 	runWorker(t, worker)
-	waitForStatus(t, restarted, Status{DeliveryID: first.DeliveryID, Sent: 2})
-	waitForStatus(t, restarted, Status{DeliveryID: second.DeliveryID, Skipped: 2})
-	waitForStatus(t, restarted, Status{DeliveryID: third.DeliveryID, Sent: 1, Skipped: 1})
+	waitForStatus(t, restarted, Status{DeliveryID: first.DeliveryID, JobCounts: JobCounts{Sent: 2}})
+	waitForStatus(t, restarted, Status{DeliveryID: second.DeliveryID, JobCounts: JobCounts{Skipped: 2}})
+	waitForStatus(t, restarted, Status{DeliveryID: third.DeliveryID, JobCounts: JobCounts{Sent: 1, Skipped: 1}})
 	assertReceiptCount(t, db, 3)
 	if len(observed) != 4 {
 		t.Fatalf("expected exactly four provider calls including one retry, got %d", len(observed))
@@ -131,12 +131,12 @@ func TestReliabilityMigrationPreservesSentJobs(t *testing.T) {
 	worker, mux := testServer(t, db, []fixtureUser{
 		{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
 	}, NewMockProvider(db).Send)
-	if got := readStatus(t, start(mux, "old-approval"), http.StatusAccepted); got != (Status{DeliveryID: "old-delivery", Sent: 1}) {
+	if got := readStatus(t, start(mux, "old-approval"), http.StatusAccepted); got != (Status{DeliveryID: "old-delivery", JobCounts: JobCounts{Sent: 1}}) {
 		t.Fatalf("migration lost existing delivery: %+v", got)
 	}
 	second := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	runWorker(t, worker)
-	waitForStatus(t, mux, Status{DeliveryID: second.DeliveryID, Skipped: 1})
+	waitForStatus(t, mux, Status{DeliveryID: second.DeliveryID, JobCounts: JobCounts{Skipped: 1}})
 	assertReceiptCount(t, db, 0)
 }
 
@@ -216,7 +216,7 @@ func TestMockProvider429DoesNotBlockReadyEmail(t *testing.T) {
 	})
 	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	runWorker(t, worker)
-	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 2})
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 2}})
 	if len(calls) != 3 {
 		t.Fatalf("want three calls, got %d", len(calls))
 	}
@@ -248,13 +248,13 @@ func TestPermanentRejectionDoesNotSuppressLaterApprovedMessage(t *testing.T) {
 	worker, mux := testServer(t, db, reliabilityUsers(), provider.Send)
 	first := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	runWorker(t, worker)
-	waitForStatus(t, mux, Status{DeliveryID: first.DeliveryID, Failed: 1})
+	waitForStatus(t, mux, Status{DeliveryID: first.DeliveryID, JobCounts: JobCounts{Failed: 1}})
 	var attempts int
 	if err := db.QueryRowContext(t.Context(), `SELECT attempts FROM delivery_jobs WHERE delivery_id=$1`, first.DeliveryID).Scan(&attempts); err != nil || attempts != 1 {
 		t.Fatalf("permanent rejection must use one call, got %d (%v)", attempts, err)
 	}
 	second := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
-	waitForStatus(t, mux, Status{DeliveryID: second.DeliveryID, Sent: 1})
+	waitForStatus(t, mux, Status{DeliveryID: second.DeliveryID, JobCounts: JobCounts{Sent: 1}})
 	assertReceiptCount(t, db, 1)
 }
 
@@ -283,7 +283,7 @@ func TestRetriesSurviveRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	runWorker(t, restarted)
-	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 1})
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 1}})
 	assertReceiptCount(t, db, 1)
 }
 
@@ -305,7 +305,7 @@ func TestPendingRetryKeepsBudgetAndDueTimeAcrossRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	runWorker(t, worker)
-	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Failed: 1})
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Failed: 1}})
 	if len(calls) != 1 {
 		t.Fatalf("want 1 remaining attempt, got %d", len(calls))
 	}
@@ -349,7 +349,7 @@ func TestChannelRateLimit(t *testing.T) {
 	initial := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
 	began := time.Now()
 	runWorker(t, worker)
-	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 2 * count})
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 2 * count}})
 	if len(calls) != 2*count+1 {
 		t.Fatalf("unexpected call count: %d", len(calls))
 	}
@@ -400,7 +400,7 @@ func waitForFinished(t *testing.T, mux http.Handler, id string) Status {
 	deadline := time.Now().Add(8 * time.Second)
 	for {
 		got := status(t, mux, id)
-		if got.Queued == 0 {
+		if got.Queued+got.Processing+got.Retrying == 0 {
 			return got
 		}
 		if time.Now().After(deadline) {

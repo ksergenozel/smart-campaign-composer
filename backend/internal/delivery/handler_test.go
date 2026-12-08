@@ -49,11 +49,11 @@ func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 	id := approve(t, mux, approvalBody)
 	approve(t, mux, strings.ReplaceAll(approvalBody, "Approved", "Newer"))
 	initial := readStatus(t, start(mux, id), http.StatusAccepted)
-	if initial != (Status{DeliveryID: initial.DeliveryID, Queued: 2}) || status(t, mux, initial.DeliveryID) != initial {
+	if initial != (Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Queued: 2}}) || status(t, mux, initial.DeliveryID) != initial {
 		t.Fatalf("unexpected queued state: %+v", initial)
 	}
 	close(release)
-	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 2})
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 2}})
 	for _, want := range []Message{
 		{UserID: "email-user", Channel: "email", Subject: "Approved subject", Body: "Approved body"},
 		{UserID: "sms-user", Channel: "sms", Body: "Approved SMS"},
@@ -89,7 +89,7 @@ func TestConcurrentStartsShareOneDelivery(t *testing.T) {
 	wait.Wait()
 	initial := readStatus(t, responses[0], http.StatusAccepted)
 	for _, response := range responses {
-		if got := readStatus(t, response, http.StatusAccepted); got != (Status{DeliveryID: initial.DeliveryID, Queued: 2}) {
+		if got := readStatus(t, response, http.StatusAccepted); got != (Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Queued: 2}}) {
 			t.Fatalf("unexpected duplicate start: %+v", got)
 		}
 	}
@@ -98,7 +98,7 @@ func TestConcurrentStartsShareOneDelivery(t *testing.T) {
 		t.Fatalf("delivery did not survive restart: %+v", got)
 	}
 	runWorker(t, worker)
-	finished := Status{DeliveryID: initial.DeliveryID, Sent: 2}
+	finished := Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 2}}
 	waitForStatus(t, restarted, finished)
 	if got := readStatus(t, start(restarted, id), http.StatusAccepted); got != finished {
 		t.Fatalf("restart created another delivery: %+v", got)
@@ -120,7 +120,7 @@ func TestLegacyApprovalRequiresNewPreview(t *testing.T) {
 	if r := start(mux, "old-new"); r.Code != http.StatusConflict {
 		t.Fatalf("want fresh preview: %d %s", r.Code, r.Body)
 	}
-	if got := readStatus(t, start(mux, "old-started"), http.StatusAccepted); got != (Status{DeliveryID: "old-delivery", Sent: 1}) {
+	if got := readStatus(t, start(mux, "old-started"), http.StatusAccepted); got != (Status{DeliveryID: "old-delivery", JobCounts: JobCounts{Sent: 1}}) {
 		t.Fatalf("old delivery lost: %+v", got)
 	}
 	var count int
@@ -250,7 +250,7 @@ func TestWorkerRecoversPendingJobs(t *testing.T) {
 		t.Fatal(err)
 	}
 	runWorker(t, worker)
-	waitForStatus(t, restarted, Status{DeliveryID: initial.DeliveryID, Sent: 2, Failed: 1})
+	waitForStatus(t, restarted, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 2, Uncertain: 1}})
 	var state string
 	if err := db.QueryRowContext(t.Context(), `SELECT status FROM delivery_jobs WHERE recipient_id = 'interrupted'`).Scan(&state); err != nil || state != "uncertain" {
 		t.Fatalf("interrupted job state: %q (%v)", state, err)
@@ -273,7 +273,7 @@ func TestWorkerRecoversFromTemporaryStorageError(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `ALTER TABLE paused_jobs RENAME TO delivery_jobs`); err != nil {
 		t.Fatal(err)
 	}
-	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, Sent: 1})
+	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 1}})
 }
 
 func TestDatabaseUnavailable(t *testing.T) {
@@ -328,7 +328,7 @@ func TestNoRecipientsAndProviderFailure(t *testing.T) {
 	}
 	runWorker(t, worker)
 	failed := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
-	waitForStatus(t, mux, Status{DeliveryID: failed.DeliveryID, Failed: 1})
+	waitForStatus(t, mux, Status{DeliveryID: failed.DeliveryID, JobCounts: JobCounts{Failed: 1}})
 }
 
 func testServer(t *testing.T, db *sql.DB, users []fixtureUser, send func(context.Context, Message) error) (*Handler, *http.ServeMux) {

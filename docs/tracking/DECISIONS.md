@@ -4,7 +4,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Ölçümü kalıcı gönderim işlerinden çıkar
 
-**Durum:** Temel yaklaşım kabul edildi. [Takip kabul ölçütleri](SPEC.md#takip-dilimi-sağlık-ölçüm-ve-yeniden-deneme). JSON biçiminin ve ortak sorgunun ayrıntıları [uygulama planında](PLAN.md).
+**Durum:** Uygulandı. Bkz. [takip kabul ölçütleri](SPEC.md#takip-dilimi-sağlık-ölçüm-ve-yeniden-deneme) ve [doğrulama kaydı](PLAN.md).
 
 **Seçim ve gerekçe:** Sağlık kontrolü Go’nun PostgreSQL erişimini ölçer. Ölçüm uç noktası mevcut iş durumlarını ve saklanan deneme sayısını kullanır. Tek veri kaynağıyla uygulama yeniden başlatıldığında toplamlar korunur. Servis bağlantı hatasını sıfır iş gibi göstermez.
 

@@ -81,15 +81,10 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 
 func (h *Handler) readStatus(ctx context.Context, id string) (Status, error) {
 	var result Status
-	err := h.db.QueryRowContext(ctx, `
-		SELECT d.id,
-		       count(*) FILTER (WHERE j.status IN ('queued', 'processing')),
-		       count(*) FILTER (WHERE j.status = 'sent'),
-		       count(*) FILTER (WHERE j.status IN ('failed', 'uncertain')),
-		       count(*) FILTER (WHERE j.status = 'skipped')
+	err := h.db.QueryRowContext(ctx, `SELECT d.id, `+jobCountColumns+`
 		FROM deliveries d LEFT JOIN delivery_jobs j ON j.delivery_id = d.id
 		WHERE d.id = $1 GROUP BY d.id`, id).
-		Scan(&result.DeliveryID, &result.Queued, &result.Sent, &result.Failed, &result.Skipped)
+		Scan(append([]any{&result.DeliveryID}, result.destinations()...)...)
 	return result, err
 }
 

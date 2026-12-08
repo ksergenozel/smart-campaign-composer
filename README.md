@@ -50,7 +50,18 @@ Aşağıdaki komutlar Go veya Node kurmadan Docker içinde çalışır:
 
 Nginx, derlenmiş Vue arayüzünü sunar ve `/api/` isteklerini Go servisine iletir. Go servisi girdiyi ve model çıktısını doğrular. Taslak parçaları tek HTTP yanıtında satır satır JSON olarak akar. Sunucu, SMS için 160 ve e-posta konusu için 80 karakter sınırını kontrol ettikten sonra tamamlanma olayı gönderir. Gönderim işçisi onaylı metni kullanır, kanal izinlerini uygular ve işleri sahte sağlayıcıya iletir. Onaylar, kuyruk, deneme bilgileri ve sahte sağlayıcının kabul kayıtları PostgreSQL’de saklanır. SMS ve e-posta, yeniden denemeler dahil ayrı ayrı saniyede en fazla 100 çağrı başlatır. Geçici hatalar en fazla iki kez yeniden denenir; `429` daha uzun bekleme istiyorsa o süreye uyulur. Arayüz durum sayaçlarını sunucudan alır. Bkz. [altyapı kararları](docs/infra/DECISIONS.md) ve [gönderim kararları](docs/delivery/DECISIONS.md).
 
+## Sağlık ve gönderim ölçümleri
+
+```sh
+curl -fsS http://localhost:8080/api/health
+curl -fsS http://localhost:8080/api/metrics
+```
+
+`/api/health`, Go servisinin PostgreSQL’e erişimini ölçer; Claude’a veya sahte sağlayıcıya çağrı yapmaz. `/api/metrics`, SMS ve e-posta için ayrı JSON nesneleri döndürür. `queued` ilk denemeyi bekleyen, `processing` işlenen, `retrying` otomatik yeniden deneme bekleyen işleri sayar. `sent`, `failed`, `uncertain` ve `skipped` birbiriyle örtüşmeyen sonuçlardır. `reserved_attempts` ayrılan sağlayıcı denemelerini sayar; kabul edilen mesajların sayısı değildir. Sayaçlar PostgreSQL’den okunur ve servis yeniden başlatıldığında sıfırlanmaz. PostgreSQL erişilemezse iki uç nokta da `503` döndürür.
+
+Gönderim ekranı durum okunamadığında son bilinen sayaçları korur. **Durumu tekrar al** yalnızca aynı gönderimin durumunu okur. Yeni gönderim başlatmaz.
+
 ## Bilinen sınırlamalar
 
 - Sahte segment üreticisi katalogdaki örnek brief’leri tanır ve belirsiz veya desteklenmeyen istek için açıklama ister. Sahte içerik üreticisi sabit taslak verir. PostgreSQL’deki 3.000 sahte alıcı ve alışveriş olayları aynı kuralla önizlenir ve gönderim için seçilir. Seed olayları ilk kurulum anına göre tarihlenir; zaman penceresi ilerledikçe örnek eşleşme sayısı değişebilir. Kanal bazında önizleme sayıları sonraki bir dilime aittir.
-- Gönderim kuyruğunu tek Go işçisi işler. Saniyede 100 çağrı kanal başına üst sınırdır; işçi bu hızı garanti etmez. Yükseltme öncesinden kalan belirsiz işler otomatik gönderilmez. Birebir aynı mesaj için bilinçli tekrar gönderim seçeneği henüz yoktur. Ölçüm ve uygulama sağlık uç noktaları sonraki çekirdek işlerdir.
+- Gönderim kuyruğunu tek Go işçisi işler. Saniyede 100 çağrı kanal başına üst sınırdır; işçi bu hızı garanti etmez. Yükseltme öncesinden kalan belirsiz işler otomatik gönderilmez. Birebir aynı mesaj için bilinçli tekrar gönderim seçeneği henüz yoktur. Sağlık kontrolü işçinin ilerlediğini ölçmez. Ölçüm uç noktası anlık toplamları verir; zaman serisi ve uyarı sistemi yoktur.
