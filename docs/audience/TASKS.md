@@ -1,8 +1,8 @@
 # Kitle görevleri
 
-## Sıradaki
+## Etkin görev
 
-- [ ] Kanal izinlerine göre gönderime uygun kişi sayılarını önizlemede göster ve doğrula.
+- [ ] Toplam eşleşmeyi ve kanal bazında uygun kişi sayılarını ayrı göster. [Kabul ölçütleri](SPEC.md#kitle-dilimi-kanal-bazında-uygun-alıcı-sayıları).
 
 ## Kural sözleşmesi ve brief kataloğu
 

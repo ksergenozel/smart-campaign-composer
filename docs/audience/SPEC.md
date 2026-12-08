@@ -47,3 +47,20 @@
 ### Kapsam dışı
 
 Katalog ekranı veya tablosu, zorunlu brief alanları, `not_in` ve sayısal operatörler, diğer zaman pencereleri, gruplar arası **VEYA**, kişiselleştirme, ayrı kanal önizleme sayaçları, gerçek Claude bağlantısı ve ücretli model karşılaştırması. Mevcut teslimat güvenilirliği kuralları değişmez.
+
+## Kitle dilimi: Kanal bazında uygun alıcı sayıları
+
+**Durum:** İncelemeye açık.
+
+**Hedef:** Pazarlamacı, segmente uyan toplam kişi sayısını ve her kanaldan ulaşılabilecek kişi sayısını ayrı görsün.
+
+### Kabul ölçütleri
+
+- `POST /api/audience/preview`, mevcut segment ve toplam eşleşme sayısına SMS ve e-posta için iki ayrı uygun kişi sayısı ekler. Sunucu üçünü de aynı eşleşme sonucundan hesaplar. SMS için izin ve boş olmayan telefon, e-posta için izin ve boş olmayan e-posta adresi gerekir. Önizleme ve gönderim aynı uygunluk kurallarını kullanır.
+- Bir kişi toplam eşleşmede bir kez sayılır. İki kanala da uygunsa her kanalın sayısına birer kez girer; kanal sayıları birbirine eklenerek benzersiz kişi sayısı bulunmaz. İzni olmayan veya iletişim bilgisi eksik kişi toplam eşleşmede kalır, ilgili kanal sayısına girmez. Uygun kişi yoksa ilgili kanal `0` gösterir.
+- **Kitle** adımı toplam eşleşmeyi ve iki kanal sayısını ayrı etiketlerle gösterir. **Önizleme ve onay** aynı önizleme sayılarını kullanır. Sayılar önizleme anına aittir; gönderim başlatılırken güncel izin ve iletişim bilgisi yeniden kontrol edilir. Sayılar, kişiselleştirme doğrulamasının geçtiğini veya iletinin teslim edileceğini garanti etmez. Yanıtta kişi adı, kimliği veya iletişim bilgisi yer almaz.
+- Mevcut klavye akışı ve odak korunur. İstek değişince eski sayılar kullanılmaz. Yeni önizleme başarısız olursa brief korunur; hata `0` eşleşme gibi gösterilmez. Sıfır uygun alıcı içerik ve onay akışını değiştirmez.
+
+### Kapsam dışı
+
+Alıcı listesi, iletişim bilgisi biçim doğrulaması, önizleme sayılarının otomatik yenilenmesi, kanal seçimi ve gönderim politikası değişiklikleri.
