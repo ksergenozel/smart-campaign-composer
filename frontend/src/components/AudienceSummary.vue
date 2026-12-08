@@ -7,7 +7,8 @@ defineProps<{ audience: AudiencePreview }>()
 
 <template>
   <p v-if="audience.source === 'demo'" class="notice">
-    Örnek demo kitlesi. Bu filtreler brief’ten çıkarılmadı.
+    Anahtarsız demo · Bu örnek segmentin sonuçları sahte kullanıcı verisinden
+    hesaplandı.
   </p>
   <h3>Segment koşulları</h3>
   <ul class="chips" aria-label="Birlikte uygulanan segment koşulları">

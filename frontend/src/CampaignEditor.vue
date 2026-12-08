@@ -40,7 +40,6 @@ const title = ref(props.initial.title)
 const brief = ref(props.initial.draft.brief ?? '')
 const preview = ref<AudiencePreview | undefined>(props.initial.draft.preview)
 const step = ref<Step>(props.initial.step)
-const demoAudience = ref(props.initial.draft.demoAudience ?? 'turkish')
 const briefInput = ref<HTMLTextAreaElement>()
 const error = ref('')
 const pending = ref(false)
@@ -124,13 +123,13 @@ const {
     title: title.value,
     step: step.value,
     draft: {
+      ...props.initial.draft,
       brief: brief.value,
       preview: preview.value,
       routing: routing.value,
       abTest: abTest.value,
       completed: completedDrafts.value,
       edited: editedDrafts.value,
-      demoAudience: demoAudience.value,
     },
   }),
   (saved) => {
@@ -263,10 +262,7 @@ async function submit() {
   }
   pending.value = true
   try {
-    const result = await previewAudience(
-      brief.value.trim(),
-      props.mode === 'demo' ? demoAudience.value : undefined,
-    )
+    const result = await previewAudience(brief.value.trim())
     preview.value = result
     abTest.value = false
     const known = result.language_counts
@@ -684,8 +680,8 @@ async function backToContent() {
         Kampanya isteği
       </h2>
       <p v-if="mode === 'demo'" class="notice">
-        İstediğin brief’i yaz. Bu modda seçtiğin örnek kitle ve sahte taslak
-        kullanılır; Claude çağrılmaz.
+        İstediğin brief’i yaz. Demo, örnek veriden kitleyi hesaplar ve sahte
+        taslak üretir; Claude çağrılmaz.
       </p>
       <p>Kampanya isteğine kişisel veri ekleme.</p>
       <form @submit.prevent="submit">
@@ -707,21 +703,12 @@ async function backToContent() {
           :readonly="pending"
           @input="changeBrief"
         />
-        <template v-if="mode === 'demo'">
-          <label for="demo-audience">Örnek demo kitlesi</label>
-          <select
-            id="demo-audience"
-            v-model="demoAudience"
-            :disabled="pending"
-            @change="changeBrief"
-          >
-            <option value="turkish">Eskişehir · Türkçe</option>
-            <option value="mixed">Kocaeli · Karma dil</option>
-          </select>
-        </template>
-        <button type="submit" :aria-disabled="pending">
-          {{ pending ? 'Kitle aranıyor…' : 'Kitleyi bul' }}
+        <button type="submit" :disabled="pending">
+          {{ pending ? 'Kitle hesaplanıyor…' : 'Kitleyi bul' }}
         </button>
+        <p v-if="pending" role="status">
+          Eşleşmeler ve kanal uygunluğu hesaplanıyor.
+        </p>
         <p v-if="error" role="alert">{{ error }}</p>
       </form>
     </section>

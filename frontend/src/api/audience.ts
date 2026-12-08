@@ -32,14 +32,11 @@ export function describeSegment(segment: AudiencePreview['segment']): string[] {
   })
 }
 
-export async function previewAudience(
-  brief: string,
-  demoAudience?: string,
-): Promise<AudiencePreview> {
+export async function previewAudience(brief: string): Promise<AudiencePreview> {
   const response = await fetch('/api/audience/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brief, demo_audience: demoAudience }),
+    body: JSON.stringify({ brief }),
   })
   if (response.status === 422)
     throw new Error(

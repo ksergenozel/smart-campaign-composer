@@ -131,32 +131,36 @@ func TestDemoAcceptsFreeBriefWithBoundedAudience(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewDemoPreviewHandler(db, func() time.Time { return seedTime })
-	for _, tc := range []struct {
-		preset, city          string
-		count, groups, status int
-	}{
-		{"", "Eskişehir", 120, 1, 200}, {"mixed", "Kocaeli", 144, 5, 200}, {"unsupported", "", 0, 0, 400},
-	} {
-		raw, _ := json.Marshal(map[string]string{"brief": "Özgün koleksiyonu tanıt, bunu katalogdan seçmedim.", "demo_audience": tc.preset})
+	preview := func(brief string) (int, ChannelCounts) {
+		t.Helper()
+		raw, _ := json.Marshal(map[string]string{"brief": brief})
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, httptest.NewRequest("POST", "/api/audience/preview", strings.NewReader(string(raw))))
-		if res.Code != tc.status {
-			t.Fatalf("%s: want %d, got %d %s", tc.preset, tc.status, res.Code, res.Body)
-		}
-		if tc.status != 200 {
-			continue
-		}
 		var out struct {
 			Preview
-			Count     int             `json:"match_count"`
-			SMS       int             `json:"sms_eligible_count"`
-			Email     int             `json:"email_eligible_count"`
+			Count int `json:"match_count"`
+			ChannelCounts
 			Languages []LanguageCount `json:"language_counts"`
 			Source    string          `json:"source"`
 		}
-		if err := json.Unmarshal(res.Body.Bytes(), &out); err != nil || out.Count != tc.count || out.SMS < 50 || out.Email < 50 || len(out.Languages) != tc.groups || out.Source != "demo" || len(out.Segment.Conditions) != 1 || out.Segment.Conditions[0].Values[0] != tc.city {
-			t.Fatalf("wrong bounded demo: %s (%v)", res.Body, err)
+		if err := json.Unmarshal(res.Body.Bytes(), &out); res.Code != 200 || err != nil || out.SMS < 50 || out.Email < 50 || len(out.Languages) != 5 || out.Source != "demo" || len(out.Segment.Conditions) != 1 || out.Segment.Conditions[0].Values[0] != "Kocaeli" {
+			t.Fatalf("wrong bounded demo: %d %s (%v)", res.Code, res.Body, err)
 		}
+		if _, err := (PreviewStore{DB: db}).Get(t.Context(), out.ID); err != nil {
+			t.Fatalf("mock segment was not persisted: %v", err)
+		}
+		return out.Count, out.ChannelCounts
+	}
+	count, initial := preview("Özgün koleksiyonu tanıt, bunu katalogdan seçmedim.")
+	if count != 144 {
+		t.Fatalf("got %d recipients, want 144", count)
+	}
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET sms_opt_in=false WHERE id='seed-221'`); err != nil {
+		t.Fatal(err)
+	}
+	count, updated := preview("Farklı bir kampanya isteği")
+	if count != 144 || updated.SMS != initial.SMS-1 || updated.Email != initial.Email {
+		t.Fatalf("expected live consent counts: before=%+v after=%+v, recipients=%d", initial, updated, count)
 	}
 }
 

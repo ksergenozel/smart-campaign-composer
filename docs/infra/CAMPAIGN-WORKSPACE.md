@@ -12,7 +12,7 @@ Brief değişirse kitle ve devamındaki sonuçlar geçersiz olur. Dil/A/B ve iç
 
 ## Anahtarsız demo ve kitle
 
-Üst çubuk gerçek sunucu yapılandırmasını gösterir. Anahtarsız mod boş olmayan her brief’i kabul eder. Açıkça etiketlenen güvenli demo segmenti seçilir; gerçek yorum yapılmış veya tüm kullanıcılar dahil edilmiş gibi gösterilmez. Tek ve karma dil örneklerinde yüzlere yakın gerçek seed eşleşmesi, farklı kanal izinleri ve ad uzunlukları gösterilir. Küçük kenar durumları testte korunur. Segment koşulları ayrı rozetlerdir. Doğrudan dil seçenekleri yalnız kitlede bulunan desteklenen dillerdir. Yedek dil seçiminde desteklenen diğer diller de kullanılabilir; bilinmeyen alıcılar varsayılan dışarıdadır.
+Üst çubuk gerçek sunucu yapılandırmasını gösterir. Anahtarsız mod boş olmayan her brief’i kabul eder. Anahtarsız modda kullanıcı kitle seçmez: tek karma dilli Kocaeli segmenti sahte kullanıcılar üzerinde çalışır. Toplam, kanal ve dil sayaçları PostgreSQL’den hesaplanır; sonuç demo olarak etiketlenir. Farklı kanal izinleri ve ad uzunlukları korunur. Küçük kenar durumları testte korunur. Segment koşulları ayrı rozetlerdir. Doğrudan dil seçenekleri yalnız kitlede bulunan desteklenen dillerdir. Yedek dil seçiminde desteklenen diğer diller de kullanılabilir; bilinmeyen alıcılar varsayılan dışarıdadır.
 
 **Kırmızı → yeşil:** Anahtarsız serbest brief, sabit sınırlı demo kuralı, seed dağılımı ve tekrar başlatma testleri. `audience` sayımı ve Vue dil alanını güncelle; tek/karma kitleyi Chromium’da doğrula.
 

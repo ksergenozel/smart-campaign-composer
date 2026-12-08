@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 	"sort"
-	"strings"
 	"time"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
@@ -83,15 +82,7 @@ func NewDemoPreviewHandler(db *sql.DB, now func() time.Time) http.Handler {
 
 func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time, demo bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var input struct {
-			Brief        string `json:"brief"`
-			DemoAudience string `json:"demo_audience"`
-		}
-		if !campaignhttp.ReadBriefRequest(w, r, &input) {
-			campaignhttp.WriteError(w, 400, "Enter a valid campaign brief.")
-			return
-		}
-		brief := strings.TrimSpace(input.Brief)
+		brief := campaignhttp.ReadBrief(w, r)
 		if brief == "" {
 			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief.")
 			return
@@ -101,17 +92,7 @@ func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, 
 		var raw []byte
 		var err error
 		if demo {
-			var city string
-			switch input.DemoAudience {
-			case "", "turkish":
-				city = "Eskişehir"
-			case "mixed":
-				city = "Kocaeli"
-			default:
-				campaignhttp.WriteError(w, 400, "Unknown demo audience.")
-				return
-			}
-			raw, err = json.Marshal(Segment{Conditions: []Condition{{Field: "city", Op: "eq", Values: []string{city}}}})
+			raw = []byte(`{"conditions":[{"field":"city","op":"eq","values":["Kocaeli"]}]}`)
 		} else {
 			raw, err = generate(ctx, brief)
 		}

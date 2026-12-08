@@ -22,8 +22,8 @@ docker compose up
 
 | Adım | Ne görmelisin? |
 | --- | --- |
-| **Brief** | Kampanya adı ve istediğin brief’i yaz; örneğin `Yeni koleksiyon için kısa bir tanıtım hazırla.` Anahtarsız modda örnek kitleyi ekrandan seç. |
-| **Kitle** | Varsayılan Eskişehir örneğinde **120 kişi**. Ayrı segment rozetleri ve gerçek SMS/e-posta uygunluk sayıları görünür. Örnek filtreler brief’ten çıkarılmış gibi gösterilmez. |
+| **Brief** | Kampanya adı ve istediğin brief’i yaz; örneğin `Yeni koleksiyon için kısa bir tanıtım hazırla.` Anahtarsız modda kitle seçimi gerekmez. |
+| **Kitle** | Anahtarsız mod, tek örnek segmenti Kocaeli’deki sahte kullanıcılar üzerinde çalıştırır. Taze veride **144 eşleşme** bulunur; kanal izinleri ve dil dağılımı sorgudan hesaplanır. |
 | **İçerik** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
 | **Önizleme ve onay** | Dil ve kanal seç; A/B varsa iki önizlemeyi karşılaştır. **Mesajı düzenle** veya varyantın düzenleme düğmesini aç. **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Uzunlukları önceden kontrol et** ile istersen SMS ve konu maksimumunu gör. **Onayla** uzunlukları sunucuda doğrular; kuyruk oluşturmaz. |
 | **Gönderim** | **Gönderimi başlat** ile işler kuyruğa girer. Canlı durum, kampanyayı kapatıp yeniden açınca aynı gönderimden devam eder. |
@@ -32,11 +32,11 @@ docker compose up
 
 - **Onay doğrulaması:** SMS’e desteklenmeyen `{{city}}` yer tutucusunu yazıp onaylamayı dene. Hata görünür, gönderim açılamaz. Geçerli metni geri koyup onayla. Bir metni onaydan sonra düzenlersen yeniden onay gerekir.
 - **Tekilleştirme:** Kampanyalar listesinden **Gönderimi izle** ile aynı gönderimi açabilirsin. Yeni iş oluşmaz. Aynı son metinleri ayrı kampanyada tekrar gönderirsen daha önce kabul edilen işler **Atlandı** görünür.
-- **Kitle hatası:** Claude yapılandırılmışsa `Uygun müşterilere bir indirim gönder.` gibi belirsiz bir brief açıklama isteyebilir. Anahtarsız mod, boş olmayan brief ile seçilen örnek kitleyi kullanır.
+- **Kitle hatası:** Claude yapılandırılmışsa `Uygun müşterilere bir indirim gönder.` gibi belirsiz bir brief açıklama isteyebilir. Anahtarsız mod, boş olmayan her brief için aynı örnek segmenti kullanır.
 
 ### Alıcının diline göre içerik
 
-Brief adımında **Kocaeli · Karma dil** örneğini seç. Kitle ekranında **144 eşleşme**, kayıtlı diller ve dili bilinmeyen alıcıların kanal sayılarını gör. Kendi dilinde gönderilecek gruplardan yalnız **Türkçe** ve **Fransızca** kalsın. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
+Kitle ekranında **144 eşleşme**, kayıtlı diller ve dili bilinmeyen alıcıların kanal sayılarını gör. Kendi dilinde gönderilecek gruplardan yalnız **Türkçe** ve **Fransızca** kalsın. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
 
 Onay ekranında İtalyanca ve Almanca grupların İngilizce alacağını ve bilinmeyenlerin kapsam dışında kaldığını kontrol et. **Gönderme** seçersen yalnız kendi dilinde gönderilecek gruplara iş açılır. Yedek dil seçip bilinmeyenleri ayrıca dahil edersen onlar da kapsama girer. Aynı veritabanında provayı tekrar edersen tekilleştirme birebir aynı nihai metni atlayabilir.
 

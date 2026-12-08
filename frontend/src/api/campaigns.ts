@@ -18,7 +18,6 @@ export type CampaignDraft = {
   abTest?: boolean
   completed?: Record<string, Draft>
   edited?: Record<string, Draft>
-  demoAudience?: string
 }
 
 export type CampaignSummary = {
