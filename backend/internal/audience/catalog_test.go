@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"smart-campaign-composer/backend/internal/storage"
 	"smart-campaign-composer/backend/internal/testdb"
 )
 
@@ -30,6 +31,13 @@ func TestSeedIsRepeatable(t *testing.T) {
 		if users != 3000 || consents != 4 || fabricated != users {
 			t.Fatalf("unexpected seeded users: %d users, %d consent combinations, %d synthetic emails", users, consents, fabricated)
 		}
+		var phones, uniquePhones, syntheticPhones int
+		if err := db.QueryRowContext(t.Context(), `SELECT count(phone), count(DISTINCT phone), count(*) FILTER (WHERE phone ~ '^demo-sms:[0-9]{4}$') FROM users`).Scan(&phones, &uniquePhones, &syntheticPhones); err != nil {
+			t.Fatal(err)
+		}
+		if phones != 2994 || uniquePhones != phones || syntheticPhones != phones {
+			t.Fatalf("want 2994 distinct non-routable phones, got %d phones, %d distinct, %d non-routable", phones, uniquePhones, syntheticPhones)
+		}
 		if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM events`).Scan(&events); err != nil {
 			t.Fatal(err)
 		}
@@ -46,6 +54,47 @@ func TestSeedIsRepeatable(t *testing.T) {
 	}
 	if counts[0] < 8 || counts[0] != counts[1] {
 		t.Fatalf("unexpected event counts %v", counts)
+	}
+}
+
+func TestSeedPhoneMigrationPreservesHistory(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if _, err := db.ExecContext(t.Context(), `
+		DELETE FROM schema_migrations WHERE version=12;
+		INSERT INTO users(id,first_name,city,phone,sms_opt_in) VALUES
+		('seed-221','A','Kocaeli','+12025550121',true),
+		('seed-321','B','Kocaeli','+12025550121',false),
+		('seed-222','C','Kocaeli',NULL,false),
+		('seed-223','D','Kocaeli','local-override',true),
+		('seed-case-edge','E','İstanbul','+12025550101',true),
+		('seed-case-bought','F','İstanbul','+12025550103',true),
+		('custom','G','Kocaeli','+12025550121',true);
+		INSERT INTO events(id,user_id,type,occurred_at) VALUES ('old-event','seed-221','cart_add','2026-01-01T00:00:00Z');
+		INSERT INTO audience_previews(id,segment,reference_at) VALUES ('old-preview','{}','2026-01-02T00:00:00Z');
+		INSERT INTO approvals(id,city,lookback_days,sms,email_subject,email_body,preview_id) VALUES ('old-approval','Kocaeli',30,'Hi','Subject','Body','old-preview');
+		INSERT INTO deliveries(id,approval_id) VALUES ('old-delivery','old-approval');
+		INSERT INTO delivery_jobs(delivery_id,recipient_id,channel,status,attempts,subject,body) VALUES ('old-delivery','seed-221','sms','sent',1,'','Hi');
+		INSERT INTO provider_receipts(job_id) SELECT id FROM delivery_jobs WHERE delivery_id='old-delivery'`); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := storage.Migrate(t.Context(), db); err != nil {
+			t.Fatal(err)
+		}
+		var updated, untouched, history int
+		if err := db.QueryRowContext(t.Context(), `SELECT
+			(SELECT count(*) FROM users WHERE (id,phone,sms_opt_in) IN
+			(('seed-221','demo-sms:0221',true),('seed-321','demo-sms:0321',false),
+			 ('seed-case-edge','demo-sms:2993',true),('seed-case-bought','demo-sms:2994',true))),
+			(SELECT count(*) FROM users WHERE (id='seed-222' AND phone IS NULL) OR (id='seed-223' AND phone='local-override') OR (id='custom' AND phone='+12025550121')),
+			(SELECT count(*) FROM provider_receipts r JOIN delivery_jobs j ON j.id=r.job_id JOIN deliveries d ON d.id=j.delivery_id
+			 JOIN approvals a ON a.id=d.approval_id JOIN audience_previews p ON p.id=a.preview_id JOIN events e ON e.user_id=j.recipient_id
+			 WHERE j.recipient_id='seed-221' AND j.attempts=1 AND j.status='sent' AND a.sms='Hi' AND p.id='old-preview' AND e.id='old-event')`).Scan(&updated, &untouched, &history); err != nil {
+			t.Fatal(err)
+		}
+		if updated != 4 || untouched != 3 || history != 1 {
+			t.Fatalf("want 4 updated, 3 untouched and 1 preserved receipt; got %d/%d/%d", updated, untouched, history)
+		}
 	}
 }
 

@@ -17,7 +17,7 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
   INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in,preferred_language)
   SELECT 'seed-'||i, (ARRAY['Ece','Emir','Deniz','Ayşe Nur','Mehmet Ali','Gülşah','Abdurrahman'])[1+i%7] || ' ' || i,
          (ARRAY['Ak','Demir','Özdemir','Yıldırım','Karaosmanoğlu'])[1+i%5], 'user-'||i||'@example.invalid',
-         '+1202555'||lpad((100+i%100)::text,4,'0'),
+         'demo-sms:'||lpad(i::text,4,'0'),
          CASE WHEN i IN (2,4,6,10) THEN 'Antalya' WHEN i BETWEEN 101 AND 220 THEN 'Eskişehir'
               WHEN i BETWEEN 221 AND 364 THEN 'Kocaeli' ELSE (ARRAY['Bursa','Adana','Konya'])[1+i%3] END,
          CASE WHEN i BETWEEN 101 AND 364 THEN i%4<>0 ELSE i%2=0 END,
@@ -27,9 +27,9 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
   FROM generate_series(1,2992) i
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in,preferred_language) VALUES
-   ('seed-case-edge','Deniz','Özdemir',NULL,'+12025550101','İstanbul',true,false,'tr'),
+   ('seed-case-edge','Deniz','Özdemir',NULL,'demo-sms:2993','İstanbul',true,false,'tr'),
    ('seed-case-multi','Ece','Yılmaz','ece@example.invalid',NULL,'İstanbul',false,true,'tr'),
-   ('seed-case-bought','Can','Demir','can@example.invalid','+12025550103','İstanbul',true,true,'tr'),
+   ('seed-case-bought','Can','Demir','can@example.invalid','demo-sms:2994','İstanbul',true,true,'tr'),
    ('seed-case-past','Ada','Demir',NULL,NULL,'İstanbul',false,false,NULL),
    ('seed-case-no-history','Ege','Demir',NULL,NULL,'İstanbul',false,false,NULL),
    ('seed-case-no-event','Su','Demir',NULL,NULL,'İstanbul',false,false,NULL),

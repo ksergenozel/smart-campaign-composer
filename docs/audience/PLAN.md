@@ -2,7 +2,7 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
-## Aktif dilim: Sahte SMS hedeflerini benzersiz yap
+## Tamamlanan dilim: Sahte SMS hedeflerini benzersiz yap
 
 **Hedef:** [Teslim ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) karşılanırken alıcı kimliği ve teslim geçmişi sabit kalır.
 
@@ -10,9 +10,9 @@
 
 **Dosyalar:** `backend/internal/audience/seed.go`, mevcut seed testi `backend/internal/audience/catalog_test.go`, `backend/internal/storage/postgres.go` ve yeni `012` migration. Yeni bağımlılık veya sağlayıcı yok.
 
-- [ ] **Kırmızı:** Mevcut PostgreSQL seed testine iki kurulumda 2.994 telefon, 2.994 farklı değer ve yalnız demoya ait telefon biçimi beklentilerini ekle. Eski formülle benzersizlik beklentisinin `100` ile kaldığını göster. Yükseltme örneğinde 011 şemasına eski formülle sahte numara, ayrıca boş numara ve kullanıcı tarafından değiştirilmiş numara yerleştir. 012 sonrasında yalnız eski seed numarası değişmeli.
-- [ ] **Yeşil:** Düzenli `seed-1`–`seed-2992` kayıtlarında tam kimliğe bağlı sentetik hedef üret; İstanbul sınır fixtures’ının iki numaralı kaydına ayrı değer ayır. Çalışan mock katmanı telefon biçimi doğrulamaz; gerçek ağ numarası olamayacak bir açık demo biçimi seç. 012 yalnız kimliği ve eski telefon formülü eşleşen seed satırlarını günceller. Yeniden seed yapmak mevcut kaydı değiştirmez.
-- [ ] **Doğrulama:** Taze kurulum ve 011→012 yükseltmesini ayrı PostgreSQL veritabanlarında çalıştır. Yükseltme öncesi ve sonrası izin, olay, önizleme, onay, teslimat, iş ve kabul kayıtlarını karşılaştır; çalışan demoyu değiştirme. Anahtarsız `make check` çalıştır ve Kocaeli sayılarının değişmediğini doğrula.
+- [x] **Kırmızı:** Mevcut PostgreSQL seed testine iki kurulumda 2.994 telefon, 2.994 farklı değer ve yalnız demoya ait telefon biçimi beklentilerini ekle. Eski formülle benzersizlik beklentisinin `100` ile kaldığını göster. Yükseltme örneğinde 011 şemasına eski formülle sahte numara, ayrıca boş numara ve kullanıcı tarafından değiştirilmiş numara yerleştir. 012 sonrasında yalnız eski seed numarası değişmeli.
+- [x] **Yeşil:** Düzenli `seed-1`–`seed-2992` kayıtlarında tam kimliğe bağlı sentetik hedef üret; İstanbul sınır fixtures’ının iki numaralı kaydına ayrı değer ayır. Çalışan mock katmanı telefon biçimi doğrulamaz; gerçek ağ numarası olamayacak bir açık demo biçimi seç. 012 yalnız kimliği ve eski telefon formülü eşleşen seed satırlarını günceller. Yeniden seed yapmak mevcut kaydı değiştirmez.
+- [x] **Doğrulama:** Kırmızı testte 2.994 telefon için 100 farklı değer vardı ve yükseltme hiçbir eski hedefi düzeltmedi. Anahtarsız `make check` sonrasında taze seed 2.994 benzersiz `demo-sms:` hedefi ve Kocaeli 144 eşleşme üretti. 011→012 testi iki geçişte de eski hedefleri düzeltirken özelleştirilmiş ve boş hedefleri, izinleri, eski olayı, önizlemeyi, onayı, işi ve kabul kaydını korudu. Çalışan demo değiştirilmedi.
 
 ## Tamamlanan dilim: Brief kataloğu, kural sözleşmesi ve seed
 

@@ -1,9 +1,5 @@
 # Kitle görevleri
 
-## Aktif dilim
-
-- [ ] Opus incelemesinde doğrulanan sahte telefon çakışmasını gider. [Kabul ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) · [TDD planı](PLAN.md#aktif-dilim-sahte-sms-hedeflerini-benzersiz-yap).
-
 ## Kural sözleşmesi ve brief kataloğu
 
 **Durum:** İlk sözlük ve katalog yaklaşımı seçildi. Bu bölüm kapsamın gerekçesini ve ertelenen seçenekleri not eder; davranış için [spec’i](SPEC.md#kitle-dilimi-brief-kataloğu-kural-sözleşmesi-ve-seed) kullan.
@@ -14,6 +10,8 @@
 - Örnek brief: `city = İstanbul` VE son 30 günde `cart_add` var VE aynı pencerede `purchase` yok. Model yalnızca yapılandırılmış aday kural üretir; sunucu alan, operatör ve değerleri doğrular, parametreli sorguyu kendisi kurar. Katalog, [canlı Claude karşılaştırmasına](../content/TASKS.md#canlı-claude-karşılaştırması) da girdi olur.
 
 ## Tamamlananlar
+
+- [x] Sahte telefon çakışmasını gider. [Kabul ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) · [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-sahte-sms-hedeflerini-benzersiz-yap).
 
 - [x] Toplam eşleşmeyi ve kanal bazında uygun kişi sayılarını ayrı göster. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-kanal-bazında-uygun-alıcı-sayıları).
 - [x] Kural sözleşmesini, brief kataloğunu ve PostgreSQL seed’ini bağla; önizleme ve gönderimi aynı kuralla doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-brief-kataloğu-kural-sözleşmesi-ve-seed).
