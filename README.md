@@ -25,7 +25,7 @@ docker compose up
 | **Brief** | Kampanya adı ve istediğin brief’i yaz; örneğin `Yeni koleksiyon için kısa bir tanıtım hazırla.` Anahtarsız modda örnek kitleyi ekrandan seç. |
 | **Kitle** | Varsayılan Eskişehir örneğinde **120 kişi**. Ayrı segment rozetleri ve gerçek SMS/e-posta uygunluk sayıları görünür. Örnek filtreler brief’ten çıkarılmış gibi gösterilmez. |
 | **İçerik** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
-| **Önizleme ve onay** | Dil ve kanal seç; A/B varsa iki önizlemeyi karşılaştır. **Mesajı düzenle** veya varyantın düzenleme düğmesini aç. **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Alıcıya göre uzunlukları kontrol et** ile SMS ve konu maksimumunu onaydan önce gör. **Onayla** kuyruk oluşturmaz. |
+| **Önizleme ve onay** | Dil ve kanal seç; A/B varsa iki önizlemeyi karşılaştır. **Mesajı düzenle** veya varyantın düzenleme düğmesini aç. **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Uzunlukları önceden kontrol et** ile istersen SMS ve konu maksimumunu gör. **Onayla** uzunlukları sunucuda doğrular; kuyruk oluşturmaz. |
 | **Gönderim** | **Gönderimi başlat** ile işler kuyruğa girer. Canlı durum, kampanyayı kapatıp yeniden açınca aynı gönderimden devam eder. |
 
 **Kontrolleri elle dene:**

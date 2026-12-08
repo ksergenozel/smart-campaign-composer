@@ -336,8 +336,8 @@ function renderedMax(key: string) {
         />
       </section>
       <p v-if="error" role="alert">{{ error }}</p>
-      <p v-if="checkError" role="alert">{{ checkError }}</p>
-      <p v-else-if="draftCheck" role="status">
+      <p v-if="!approved && checkError" role="alert">{{ checkError }}</p>
+      <p v-else-if="!approved && draftCheck" role="status">
         Uzunluklar kontrol edildi. Bu kontrol onay oluşturmaz.
       </p>
       <div v-if="lengths" aria-live="polite">
@@ -350,6 +350,8 @@ function renderedMax(key: string) {
         </p>
       </div>
       <p v-if="approved" role="status">
+        <span>Alıcıya göre uzunluklar onayda doğrulandı.</span>
+        <br />
         {{
           dispatched
             ? 'Bu onay için gönderim başlatıldı.'
@@ -367,6 +369,7 @@ function renderedMax(key: string) {
         </button>
         <div>
           <button
+            v-if="!approved"
             class="secondary"
             type="button"
             :disabled="checkPending || working"
@@ -375,7 +378,7 @@ function renderedMax(key: string) {
             {{
               checkPending
                 ? 'Uzunluklar hesaplanıyor…'
-                : 'Alıcıya göre uzunlukları kontrol et'
+                : 'Uzunlukları önceden kontrol et'
             }}
           </button>
           <button v-if="!approved" type="submit" :disabled="working">
