@@ -2,5 +2,9 @@
 
 ## Sıradaki
 
-- [ ] Karar notlarını ve incelenmiş oturum kayıtlarını güncel tut.
-- [ ] Deponun temiz bir kopyasından kurulumu, testleri ve demoyu prova et; herkese açık dosyaları denetle.
+- [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele.
+- [ ] Yayımlanacak dosyaların son gizlilik kontrolünü yap. Depo hedefi ve yayın için onay al. Depo bağlantısını tüm alıcılarla paylaşmayı ayrı adımda onaylat.
+
+## Tamamlananlar
+
+- [x] Temiz kopyada anahtarsız kurulum, test ve klavye demosunu prova et; kayıtlı dosyaları ön taramadan geçir. [Prova kaydı](PLAN.md#temiz-kopya-provası).
