@@ -9,3 +9,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Mevcut `POST /api/drafts` isteğine satırlarla ayrılmış JSON (NDJSON) akışı döndür. Aynı bağlantı brief’i alır ve metin parçalarını iletir. Go ve tarayıcının yerleşik araçları yeterli; Nginx yalnızca bu rotada akışı tamponlamaz. Sunucu doğrulamadan `done` olayı göndermez.
 
 **Alternatif ve bedeli:** `EventSource` kullanmak bir oluşturma isteğiyle ayrı bir dinleme isteği gerektirir. Tek bir POST akışı için bu, ek durum ve uç nokta getirir. SSE çerçevelerini POST yanıtında `fetch` ile okumak da mümkün; bu dilimde satır başına bir JSON nesnesi daha az ayrıştırma gerektirir.
+
+## Uygulama doğrulamasını model kalitesinden ayrı ölç
+
+**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula).
+
+**Seçim ve gerekçe:** Mevcut katalogdan bir geçerli, bir belirsiz ve bir desteklenmeyen örnek seç. Anahtarsız test bağdaştırıcıyı ve PostgreSQL davranışını ölçer. Ayrı onaylı canlı deneme, sabit modelin gerçek brief koşullarını koruyup korumadığını gösterir. İki sonuç ayrı kaydedilir.
+
+**Alternatif ve bedeli:** Yalnız anahtarsız test tekrarlanabilir ama modelin anlamı koruduğunu göstermez. Birden çok model, ayar ve tekrar daha geniş bir kalite ölçümü verir; daha fazla çağrı gerektirir ve teslimdeki bu üç örneği doğrulamak için şart değildir.

@@ -68,3 +68,21 @@ Kural dilini genişletme, yeni kitle verisi, kişiselleştirme, otomatik model g
 ### Kapsam dışı
 
 Başka değişkenler, koşullu şablonlar, serbest şablon motoru, alıcı bazında arayüz önizlemesi, kısmi gönderim, gerçek iletim ve yeni bağımlılık.
+
+## Claude dilimi: Kitle koşullarının korunduğunu doğrula
+
+**Durum:** İncelemeye açık.
+
+[Mevcut katalogdan](../../backend/internal/audience/testdata/briefs.json) üç örnek kullan. Model ve ayar sabit: `claude-haiku-5-5`, `low`. Ürün davranışını, promptu veya kural dilini bu dilimde değiştirme.
+
+| Katalog örneği | Beklenen sonuç |
+| --- | --- |
+| `case` | `200`. İstanbul, son 30 günde sepete ekleme var ve satın alma yok koşullarının üçü de korunur. Taze seed’de iki eşleşme, bir SMS ve bir e-posta uygunluğu görülür. |
+| `ambiguous` | `422`. Kitle açıklaması istenir; önizleme kaydı oluşmaz. |
+| `or-groups` | `422`. Gruplar arası **VEYA** desteklenmez; kısmi segment ve önizleme kaydı oluşmaz. |
+
+- **Anahtarsız kanıt:** Sahte HTTP sağlayıcısı yalnız yanıtı belirler. Gerçek Go bağdaştırıcısı, PostgreSQL ve önizleme API’si çalışır. Başarıda kaydedilen kuralı ve kanal sayılarını; açıklama gerektiğinde kayıt ve kitle sayısı dönmediğini doğrula. Koşul dizisinin sırası başarıyı belirlemez; eksik, fazla veya değişmiş koşul başarı sayılmaz. Bu test modelin brief’i doğru yorumladığını ölçmez.
+- **Canlı kanıt:** Ayrı çağrı onayı verilirse aynı üç sentetik brief’i taze ve izole Compose projesindeki önizleme API’sinden birer kez gönder. En fazla üç kitle isteği; taslak, onay, gönderim veya otomatik yeniden deneme yok. Beklenen koşulların tamamını, gerçek HTTP durumunu ve varsa eşleşme sayılarını kaydet. Geçerli biçimde olsa bile eksik veya fazla koşulu başarısızlık olarak raporla; sonucu gizlemek için tekrar çağrı yapma.
+- **Teslim kaydı:** README, anahtarsız test ile canlı ölçümü ayrı gösteren, yayımlanabilir bir kanıta bağlanır. Model/ayar, katalog örneği ve beklenen/gözlenen sonuç bulunur. Anahtar, alıcı kaydı ve ham sağlayıcı hatası bulunmaz. Canlı çalışma onaylanmazsa bunu açıkça yaz; canlı doğrulama tamamlandı sayılmaz.
+
+**Kapsam dışı:** Model karşılaştırması, yeni model/ayar, yeni prompt veya kural sözlüğü, ürün ekranı, e-posta/SMS gönderimi, ham oturumların düzenlenmesi veya yayın.

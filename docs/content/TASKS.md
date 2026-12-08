@@ -1,8 +1,11 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] Sabit modelle üç katalog örneğinde kitle koşullarının korunduğunu doğrula ve yayımlanabilir kanıtı kaydet. [İncelemeye açık kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula). Canlı çağrı ayrı onay gerektirir.
+
 ## Sıradaki
 
-- [ ] Sabit modelle desteklenen ve reddedilmesi gereken brief’lerde filtre korumasını doğrula; mevcut canlı kanıtı yayımlanabilir kayda bağla. Canlı ek deneme ayrı onay gerektirir. [Kapanış kanıtı](../handoff/PLAN.md#teslim-öncesi-açıkları-kapatma-sırası).
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması
