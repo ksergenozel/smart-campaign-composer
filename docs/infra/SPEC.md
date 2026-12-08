@@ -17,7 +17,7 @@ Bu dilimin kapsamı dışında: kitle kuralları ve başlangıç verisi, içeri�
 
 ## Altyapı dilimi: Testleri yalnız Docker Compose ile çalıştır
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 - Temiz kopyada yalnız Docker ve Docker Compose ile, önceden hazırlanmış proje imajı, `make`, yerel dil çalışma zamanı veya API anahtarı olmadan sunucu testlerini çalıştır. Test Compose dosyası mevcut Go test hedefini kaynak koddan derler; `make test` ile aynı Go test komutu ve geçici PostgreSQL kullanılır.
 - Testler PostgreSQL hazır olduktan sonra çalışır. Başarılı ve bilerek başarısız çalıştırmada Compose, test kapsayıcısının çıkış kodunu iletir. Yeni test betiği veya ikinci test süiti ekleme.

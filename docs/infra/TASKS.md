@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [İncelemeye açık kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır).
+- [ ] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [Kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır) · [TDD planı](PLAN.md#etkin-dilim-testleri-yalnız-docker-compose-ile-çalıştır).
 
 ## Tamamlananlar
 

@@ -36,7 +36,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Mevcut test imajını Compose da derleyebilsin
 
-**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır).
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır).
 
 **Seçim ve gerekçe:** Test Compose dosyası mevcut Dockerfile’ın `test` hedefini derleyebilsin. Doğrudan çağrı, `up --build --exit-code-from test` ile süitin sonucunu iletir; ayrı proje adı ve `down --volumes` demo kaynaklarını korur. `make test` geliştirici için otomatik temizlik yolunu korur.
 
