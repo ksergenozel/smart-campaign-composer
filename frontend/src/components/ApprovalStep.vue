@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { LanguageRoute, RenderedLengths } from '../api/approvals'
+import type {
+  DraftCheck,
+  LanguageRoute,
+  RenderedLengths,
+} from '../api/approvals'
 import type { AudiencePreview } from '../api/audience'
 import { draftKey, type Draft, type DraftTarget } from '../api/drafts'
 import { deliveryLanguage, languageLabel, type Routing } from '../languages'
 import AudienceSummary from './AudienceSummary.vue'
+import MessageField from './MessageField.vue'
 
 const props = defineProps<{
   audience: AudiencePreview
@@ -13,6 +18,9 @@ const props = defineProps<{
   routing: Routing
   approvedRoutes?: LanguageRoute[]
   pending: boolean
+  draftCheck?: DraftCheck
+  checkPending: boolean
+  checkError: string
   approved: boolean
   lengths?: RenderedLengths
   startingDelivery: boolean
@@ -22,6 +30,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   edit: [key: string, field: keyof Draft, value: string]
   approve: []
+  check: []
   send: [scheduledAt?: string]
   back: []
 }>()
@@ -58,14 +67,29 @@ const entries = computed(() =>
   })),
 )
 
-function edit(key: string, field: keyof Draft, event: Event) {
-  emit('edit', key, field, (event.currentTarget as HTMLTextAreaElement).value)
-}
+const fields = [
+  {
+    key: 'sms',
+    id: 'sms',
+    label: 'SMS',
+    rows: 3,
+    limit: 160,
+    length: 'max_sms_chars',
+  },
+  {
+    key: 'email_subject',
+    id: 'subject',
+    label: 'E-posta konusu',
+    rows: 2,
+    limit: 80,
+    length: 'max_email_subject_chars',
+  },
+  { key: 'email_body', id: 'body', label: 'E-posta gövdesi', rows: 5 },
+] as const
 </script>
 
 <template>
-  <section aria-labelledby="approval-heading">
-    <p>Adım 4 / 5</p>
+  <section class="panel" aria-labelledby="approval-heading">
     <h2 id="approval-heading" ref="heading" tabindex="-1">Önizleme ve onay</h2>
     <AudienceSummary :audience="audience" />
     <h3>Dil yönlendirmesi</h3>
@@ -91,43 +115,45 @@ function edit(key: string, field: keyof Draft, event: Event) {
         <legend>
           {{ languageLabel(language) }}{{ variant ? ` · ${variant}` : '' }}
         </legend>
-        <label :for="`approval-sms-${key}`">SMS</label>
-        <textarea
-          :id="`approval-sms-${key}`"
-          :lang="language"
-          :value="draft.sms"
-          :readonly="pending || startingDelivery"
-          rows="3"
-          :aria-describedby="`sms-count-${key}`"
-          @input="edit(key, 'sms', $event)"
-        />
-        <p :id="`sms-count-${key}`">
-          Şablon: {{ [...draft.sms].length }} karakter
-        </p>
-        <label :for="`approval-subject-${key}`">E-posta konusu</label>
-        <textarea
-          :id="`approval-subject-${key}`"
-          :lang="language"
-          :value="draft.email_subject"
-          :readonly="pending || startingDelivery"
-          rows="2"
-          :aria-describedby="`subject-count-${key}`"
-          @input="edit(key, 'email_subject', $event)"
-        />
-        <p :id="`subject-count-${key}`">
-          Şablon: {{ [...draft.email_subject].length }} karakter
-        </p>
-        <label :for="`approval-body-${key}`">E-posta gövdesi</label>
-        <textarea
-          :id="`approval-body-${key}`"
-          :lang="language"
-          :value="draft.email_body"
-          :readonly="pending || startingDelivery"
-          rows="5"
-          @input="edit(key, 'email_body', $event)"
+        <MessageField
+          v-for="field in fields"
+          :key="field.key"
+          :id="`approval-${field.id}-${key}`"
+          :label="field.label"
+          :language="language"
+          :value="draft[field.key]"
+          :rows="field.rows"
+          :locked="pending || startingDelivery"
+          :limit="'limit' in field ? field.limit : undefined"
+          :checked="
+            !!draftCheck?.lengths_by_draft ||
+            (!!draftCheck && !draftCheck.error)
+          "
+          :max="
+            'length' in field
+              ? draftCheck?.lengths_by_draft?.[key]?.[field.length]
+              : undefined
+          "
+          @edit="emit('edit', key, field.key, $event)"
         />
       </fieldset>
       <p v-if="error" role="alert">{{ error }}</p>
+      <button
+        class="secondary"
+        type="button"
+        :disabled="checkPending || pending || startingDelivery"
+        @click="emit('check')"
+      >
+        {{
+          checkPending
+            ? 'Uzunluklar hesaplanıyor…'
+            : 'Alıcıya göre uzunlukları kontrol et'
+        }}
+      </button>
+      <p v-if="checkError" role="alert">{{ checkError }}</p>
+      <p v-else-if="draftCheck" role="status">
+        Uzunluklar kontrol edildi. Henüz onay verilmedi.
+      </p>
       <div v-if="lengths" aria-live="polite">
         <p v-if="lengths.max_sms_chars != null">
           En uzun SMS: {{ lengths.max_sms_chars }}/160 karakter

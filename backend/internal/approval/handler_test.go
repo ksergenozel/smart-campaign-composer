@@ -151,6 +151,41 @@ func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 	}
 }
 
+func TestCheckShowsPerDraftLengthsWithoutApproval(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,last_name,city,phone,email,sms_opt_in,email_opt_in,preferred_language) VALUES ('one',repeat('A',10),'B','İstanbul','+12025550101',NULL,true,false,'tr'),('two','C',repeat('D',15),'İstanbul','+12025550102','two@example.invalid',true,true,'it')`); err != nil {
+		t.Fatal(err)
+	}
+	payload := strings.Replace(abApproval, "Hello, B", strings.Repeat("é", 145)+"{{first_name}}{{last_name}}", 1)
+	r := httptest.NewRecorder()
+	NewHandler(db).Check(r, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(payload)))
+	if r.Code != 422 || !strings.Contains(r.Body.String(), `"code":"length_limit"`) {
+		t.Fatalf("expected overflow: %d %s", r.Code, r.Body)
+	}
+	var result struct {
+		LengthsByDraft map[string]Lengths `json:"lengths_by_draft"`
+	}
+	if err := json.Unmarshal(r.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if b := result.LengthsByDraft["en-B"]; b.SMS == nil || *b.SMS != 161 || b.Subject == nil || *b.Subject != len("Subject B") {
+		t.Fatalf("wrong fallback lengths: %s", r.Body)
+	}
+	if b := result.LengthsByDraft["tr-A"]; b.SMS == nil || *b.SMS != len("A SMS") || b.Subject != nil {
+		t.Fatalf("wrong Turkish lengths: %s", r.Body)
+	}
+	ok := httptest.NewRecorder()
+	NewHandler(db).Check(ok, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(abApproval)))
+	if ok.Code != 200 || strings.Contains(ok.Body.String(), "approval_id") {
+		t.Fatalf("unexpected valid check: %d %s", ok.Code, ok.Body)
+	}
+	var count int
+	if err := db.QueryRowContext(t.Context(), `SELECT (SELECT count(*) FROM approvals)+(SELECT count(*) FROM deliveries)`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("check wrote records: %d %v", count, err)
+	}
+}
+
 func TestApprovalRejectsMissingNameOrRenderedOverflow(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)

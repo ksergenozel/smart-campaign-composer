@@ -50,6 +50,7 @@ func main() {
 	mux.Handle("POST /api/audience/preview", previewHandler)
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)
+	mux.HandleFunc("POST /api/approvals/check", approvals.Check)
 	deliveries := delivery.NewHandler(db, approvals, provider.Send)
 	deliveries.Register(mux)
 	if err := deliveries.Recover(startup); err != nil {

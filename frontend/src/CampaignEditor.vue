@@ -2,6 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import {
   approveDraft,
+  checkDraft,
+  type DraftCheck,
   type LanguageRoute,
   type RenderedLengths,
 } from './api/approvals'
@@ -95,6 +97,10 @@ const approvalLengths = ref<RenderedLengths>()
 const approvedRoutes = ref<LanguageRoute[]>()
 const approvalError = ref('')
 const approvalPending = ref(false)
+const draftCheck = ref<DraftCheck>()
+const checkPending = ref(false)
+const checkError = ref('')
+let checkRequest: AbortController | undefined
 const deliveryPending = ref(false)
 const deliveryStatus = ref<DeliveryStatus>()
 const deliveryError = ref('')
@@ -161,6 +167,7 @@ function stopStream() {
 
 async function navigate(target: Step) {
   if (step.value === 'content' && target !== 'content') stopStream()
+  if (target !== 'approval') clearCheck()
   step.value = target
   history.replaceState(null, '', campaignPath(campaign.value.id, target))
   if (!delivered.value) queueSave()
@@ -212,6 +219,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   stopStream()
+  clearCheck()
   deliveryRequest?.abort()
   window.removeEventListener('beforeunload', beforeUnload)
 })
@@ -266,7 +274,16 @@ async function submit() {
   if (step.value === 'brief') briefInput.value?.focus()
 }
 
+function clearCheck() {
+  checkRequest?.abort()
+  checkRequest = undefined
+  checkPending.value = false
+  draftCheck.value = undefined
+  checkError.value = ''
+}
+
 function invalidateApproval() {
+  clearCheck()
   approvalID.value = ''
   approvalLengths.value = undefined
   approvedRoutes.value = undefined
@@ -378,6 +395,37 @@ function editDraft(key: string, field: keyof Draft, value: string) {
   draft[field] = value
   invalidateApproval()
   queueSave()
+}
+
+async function checkPersonalization() {
+  if (!preview.value || !editedDrafts.value || checkPending.value) return
+  clearCheck()
+  const request = new AbortController()
+  checkRequest = request
+  checkPending.value = true
+  const drafts = editedDrafts.value
+  try {
+    const result = await checkDraft(
+      preview.value.preview_id,
+      routing.value,
+      targets.value.map((target) => ({
+        ...target,
+        draft: drafts[draftKey(target)],
+      })),
+      abTest.value,
+      request.signal,
+    )
+    if (checkRequest === request) {
+      draftCheck.value = result
+      checkError.value = result.error ?? ''
+    }
+  } catch (cause) {
+    if (checkRequest === request)
+      checkError.value =
+        cause instanceof Error ? cause.message : 'Uzunluklar hesaplanamadı.'
+  } finally {
+    if (checkRequest === request) checkPending.value = false
+  }
 }
 
 async function approve() {
@@ -516,12 +564,16 @@ async function backToContent() {
       :routing="routing"
       :approved-routes="approvedRoutes"
       :pending="approvalPending"
+      :draft-check="draftCheck"
+      :check-pending="checkPending"
+      :check-error="checkError"
       :approved="!!approvalID"
       :lengths="approvalLengths"
       :starting-delivery="deliveryPending"
       :dispatched="!!approvalID && dispatchedApprovalID === approvalID"
       :error="approvalError"
       @edit="editDraft"
+      @check="checkPersonalization"
       @approve="approve"
       @send="sendApproved"
       @back="backToContent"

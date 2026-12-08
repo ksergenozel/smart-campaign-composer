@@ -23,21 +23,62 @@ export function personalizationError(code: unknown): string {
   }
 }
 
-export async function approveDraft(
+export type DraftCheck = RenderedLengths & {
+  lengths_by_draft?: Record<string, RenderedLengths>
+  error?: string
+}
+type ApprovalResult = DraftCheck & {
+  approval_id: string
+  campaign_version?: number
+  language_routes?: LanguageRoute[]
+}
+
+export function checkDraft(
+  previewID: string,
+  routing: Routing,
+  drafts: DraftEntry[],
+  abTest: boolean,
+  signal: AbortSignal,
+) {
+  return requestApproval(
+    '/api/approvals/check',
+    previewID,
+    routing,
+    drafts,
+    abTest,
+    undefined,
+    signal,
+  )
+}
+
+export function approveDraft(
   previewID: string,
   routing: Routing,
   drafts: DraftEntry[],
   abTest: boolean,
   campaign?: { id: string; version: number },
-): Promise<
-  RenderedLengths & {
-    approval_id: string
-    campaign_version?: number
-    language_routes?: LanguageRoute[]
-    error?: string
-  }
-> {
-  const response = await fetch('/api/approvals', {
+) {
+  return requestApproval(
+    '/api/approvals',
+    previewID,
+    routing,
+    drafts,
+    abTest,
+    campaign,
+  )
+}
+
+async function requestApproval(
+  path: '/api/approvals' | '/api/approvals/check',
+  previewID: string,
+  routing: Routing,
+  drafts: DraftEntry[],
+  abTest: boolean,
+  campaign?: { id: string; version: number },
+  signal?: AbortSignal,
+): Promise<ApprovalResult> {
+  const response = await fetch(path, {
+    signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -80,7 +121,10 @@ export async function approveDraft(
       approval_id: '',
       error: personalizationError(result.code),
     }
-  if (typeof result?.approval_id !== 'string' || !result.approval_id)
+  if (
+    path === '/api/approvals' &&
+    (typeof result?.approval_id !== 'string' || !result.approval_id)
+  )
     throw new Error('Onay kaydedilemedi. Tekrar dene.')
   return result
 }

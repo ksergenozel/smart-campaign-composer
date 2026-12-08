@@ -24,6 +24,14 @@ type Handler struct{ db *sql.DB }
 func NewHandler(db *sql.DB) *Handler { return &Handler{db: db} }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.validate(w, r, false)
+}
+
+func (h *Handler) Check(w http.ResponseWriter, r *http.Request) {
+	h.validate(w, r, true)
+}
+
+func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly bool) {
 	const invalid = "Enter valid content and a supported audience segment."
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10))
 	decoder.DisallowUnknownFields()
@@ -77,12 +85,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "language_routing_required"})
 		return
 	}
-	lengths, err := input.LocalizedContent.validateMessages(users)
+	var byDraft map[string]Lengths
+	if checkOnly {
+		byDraft = make(map[string]Lengths)
+	}
+	lengths, err := input.LocalizedContent.validateMessages(users, byDraft)
 	if code := PersonalizationErrorCode(err); code != "" {
 		campaignhttp.WriteJSON(w, http.StatusUnprocessableEntity, struct {
-			Code string `json:"code"`
+			Code    string             `json:"code"`
+			ByDraft map[string]Lengths `json:"lengths_by_draft,omitempty"`
 			Lengths
-		}{code, lengths})
+		}{code, byDraft, lengths})
 		return
 	}
 	if err != nil {
@@ -90,6 +103,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if checkOnly {
+		campaignhttp.WriteJSON(w, http.StatusOK, struct {
+			ByDraft map[string]Lengths `json:"lengths_by_draft"`
+			Lengths
+		}{byDraft, lengths})
+		return
+	}
 	id := rand.Text()
 	version, err := h.save(ctx, id, Snapshot{PreviewID: input.PreviewID, Content: &input.LocalizedContent, CampaignID: input.CampaignID}, input.CampaignVersion)
 	if errors.Is(err, errCampaignChanged) {

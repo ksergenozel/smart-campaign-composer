@@ -17,8 +17,8 @@ type RenderedMessage struct {
 	RecipientID, Channel, Subject, Body, Variant string
 }
 
-func (c LocalizedContent) validateMessages(users []audience.Recipient) (Lengths, error) {
-	return c.renderMessages(users, nil, nil)
+func (c LocalizedContent) validateMessages(users []audience.Recipient, byDraft map[string]Lengths) (Lengths, error) {
+	return c.renderMessages(users, nil, byDraft, nil)
 }
 
 func (c LocalizedContent) RenderMessages(approvalID string, users []audience.Recipient, visit func(RenderedMessage) error) (Lengths, error) {
@@ -30,10 +30,10 @@ func (c LocalizedContent) RenderMessages(approvalID string, users []audience.Rec
 			return Lengths{}, err
 		}
 	}
-	return c.renderMessages(users, assigned, visit)
+	return c.renderMessages(users, assigned, nil, visit)
 }
 
-func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned map[string]string, visit func(RenderedMessage) error) (Lengths, error) {
+func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned map[string]string, byDraft map[string]Lengths, visit func(RenderedMessage) error) (Lengths, error) {
 	drafts := c.byKey()
 	var lengths Lengths
 	var resultErr error
@@ -68,9 +68,17 @@ func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned ma
 			if !ok {
 				return lengths, errors.New("missing approved draft")
 			}
+			key := target
+			if variant != "" {
+				key += "-" + variant
+			}
+			local := byDraft[key]
 			if user.SMS {
 				body, err := content.RenderSMS(user.FirstName, user.LastName)
 				measure(&lengths.SMS, body, err)
+				if byDraft != nil {
+					measure(&local.SMS, body, nil)
+				}
 				if resultErr == nil && visit != nil {
 					if err := visit(RenderedMessage{user.ID, "sms", "", body, variant}); err != nil {
 						return lengths, err
@@ -80,11 +88,17 @@ func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned ma
 			if user.Email {
 				subject, body, err := content.RenderEmail(user.FirstName, user.LastName)
 				measure(&lengths.Subject, subject, err)
+				if byDraft != nil {
+					measure(&local.Subject, subject, nil)
+				}
 				if resultErr == nil && visit != nil {
 					if err := visit(RenderedMessage{user.ID, "email", subject, body, variant}); err != nil {
 						return lengths, err
 					}
 				}
+			}
+			if byDraft != nil {
+				byDraft[key] = local
 			}
 		}
 	}
