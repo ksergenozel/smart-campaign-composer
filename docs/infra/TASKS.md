@@ -1,5 +1,9 @@
 # Altyapı görevleri
 
+## Etkin görev
+
+- [ ] Mevcut anahtarsız kontrolleri GitHub Actions’ta çalıştır. [İncelemeye açık kabul ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama).
+
 ## Tamamlananlar
 
 - [x] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-testleri-yalnız-docker-compose-ile-çalıştır).

@@ -1,5 +1,9 @@
 # Gönderim görevleri
 
+## Sıradaki
+
+- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre tek seferlik zamanlanmış gönderimi doğrula. Alıcıların ne zaman belirleneceğini ve izin kontrolünü kabul ölçütlerinde kesinleştir.
+
 ## Tamamlananlar
 
 - [x] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-kapanmada-429-beklemesini-koru).

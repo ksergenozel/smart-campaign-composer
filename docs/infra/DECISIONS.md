@@ -41,3 +41,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Test Compose dosyası mevcut Dockerfile’ın `test` hedefini derleyebilsin. Doğrudan çağrı, `up --build --exit-code-from test` ile süitin sonucunu iletir; ayrı proje adı ve `down --volumes` demo kaynaklarını korur. `make test` geliştirici için otomatik temizlik yolunu korur.
 
 **Alternatif ve bedeli:** Yeni bir kabuk betiği temizlik komutunu otomatikleştirir ama ikinci bir giriş noktası ve kabuk bağımlılığı ekler. İmajı elle `docker build` ile hazırlamak bir Compose ayarını azaltır; değerlendiricinin komut sayısını ve imaj etiketiyle ilgili hata olasılığını artırır.
+
+## GitHub Actions’ta mevcut kontrol komutunu kullan
+
+**Durum:** GitHub Actions seçildi; [iş akışı ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama) incelemeye açık.
+
+**Seçim ve gerekçe:** Tek GitHub-hosted Ubuntu işi, yerelde kullanılan Docker tabanlı `make check` komutunu çalıştırır. Yerel ve CI kontrolleri aynı kalır; ayrı test veya yayın yetkisi gerekmez. Bkz. [workflow sözdizimi](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) ve [runner imajı](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
+
+**Alternatif ve bedeli:** Arayüz ve sunucu için ayrı işler paralel çalışabilir; ilk dilimde mevcut komutu parçalamak konfigürasyon ve bakım yükünü artırır. CI’ya yalnız `make test` koymak daha dar olur, ancak mevcut biçim, lint ve tip kontrollerini dışarıda bırakır.

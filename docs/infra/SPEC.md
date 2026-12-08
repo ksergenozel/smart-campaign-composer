@@ -26,4 +26,12 @@ Bu dilimin kapsamı dışında: kitle kuralları ve başlangıç verisi, içeri�
 
 **Kapsam dışı:** Yeni uygulama servisi, yeni veritabanı, tarayıcı testlerini test komutuna ekleme veya CI.
 
-**Ertelenen bonus:** Sürekli entegrasyon (CI).
+## Bonus: GitHub Actions ile anahtarsız doğrulama
+
+**Durum:** İncelemeye açık.
+
+- `master` dalını hedefleyen pull request’lerde ve `master` dalına yapılan push’larda tek GitHub-hosted Ubuntu işi çalışır. Kök dizindeki mevcut `make check` komutunu kullanır; biçim, lint, tip/derleme ve PostgreSQL testlerinin hatası CI sonucuna yansır.
+- Claude anahtarı veya özel secret gerekmez. İş, depo içeriği için yalnız okuma izni ister. Resmî checkout action’ı tam commit SHA’sına sabitlenir; kimlik bilgileri çalışma kopyasında saklanmaz. Deploy, yayın, imaj yükleme veya depo ayarı değişikliği yok.
+- Workflow sözdizimini ve çalıştırdığı komutu yerelde doğrula. README, tetikleyicileri ve yerelde aynı kontrolleri çalıştırmayı gösterir. Uzak depo onaylandığında GitHub Actions’ta gerçek başarılı bir çalıştırma kaydet; bu kanıt yoksa uzak doğrulamayı açık göster.
+
+**Kapsam dışı:** Yeni test süiti, matris, önbellek, canlı Claude, otomatik dağıtım, branch koruması ve diğer bonuslar.

@@ -53,7 +53,18 @@ Bu liste case denetimindeki açıkları sıralar. Her teknik dilimde önce ilgil
 | 4 | **İçerik ve kitle (tamamlandı):** Çok koşullu, belirsiz ve desteklenmeyen brief’leri anahtarsız testte ve ayrı onaylı canlı denemede doğrula. [Anahtarsız kanıt](../content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula) · [Canlı kanıt](../content/PLAN.md#canlı-claude-kitle-doğrulaması). | Üç sentetik çağrı beklentiyle eşleşti. Yalnız geçerli brief önizleme üretti; koşul kaybı gözlenmedi. README her iki doğrulamaya da bağlanıyor. |
 | 5 | **Teslim:** Ham AI oturumları, belge konumları, son gizlilik incelemesi ve public teslim. [Teslim görevleri](TASKS.md). | Kayıtların konumu teslim beklentisine göre net, ana README’den erişilebilir. Tüm araçlar ve paylaşılmayan kayıtların gerekçesi açıklanmış; hassas değerler maskelenmiş, son dışa aktarımdan sonraki değişiklikler izlenebilir. Yayımlanacak kopya ve ulaşılabilir Git geçmişi incelenmiş; açık depo ve tüm alıcılara yanıt ayrı onayla tamamlanmış. |
 
-Yedi günlük teslim süresi geçerlidir. Canlı çağrı ve yayın kendi onaylarını gerektirir. Bonusları bu liste kapanmadan başlatma.
+Yedi günlük teslim süresi geçerlidir. Çekirdek teknik açıklar kapandı; dört bonusu sırayla geliştir. AI oturumlarının incelemesini son teslim paketine bırak. Canlı çağrı, uzak depo ve yayın ayrı onay gerektirir.
+
+## Bonus sırası
+
+| Sıra | Bonus | Sahip |
+| --- | --- | --- |
+| 1 | GitHub Actions ile anahtarsız doğrulama | [Altyapı](../infra/TASKS.md) |
+| 2 | Zamanlanmış gönderim | [Gönderim](../delivery/TASKS.md) |
+| 3 | Alıcı diline göre içerik | [İçerik](../content/TASKS.md) |
+| 4 | A/B varyantları | [İçerik](../content/TASKS.md) |
+
+Her dilimi ayrı kabul ölçütü, test planı ve doğrulama kaydıyla tamamla. Yerel doğrulama ile GitHub koşturma kanıtı ayrıdır; GitHub koşturması uzak depo için onay alınana kadar açık kalabilir.
 
 ## Yayın öncesi kontroller
 
