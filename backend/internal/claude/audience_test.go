@@ -206,8 +206,8 @@ func TestClaudeAudiencePreview(t *testing.T) {
 					t.Fatal(err)
 				}
 				assertSegmentConditions(t, "response", got.Segment, expected)
-				if got.ID == "" || got.MatchCount != 2 || got.SMSCount != 1 || got.EmailCount != 1 {
-					t.Fatalf("expected preview ID and audience counts 2/1/1, got %s", response.Body)
+				if got.ID == "" || got.MatchCount != 23 || got.SMSCount != 9 || got.EmailCount != 16 {
+					t.Fatalf("expected preview ID and audience counts 23/9/16, got %s", response.Body)
 				}
 				stored, err := (audience.PreviewStore{DB: db}).Get(t.Context(), got.ID)
 				if err != nil || !stored.ReferenceAt.Equal(now) {

@@ -19,11 +19,11 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
          (ARRAY['Ak','Demir','Özdemir','Yıldırım','Karaosmanoğlu'])[1+i%5], 'user-'||i||'@example.invalid',
          'demo-sms:'||lpad(i::text,4,'0'),
          CASE WHEN i IN (2,4,6,10) THEN 'Antalya' WHEN i BETWEEN 101 AND 220 THEN 'Eskişehir'
-              WHEN i BETWEEN 221 AND 364 THEN 'Kocaeli' ELSE (ARRAY['Bursa','Adana','Konya'])[1+i%3] END,
+              WHEN i BETWEEN 221 AND 364 THEN 'Kocaeli' WHEN i BETWEEN 401 AND 460 THEN 'İstanbul' ELSE (ARRAY['Bursa','Adana','Konya'])[1+i%3] END,
          CASE WHEN i BETWEEN 101 AND 364 THEN i%4<>0 ELSE i%2=0 END,
          CASE WHEN i BETWEEN 101 AND 364 THEN i%6<>0 ELSE i%4>=2 END,
          CASE WHEN i BETWEEN 101 AND 220 THEN 'tr' WHEN i BETWEEN 221 AND 364 THEN (ARRAY['tr','fr','it','de',NULL])[1+i%5]
-              WHEN i=2 THEN 'tr' WHEN i=4 THEN 'fr' WHEN i=6 THEN 'it' END
+              WHEN i=2 OR i BETWEEN 401 AND 460 THEN 'tr' WHEN i=4 THEN 'fr' WHEN i=6 THEN 'it' END
   FROM generate_series(1,2992) i
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in,preferred_language) VALUES

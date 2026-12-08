@@ -132,10 +132,10 @@ func TestLegacyApprovalRequiresNewPreview(t *testing.T) {
 
 func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	if err := audience.Seed(t.Context(), db, fixtureTime); err != nil {
-		t.Fatal(err)
-	}
-	_, mux := testServer(t, db, nil, MockSend)
+	_, mux := testServer(t, db, []fixtureUser{
+		{ID: "cart-sms", City: "İstanbul", AddedToCartAt: fixtureTime.Add(-time.Hour), SMSConsent: true},
+		{ID: "cart-email", City: "İstanbul", AddedToCartAt: fixtureTime.Add(-time.Hour), EmailConsent: true},
+	}, MockSend)
 	preview := audience.NewPreviewHandler(db, audience.GenerateCatalogSegment, func() time.Time { return fixtureTime })
 	raw, _ := json.Marshal(map[string]string{"brief": "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."})
 	r := request(preview, http.MethodPost, "/api/audience/preview", string(raw))
@@ -146,10 +146,10 @@ func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
 	if r.Code != 200 || json.Unmarshal(r.Body.Bytes(), &result) != nil || result.ID == "" || result.Count != 2 {
 		t.Fatalf("wrong preview: %d %s", r.Code, r.Body)
 	}
-	if _, err := db.ExecContext(t.Context(), `UPDATE users SET sms_opt_in=false WHERE id='seed-case-edge'; UPDATE users SET sms_opt_in=true,phone=NULL WHERE id='seed-case-multi'`); err != nil {
+	if _, err := db.ExecContext(t.Context(), `UPDATE users SET sms_opt_in=false WHERE id='cart-sms'; UPDATE users SET sms_opt_in=true,phone=NULL WHERE id='cart-email'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO events (id,user_id,type,occurred_at) VALUES ('after-preview','seed-case-multi','purchase',$1)`, fixtureTime.Add(time.Second)); err != nil {
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO events (id,user_id,type,occurred_at) VALUES ('after-preview','cart-email','purchase',$1)`, fixtureTime.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	id := approve(t, mux, strings.Replace(approvalBody, `"istanbul"`, `"`+result.ID+`"`, 1))
@@ -158,7 +158,7 @@ func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
 		t.Fatalf("want only one permitted job: %+v", got)
 	}
 	var recipient, channel string
-	if err := db.QueryRowContext(t.Context(), `SELECT recipient_id,channel FROM delivery_jobs WHERE delivery_id=$1`, got.DeliveryID).Scan(&recipient, &channel); err != nil || recipient != "seed-case-multi" || channel != "email" {
+	if err := db.QueryRowContext(t.Context(), `SELECT recipient_id,channel FROM delivery_jobs WHERE delivery_id=$1`, got.DeliveryID).Scan(&recipient, &channel); err != nil || recipient != "cart-email" || channel != "email" {
 		t.Fatalf("bad job: %s %s (%v)", recipient, channel, err)
 	}
 }

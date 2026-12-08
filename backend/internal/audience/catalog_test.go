@@ -42,6 +42,15 @@ func TestSeedIsRepeatable(t *testing.T) {
 			t.Fatal(err)
 		}
 		counts = append(counts, events)
+		if original.IsZero() {
+			if _, err := db.ExecContext(t.Context(), `UPDATE users SET city='Bursa' WHERE id='seed-460'`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var city string
+		if err := db.QueryRowContext(t.Context(), `SELECT city FROM users WHERE id='seed-460'`).Scan(&city); err != nil || city != "Bursa" {
+			t.Fatalf("seed must not move existing users: %q (%v)", city, err)
+		}
 		var edge time.Time
 		if err := db.QueryRowContext(t.Context(), `SELECT occurred_at FROM events WHERE user_id='seed-case-edge'`).Scan(&edge); err != nil {
 			t.Fatal(err)

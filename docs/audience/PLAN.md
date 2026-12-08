@@ -2,6 +2,14 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Tamamlanan dilim: İstanbul örneğini zenginleştir
+
+**Hedef:** [Kabul ölçütleri](SPEC.md#teslim-dilimi-istanbul-örneğini-zenginleştir) uyarınca Claude örneğine anlamlı taze veri sun; mevcut segmentleri yeniden hedefleme.
+
+- [x] **Kırmızı:** `catalog_test.go` ve `testdata/briefs.json` içinde case ve satın alma örneklerinin alıcı listelerini güncelle. `claude/audience_test.go` tam kuralın PostgreSQL’den `23/9/16` döndürmesini beklesin. Tekrar seed testinde önceden var olan şehir kaydı korunsun. Eski veriyle katalog ve Claude testlerinin beklenen kitle farkından kırıldığını gör.
+- [x] **Yeşil:** `seed.go` yeni kayıtta `seed-401`–`seed-460` arasında İstanbul ve Türkçe kullanır. Bir migration ile mevcut şehirleri değiştirme. `delivery/handler_test.go` referans zamanı ve izin testini geniş demo yerine iki açık test alıcısına bağla. README’de taze seed beklentisini tarihsel Claude gözleminden ayır.
+- [x] **Doğrulama:** Kırmızı katalog testi eski iki alıcıyı, Claude bağdaştırıcı testi eski `2/1/1` sayılarını verdi. Anahtarsız `make check` yeşilde geçti: yeni `23/9/16`, tam kural, zaman penceresi, mevcut şehirlerin korunması, Kocaeli demo ve teslimat testleri doğrulandı. Canlı Claude çağrısı yapılmadı.
+
 ## Tamamlanan dilim: Sahte SMS hedeflerini benzersiz yap
 
 **Hedef:** [Teslim ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) karşılanırken alıcı kimliği ve teslim geçmişi sabit kalır.

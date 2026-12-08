@@ -13,6 +13,12 @@
 - Mevcut yerel demo verisi de bir kez düzeltilir. Yalnız programın ürettiği eski numaralar güncellenir; kullanıcı kimlikleri, izinler, olaylar, onaylar, işler ve sağlayıcı kabul kayıtları korunur. Yeniden başlatma sonucu değiştirmez.
 - Gönderim tekilleştirmesi alıcı kimliği, kanal ve kabul edilen içerikle çalışmaya devam eder. Gerçek telefon doğrulaması veya birden çok üyelikte ortak iletişim adresi politikası bu dilimin dışındadır. Sahte hedefler gerçek sağlayıcıya bağlanamaz.
 
+## Teslim dilimi: İstanbul örneğini zenginleştir
+
+- Taze seed’de mevcut alışveriş olaylarıyla 60 sahte kullanıcı İstanbul’a atanır. Case’in sepet koşulu seed referansında toplam/SMS/e-posta olarak `23/9/16` verir. Zaman sınırı ve satın alma dışlama testleri korunur.
+- Yalnız taze seed ataması değişir. Mevcut veritabanında şehir veya olay geçmişi güncellenmez; kayıtlı kuralların hedef kitlesi yükseltmeyle genişlemez.
+- Anahtarsız mod her brief için aynı Kocaeli segmentini kullanır. Taze seed’de 144 kişi ve mevcut dil dağılımı korunur. Eski canlı Claude ölçümleri önceki veri kümesine ait olarak belgelenir; yeni canlı çağrı yapılmaz.
+
 ## İlk dilim: Kampanya isteğinden kitle önizlemesine
 
 **Hedef:** Kampanya isteği → Kitle → İçerik → Önizleme ve onay → Gönderim akışının ilk geçişini kur. Bu dilimde yalnızca ilk iki adımı bağla.
