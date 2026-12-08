@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre tek seferlik zamanlanmış gönderimi doğrula. [İncelemeye açık kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).
+- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre tek seferlik zamanlanmış gönderimi doğrula. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim) · [TDD planı](PLAN.md#etkin-dilim-tek-seferlik-zamanlanmış-gönderim).
 
 ## Tamamlananlar
 

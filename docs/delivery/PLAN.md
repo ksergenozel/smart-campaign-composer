@@ -2,6 +2,33 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Etkin dilim: Tek seferlik zamanlanmış gönderim
+
+**Hedef:** [Onaylanan zamanlama davranışını](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim) mevcut onay akışına ve PostgreSQL kuyruğuna ekle. Tek işçi, mevcut sahte sağlayıcı ve anahtarsız demo korunur.
+
+**Dosyalar:** `backend/internal/storage/postgres.go`, yeni `backend/internal/storage/migrations/005_scheduled_send.sql`, `backend/internal/delivery/{handler,store}.go` ve yeni `backend/internal/delivery/scheduled_test.go`, `frontend/src/{App.vue,api/delivery.ts,components/ApprovalStep.vue,components/DeliveryStep.vue}`, `README.md` ve gönderim doğrulama kaydı.
+
+### Kırmızı: API ve PostgreSQL
+
+- [ ] `TestScheduleDelivery`: Onaylı bir istekte `scheduled_at` alanına gelecekteki RFC3339 saatini açık UTC farkıyla ver. `202` ve sonraki `GET` aynı UTC zamanını ve kimliği dönmeli. PostgreSQL’de plan ve her işin ilk `next_attempt_at` değeri aynı anı göstermeli; plan tarihinden önce deneme ve kabul sayısı sıfır olmalı. Alan verilmediğinde mevcut hemen gönderim akışını koru. Alıcısı olmayan plan zaman bilgisini korumalı ve sağlayıcı çağrısı oluşturmamalı.
+- [ ] `TestRejectInvalidSchedule`: Geçmiş, saat dilimsiz, geçersiz, boş ve `null` zaman yeni gönderimde `400` ve açıklayıcı hata döndürmeli. Gönderim, iş veya kabul oluşmamalı; aynı onay geçerli bir tarihle kullanılabilmeli. Bilinmeyen onay için mevcut `404` korunmalı.
+- [ ] `TestConcurrentSchedulesKeepFirstDelivery`: Farklı zamanlarla eşzamanlı istekler tek kimlik, tek iş kümesi ve kazanan isteğin değişmeyen zamanını döndürmeli. Aynı plan, saat geçtikten sonra aynı istekle tekrar açılabilmeli. Bu son durum için test kaydının zamanını yalıtılmış şemada geçmişe al; uzun süre bekleme.
+- [ ] `TestScheduledDeliveryWaitsAcrossRestart`: Gerçek PostgreSQL ve sahte sağlayıcı ile bir planı ileri tarihe yaz. Yeniden bağlanıp `Recover` çalıştır. Planın kimliği, saati ve işlerin ilk tarihi değişmemeli. Bir hazır gönderim ilerlerken planın sıfır denemede kaldığını doğrula. Yeni uygun alıcı ekle, mevcut alıcılardan birinin ismini değiştir ve diğer kanal iznini kapat. Ardından yalnız testte işlerin `next_attempt_at` değerini geçmişe çekerek kuyruğu serbest bırak. İşçi yeni alıcı eklememeli, sabit metni kullanmalı ve izinsiz işi **Atlandı** saymalı. Tarayıcı provası doğal saat geçişini ayrıca sınar.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. İlk zamanlama isteği, `scheduled_at` henüz tanınmadığından beklenen `400` ile başarısız olmalı.
+
+### Yeşil: Mevcut kuyruğu kullan
+
+- [ ] Migration ile `deliveries.scheduled_at` adlı boş olabilen `timestamptz` alanını ekle. Mevcut gönderimler `NULL` kalır; iş tarihleri ve kabul kayıtları değişmez. Sürümü mevcut migration zincirine ekle.
+- [ ] `POST /api/deliveries`, alan yoksa hemen gönderir; alan varsa saat dilimi içeren RFC3339 değerini ayrıştırır. `scheduled_at` yalnız planlı gönderim yanıtında bulunur ve UTC olarak döner. Sözdizimi hatasını `400` ve `invalid_schedule` ile ayır. Geçmiş kontrolünü PostgreSQL saatiyle, işlem içinde yalnız yeni gönderim satırı ayrıldıktan sonra ve iş yazmadan önce yap; geçersizse işlemi geri al. Var olan bir gönderimin tekrarı sırf saati geçti diye reddedilmez. Aynı onayla eşzamanlı taleplerde benzersiz `approval_id` kuralı tek otorite olarak kalır.
+- [ ] Plan tarihini ve mevcut akışla seçilen alıcı/kanal/metin işlerini aynı işlemde yaz. Plan varsa işin ilk `next_attempt_at` değeri plan tarihi olur. Durum sorgusu ilk plan tarihini döndürür; sonraki `429` ve yeniden deneme tarihleri planı değiştirmez. İşçi, uygunluk kontrolü, tekilleştirme ve `Recover` davranışı değişmez.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Yeni testler ve mevcut onay, kuyruk, hız, izin ve `429` testleri geçmeli.
+
+### Arayüz ve son doğrulama
+
+- [ ] İzole anahtarsız Compose ve Chromium’da klavyeyle onaya git; mevcut arayüzde **Gönderimi zamanla** eyleminin bulunmadığını kaydet. Ardından onaylı ve henüz gönderimi olmayan içerik için etiketli **UTC tarih ve saat** girişi ve ayrı **Gönderimi zamanla** düğmesi ekle. Girdiyi tarayıcının yerel saat dilimine çevirmeden UTC olarak gönder. Hemen gönderim ve **Gönderimi izle** korunur. Hatalı tarih onayı silmez; zaman düzeltildikten sonra yeniden denenebilir. Gönderim ekranı kayıtlı UTC saatini gösterir; bekleyen işi **Zamanlandı** olarak belirtir ve süresi dolunca mevcut canlı sayaçlara geçer.
+- [ ] Chromium’u UTC dışı saat diliminde çalıştır. Klavyeyle bir UTC değer girip API’de ve ekranda aynı anı doğrula. Geciken işte sağlayıcı çağrısı olmadığını gerçek metriklerden kontrol et; doğal saat geçince işler ilerlemeli. Ayrı yeni örnekte hemen gönderimin iki kabul ürettiğini doğrula. İzole kaynakları kaldır.
+- [ ] Önceki sürüm şeması ve geçmişi bulunan izole veritabanını yükselt. Eski gönderim ve kabul kayıtlarının korunduğunu, yeni alanın boş olduğunu doğrula. Anahtarsız `make check` çalıştır. README’ye UTC demosunu ve sınırları ekle, kanıtı burada kaydet, görevi kapat ve commit et. Birleştirme, push veya canlı Claude çağrısı yapma.
+
 ## Tamamlanan dilim: Kapanmada 429 beklemesini koru
 
 **Hedef:** [Onaylanan davranışı](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru) gerçek PostgreSQL, tek Go işçisi ve mevcut sahte sağlayıcıyla doğrula. Sağlayıcı yalnız ilgili işin bekleme zamanını uzatır. Yeni tablo, migration, bağımlılık, API veya arayüz değişikliği yok.

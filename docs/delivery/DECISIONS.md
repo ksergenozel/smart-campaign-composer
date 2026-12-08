@@ -68,7 +68,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Alıcıları zamanlama anında belirle
 
-**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).
 
 **Seçim ve gerekçe:** Planlama sırasında mevcut onaylı kural ve referans zamanı ile alıcıları seç, nihai metinleri sabitle. Gönderimin planlanan zamanını sakla ve işlerin ilk `next_attempt_at` değerinde aynı zamanı kullan. Mevcut işçi zamanı gelen işleri seçmeye ve her denemede güncel kanal uygunluğunu denetlemeye devam eder. Yeniden deneme saati değişse de ilk plan kaybolmaz.
 

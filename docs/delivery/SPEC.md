@@ -84,7 +84,7 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 
 ## Bonus: Tek seferlik zamanlanmış gönderim
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 - Yalnız geçerli onayla, mevcut **Gönderimi başlat** akışı veya tek seferlik **Gönderimi zamanla** seçilebilir. Gelecek tarih ve saat klavyeyle girilir. İlk dilimde giriş ve gösterim **UTC** kullanır; alan etiketinde bu açıkça yazılır. API saat dilimi içeren bir zaman alır ve zaman noktasını saklar. Durum ekranında kayıtlı tarih, saat ve `UTC` görünür.
 - Zaman verilmezse mevcut hemen gönderim davranışı değişmez. Yeni bir gönderim için hatalı, saat dilimi eksik veya sunucuya göre gelecekte olmayan zaman reddedilir; gönderim ve işler oluşmaz. Kullanıcı seçtiği zamanı düzeltebilir, onay ve metin korunur.
