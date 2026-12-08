@@ -4,6 +4,37 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Etkin dilim: A/B varyantları
+
+**Hedef:** [Onaylanan A/B davranışını](SPEC.md#bonus-ab-varyantları) mevcut çok dilli akışta, iki kanalda ve hemen/zamanlanmış gönderimde doğrula.
+
+**Yaklaşım:** A/B, onaylanan içerik paketinin bir seçeneğidir. Sunucu atamayı gönderim işi oluştururken yapar. Mevcut PostgreSQL kuyruğu ve canlı durum uç noktası kullanılır. Go, Vue, Claude SDK ve Docker yeterli. Yeni kütüphane, canlı Claude çağrısı veya dağıtım yok. Sıra: kırmızı → yeşil → düzenleme. Vue ile API’ye farklı sözleşme taşıyan yarım bir sürüm commit etme.
+
+### 1. Varyanta göre akan taslak
+
+- [ ] `backend/internal/{draft,claude}/` testlerinde `TestDraftStreamsRequestedVariant` ve `TestClaudeDraftReceivesVariant` yaz. Fransızca B isteği ilk parçayı `done` öncesinde vermeli. Yerel sağlayıcı sınırı aynı brief’i, hedef dili ve B’ye özel yönergeyi görmeli. Geçersiz etiket (`C`) `400` dönmeli ve sağlayıcı çağrılmamalı. A ve B sahte metinleri her desteklenen dilde ayırt edilebilmeli. Varyant verilmezse mevcut metin ve akış korunmalı. `ANTHROPIC_API_KEY= make test` çalıştır; mevcut üreticinin varyantı yok sayması kırmızı olmalı.
+- [ ] `backend/internal/draft/{handler,mock}.go`, `backend/internal/claude/draft.go` ve gerekli sağlayıcı çağıranlarını güncelle. `POST /api/drafts` isteği mevcut `brief` ve `language` alanlarına isteğe bağlı `variant` (`A` veya `B`) ekler. Her dil/varyant çifti bir NDJSON isteğidir; olay biçimi aynı kalır, arayüz parçayı isteğin anahtarına bağlar. Go üreticiye doğrulanmış etiketi verir; Claude aynı kampanyayı koruyan farklı anlatım ister, sahte üretici aynı teklif için ayrı ifadeler döndürür. Kısa ve geçerli olmayan veya yarıda kalan çıktı tamamlanmış sayılmaz.
+- [ ] Aynı testleri yeşile al. Geçersiz çıktı ve iptal regresyonlarını koru.
+
+### 2. Her iki metni doğrula ve tek onaya bağla
+
+- [ ] `backend/internal/approval/ab_test.go` içinde `TestApproveABContent` yaz. `tr` doğrudan ve `en` yedek için A/B onayı `201` vermeli ve yeni bağlantıyla okunduğunda metinler ile yönlendirme değişmemeli. Eksik, fazladan, yinelenen veya tamamen aynı çift, desteklenmeyen varyant ve A/B kapalıyken varyant etiketi `400` dönmeli. Yedek dilin yalnız B sürümünde, alıcının adı eklenince SMS `161` veya konu `81` olursa `422` dönmeli. Başarısız istek kaydedilmemeli. Sıfır uygun alıcıda geçerli şablonlar onaylanabilmeli. `ANTHROPIC_API_KEY= make test` çalıştır; mevcut onay A/B alanını tanımadığı için kırmızı olmalı.
+- [ ] `backend/internal/approval/{language,handler,personalization}.go` ile mevcut `LocalizedContent` paketine isteğe bağlı `ab_test` ve taslak girdisine `variant` ekle. A/B açıkken gereken dillerin her birinde tam bir A ve B iste. Kapalıyken mevcut tek taslak biçimini kullan. `localized_content` JSON kaydı onayı zaten tek işlemde saklar. Mevcut kişiselleştirme yolunu paylaş: onay her iki olası metni doğrular ve kanal maksimumunu verir; iş oluşturma yalnız atanmış metni tekrar doğrular. Bir kopyayı diğerinin yerine kullanma.
+- [ ] Onay testlerini yeşile al; mevcut tek içerik ve dil yönlendirmesi testleri de geçmeli.
+
+### 3. Atamayı kuyrukla birlikte sakla ve durumu say
+
+- [ ] `backend/internal/delivery/ab_test.go` içinde `TestABAssignmentBalancesRecipientsByTargetLanguage` yaz. İki tek sayılı hedef dil grubu, bir çift sayılı grup ve yedek alan alıcılar kur. Birden çok kanalı olan alıcı iki işte aynı varyantı almalı; her hedef dilde ve toplamda `abs(A-B) <= 1` olmalı. Dışlananlar iş almamalı. Sıfır ve tek alıcıyı ayrı sınayarak iki varyant sayacının da mevcut olduğunu doğrula. `TestABAssignmentSurvivesRestartAndRetry` ile iki eşzamanlı başlatmanın tek gönderim oluşturduğunu, planlanan saatten önce deneme olmadığını ve yeniden başlatma/`429` sonrası aynı iş kimliği, varyant ve metnin kullanıldığını doğrula. Onaydan sonra atanan metin sınırı aşarsa hiçbir iş kalmamalı. Reddedilmiş, atlanmış, belirsiz ve tekrar bekleyen işleri gerçek PostgreSQL durumundan ayır; farklı onayla aynı nihai içerik varyant etiketi değişse de atlanmalı. İlk çalıştırma, varyant henüz saklanmadığı için kırmızı olmalı.
+- [ ] `backend/internal/approval` içinde önce güncel kanal uygunluğu ve onaylı hedef dile göre alıcıları grupla. Hedef dilleri kod sırasıyla işle. Grup içinde onay kimliği ve alıcı kimliğinin SHA-256 değeriyle sırala; eşitlikte alıcı kimliğine bak. A ve B’yi sırayla ata. İlk grup A ile başlar; yalnız tek sayılı gruptan sonra sonraki grubun başlangıcını değiştir. Böylece tek kişilik dil grupları olsa da toplam denge korunur. Onay kimliği aynı gönderim için sabittir; istemci atama göndermez.
+- [ ] `backend/internal/storage/postgres.go` ve yeni `migrations/008_delivery_variant.sql` ile `delivery_jobs.variant` alanını boş olabilen ve yalnız `A`/`B` kabul eden şekilde ekle. `backend/internal/delivery/{handler,store,tracking}.go` ile varyantı nihai payload yanında yaz. `POST` ve `GET` yanıtında yalnız A/B gönderimleri için `variant_counts: {A: JobCounts, B: JobCounts}` dön; sıfır işi olan gruba sıfır sayaç ver. Sıfır işte de A/B modunu onay kaydından belirle. İlk yanıtta sayaçları aynı işlemde oluşturulan işlerden, durum sorgusunda tek PostgreSQL sorgusundan hesapla; A/B toplamı genel toplamla eşleşmeli. `/api/metrics`, sağlayıcı çağrısı ve tekilleştirme anahtarı değişmez.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Yeni gerçek PostgreSQL testleri ile mevcut zamanlama, kanal izni, hız, yeniden deneme, tekilleştirme ve ölçüm testleri geçmeli.
+
+### 4. Klavye akışı, şema yükseltmesi ve teslim kanıtı
+
+- [ ] Anahtarsız Chromium’da önce A/B seçiminin yokluğunu doğrula. `frontend/src/{App.vue,api/drafts.ts,api/approvals.ts,api/delivery.ts,components/ApprovalStep.vue,components/DeliveryStep.vue}` üzerinden A/B seçimini, dil/varyant durumunu, düzenlemeyi ve canlı sayaçları ekle. Sonra klavyeyle karma kitlede Türkçe ile Fransızcayı seç ve İngilizceyi yalnız yedek yap. Altı taslak isteği gör; bir isteği kes, tamamlananların yeniden istenmediğini doğrula. **Geri** ile etkin isteği iptal et. A/B, dil veya brief değişince önceki onayın kullanılmadığını doğrula.
+- [ ] Klavyeyle iki varyantı düzenle ve onayla. Onay tek başına iş oluşturmamalı. Hemen ve UTC zamanlanmış gönderimde A/B sayaçlarını ve PostgreSQL’de kişi/kanal/varyant eşleşmesini doğrula. Plan öncesi sağlayıcı kabulü olmamalı. Retry ve ret senaryosunda durumların doğru varyant altında değiştiğini ve terminal durumda sorgulamanın durduğunu kontrol et. A/B kapalı akışı yeniden çalıştır. 007 → 008 yükseltmesinde eski çok dilli onay, gönderim, zaman ve kabul geçmişi korunmalı; boş varyant eski çalışmalarda geçerli kalmalı.
+- [ ] Anahtarsız `make check` çalıştır. README’ye A/B demo adımlarını ve sayaçların kapsamını ekle, doğrulama kanıtlarını bu dosyada kaydet ve görevi kapat. Birleştirme, push, canlı Claude çağrısı ve oturum export’u ayrı onay gerektirir.
+
 ## Tamamlanan dilim: Alıcının diline göre içerik
 
 **Hedef:** [Dil seçimi, Claude üretimi ve açık yedek yönlendirmeyi](SPEC.md#bonus-alıcının-diline-göre-içerik) klavyeyle, PostgreSQL’de ve sahte gönderime kadar doğrula. Her adımda kırmızı → yeşil → düzenleme sırasını uygula; mevcut Go, Vue, Claude SDK ve Docker yeterli.

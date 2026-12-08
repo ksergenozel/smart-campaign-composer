@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle. [İncelemeye açık kabul ölçütleri](SPEC.md#bonus-ab-varyantları).
+- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle. [Kabul ölçütleri](SPEC.md#bonus-ab-varyantları) · [TDD planı](PLAN.md#etkin-dilim-ab-varyantları).
 
 ## Sıradaki
 

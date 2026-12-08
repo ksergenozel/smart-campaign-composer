@@ -28,7 +28,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## A/B varyantını alıcıya bir kez ata
 
-**Durum:** İki kanal ve seçilen dillerde A/B yaklaşımı onaylandı. Bölüşüm ve takip ayrıntıları [kabul ölçütlerinde](SPEC.md#bonus-ab-varyantları) incelemeye açıktır.
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#bonus-ab-varyantları).
 
 **Seçim ve gerekçe:** A/B açıkken her hedef dil için iki taslak üret ve ortak dil yönlendirmesiyle birlikte onayla. A ve B aynı brief’i kullanır; teklif ve koşulları değiştirme. Gönderim anında kişiye tek varyant ata, iki kanalda aynı varyantı kullan ve nihai içeriği iş üzerinde koru. Hedef dil içinde denge, özellikle küçük demoda varyant ile alıcı dilinin gereksiz yere birlikte değişmesini azaltır. İş durumunu varyanta göre göster; sağlayıcının kabulü içerik performansı değildir.
 
