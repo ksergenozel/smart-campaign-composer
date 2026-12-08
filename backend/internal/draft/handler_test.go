@@ -67,7 +67,7 @@ func TestDraftResponse(t *testing.T) {
 }
 
 func TestDraftStreamsRequestedLanguage(t *testing.T) {
-	response := postDraft(NewHandler(MockGenerate), `{"brief":"Send a cart reminder","language":"fr"}`)
+	response := postDraft(NewHandler(MockGenerate), `{"brief":"Sepet hatırlatması, %30 indirim","language":"fr"}`)
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected a French draft stream, got %d: %s", response.Code, response.Body)
 	}
@@ -84,6 +84,14 @@ func TestDraftStreamsRequestedLanguage(t *testing.T) {
 			break
 		}
 	}
+}
+
+func TestDemoDraftDoesNotAddDiscountToFreeBrief(t *testing.T) {
+	r := postDraft(NewHandler(MockGenerate), `{"brief":"Yarınki etkinlik için kısa bir hatırlatma yaz","language":"tr"}`)
+	if strings.Contains(r.Body.String(), "%30") || strings.Contains(strings.ToLower(r.Body.String()), "sepet") {
+		t.Fatalf("free brief received an unrelated offer: %s", r.Body)
+	}
+	assertTerminalEvent(t, r, "done")
 }
 
 func TestDraftStreamsRequestedVariant(t *testing.T) {

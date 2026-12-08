@@ -110,10 +110,12 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 			campaignhttp.WriteError(w, 400, "Campaign title is too long.")
 			return
 		}
-		c, err := scan(db.QueryRowContext(r.Context(), `UPDATE campaigns c SET title=$2,step=$3,version=version+1,draft=$4,
-   approval_id=CASE WHEN draft=$4::jsonb THEN approval_id ELSE NULL END,updated_at=clock_timestamp()
-   WHERE id=$1 AND version=$5 AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.approval_id=c.approval_id)
-   RETURNING id,title,step,version,updated_at,draft,COALESCE(approval_id,''),''`, r.PathValue("id"), input.Title, input.Step, input.Draft, input.Version))
+		c, err := scan(db.QueryRowContext(r.Context(), `WITH locked AS MATERIALIZED (SELECT id,approval_id FROM campaigns WHERE id=$1 AND version=$5 FOR UPDATE),
+   current AS (SELECT l.id FROM locked l WHERE NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.approval_id=l.approval_id))
+   UPDATE campaigns c SET title=$2,step=$3,version=c.version+1,draft=$4,
+   approval_id=CASE WHEN c.draft=$4::jsonb THEN c.approval_id ELSE NULL END,updated_at=clock_timestamp()
+   FROM current WHERE c.id=current.id
+   RETURNING c.id,c.title,c.step,c.version,c.updated_at,c.draft,COALESCE(c.approval_id,''),''`, r.PathValue("id"), input.Title, input.Step, input.Draft, input.Version))
 		if errors.Is(err, sql.ErrNoRows) {
 			campaignhttp.WriteError(w, 409, "Campaign changed or already has a delivery.")
 			return

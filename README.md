@@ -14,48 +14,43 @@ Depoyu klonla ve içinde `compose.yaml` bulunan kök dizinde çalıştır:
 docker compose up
 ```
 
-İlk çalıştırma imajları indirir ve derler. Go servisi şemayı kurar ve **3.000 sahte kullanıcıyı** alışveriş olaylarıyla ekler. [http://localhost:8080](http://localhost:8080) adresini aç. Temiz kopyada `.env` oluşturma; anahtarsız demo varsayılan olarak katalog ve sahte taslakla çalışır. Ortamında bir Claude anahtarı zaten tanımlıysa, anahtarsız modu `ANTHROPIC_API_KEY= docker compose up` ile zorlayabilirsin.
+İlk çalıştırma imajları indirir ve derler. Go servisi şemayı kurar ve **3.000 sahte kullanıcıyı** alışveriş olaylarıyla ekler. [http://localhost:8080](http://localhost:8080) adresini aç. Temiz kopyada `.env` oluşturma; anahtarsız demo varsayılan olarak açıkça etiketlenen örnek kitle ve sahte taslakla çalışır. Ortamında bir Claude anahtarı zaten tanımlıysa, anahtarsız modu `ANTHROPIC_API_KEY= docker compose up` ile zorlayabilirsin.
 
 ## 2. Klavyeyle dene
 
-İlk ekranda **Kampanya isteği** alanına şu brief’i yapıştır:
-
-```text
-Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.
-```
-
-`Tab` ile düğmeye geç, `Enter` ile çalıştır:
+**Kampanyalar** ekranında **+ Yeni kampanya** seç. Üst çubuk **Anahtarsız demo** veya **Claude yapılandırıldı** gösterir. Her adımın ayrı adresi vardır. `Tab` ile alanlar arasında ilerle, `Enter` ile düğmeleri çalıştır. **Taslak kaydedildi** göründüğünde sayfayı yenileyebilir veya listeden **Devam et** ile geri dönebilirsin.
 
 | Adım | Ne görmelisin? |
 | --- | --- |
-| **Kitleyi bul** | İstanbul, son 30 günde sepete ekleme var ve satın alma yok. Taze veride **2 eşleşme**, **1 SMS**, **1 e-posta**. Kanal sayıları izin ve iletişim bilgisini hesaba katar. |
-| **İçeriği oluştur** | Bu örnekte alıcıların dili Türkçe; seçili dili koru. SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
-| **Onayla** | Kitleyi ve düzenlenebilir metni gör. Örneğin SMS’i `Merhaba {{first_name}} {{last_name}}, sepetinde %30 indirim var.` olarak değiştir. Onay kaydedilince alıcıya göre hesaplanan en uzun SMS ve e-posta konusu gösterilir. Kuyruk henüz boş kalır. |
-| **Gönderimi başlat** | **Gönderim** ekranında işler kuyruktan geçer ve ilk gönderimde **Gönderildi: 2** olur. Sayfayı yenilemen gerekmez. |
+| **Brief** | Kampanya adı ve istediğin brief’i yaz; örneğin `Yeni koleksiyon için kısa bir tanıtım hazırla.` Anahtarsız modda örnek kitleyi ekrandan seç. |
+| **Kitle** | Varsayılan Eskişehir örneğinde **120 kişi**. Ayrı segment rozetleri ve gerçek SMS/e-posta uygunluk sayıları görünür. Örnek filtreler brief’ten çıkarılmış gibi gösterilmez. |
+| **İçerik** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
+| **Önizleme ve onay** | **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Alıcıya göre uzunlukları kontrol et** ile SMS ve konu maksimumunu onaydan önce gör. **Onayla** kuyruk oluşturmaz. |
+| **Gönderim** | **Gönderimi başlat** ile işler kuyruğa girer. Canlı durum, kampanyayı kapatıp yeniden açınca aynı gönderimden devam eder. |
 
 **Kontrolleri elle dene:**
 
 - **Onay doğrulaması:** SMS’e desteklenmeyen `{{city}}` yer tutucusunu yazıp onaylamayı dene. Hata görünür, gönderim açılamaz. Geçerli metni geri koyup onayla. Bir metni onaydan sonra düzenlersen yeniden onay gerekir.
-- **Tekilleştirme:** Gönderim ekranından geri dönüp **Gönderimi izle** ile aynı gönderimi açabilirsin. Yeni iş oluşmaz. Aynı son metinleri ayrı bir onayla tekrar gönderirsen daha önce kabul edilen işler **Atlandı** görünür.
-- **Kitle hatası:** Brief adımında `Uygun müşterilere bir indirim gönder.` yaz. Demo açıklama ister; önceki kitleyi kullanmaz. Başka örnekler ve beklenen sonuçlar [brief kataloğunda](backend/internal/audience/testdata/briefs.json).
+- **Tekilleştirme:** Kampanyalar listesinden **Gönderimi izle** ile aynı gönderimi açabilirsin. Yeni iş oluşmaz. Aynı son metinleri ayrı kampanyada tekrar gönderirsen daha önce kabul edilen işler **Atlandı** görünür.
+- **Kitle hatası:** Claude yapılandırılmışsa `Uygun müşterilere bir indirim gönder.` gibi belirsiz bir brief açıklama isteyebilir. Anahtarsız mod, boş olmayan brief ile seçilen örnek kitleyi kullanır.
 
 ### Alıcının diline göre içerik
 
-Temiz demoda `Antalya'daki kullanıcılara yeni koleksiyon için kısa bir tanıtım gönder.` brief’ini kullan. Kitle ekranında Türkçe, Fransızca, İtalyanca ve dili bilinmeyen alıcıların kanal sayılarını gör. **Türkçe** ve **Fransızca** seç. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
+Brief adımında **Kocaeli · Karma dil** örneğini seç. Kitle ekranında **144 eşleşme**, kayıtlı diller ve dili bilinmeyen alıcıların kanal sayılarını gör. Kendi dilinde gönderilecek gruplardan yalnız **Türkçe** ve **Fransızca** kalsın. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
 
-Onay ekranında İtalyanca grubun İngilizce alacağını ve bilinmeyenlerin kapsam dışında kaldığını kontrol et. İlk gönderimde **5 sahte mesaj** bekle. Taze veride **Gönderme** seçersen yalnız Türkçe ve Fransızca gruplarına **3 mesaj** gider. Yedek dil seçip bilinmeyenleri ayrıca dahil edersen **7 mesaj** gider. Aynı veritabanında provayı tekrar edersen tekilleştirme birebir aynı nihai metni atlayabilir.
+Onay ekranında İtalyanca ve Almanca grupların İngilizce alacağını ve bilinmeyenlerin kapsam dışında kaldığını kontrol et. **Gönderme** seçersen yalnız kendi dilinde gönderilecek gruplara iş açılır. Yedek dil seçip bilinmeyenleri ayrıca dahil edersen onlar da kapsama girer. Aynı veritabanında provayı tekrar edersen tekilleştirme birebir aynı nihai metni atlayabilir.
 
 İlk sürüm Türkçe, İngilizce, Fransızca, İtalyanca ve Almanca taslak üretir. Dil, kayıtlı tercihten gelir. Hemen gönderimde ya da zamanlama anında alıcıya ayrılan metin sabitlenir. [Doğrulama kaydı](docs/content/PLAN.md#tamamlanan-dilim-alıcının-diline-göre-içerik).
 
 ### A/B varyantları
 
-Kitle ekranında **A/B varyantları oluştur** seçeneğini aç. Antalya örneğinde Türkçe ve Fransızca seçip İngilizceyi yalnız yedek dil yaparsan **altı taslak** görürsün: her dil için A ve B. İki varyantı düzenleyip tek seferde onayla. A ve B aynı dilde bütünüyle aynıysa onay reddedilir.
+Kitle ekranında **A/B varyantları oluştur** seçeneğini aç. Kocaeli örneğinde Türkçe ve Fransızca seçip İngilizceyi yalnız yedek dil yaparsan **altı taslak** görürsün: her dil için A ve B. İki varyantı düzenleyip tek seferde onayla. A ve B aynı dilde bütünüyle aynıysa onay reddedilir.
 
-İlk gönderimde üç uygun kişi, iki varyant arasında 2/1 bölünür ve toplam **5 sahte mesaj** kuyruğa alınır. İki kanala da uygun kişi ikisinde aynı varyantı alır. **Varyanta göre teslimat işleri** tablosu mesaj işlerini sayar; kişi sayısını veya içerik performansını ölçmez. Hemen ve zamanlanmış gönderim aynı atamayı kuyrukta saklar. [Doğrulama kaydı](docs/content/PLAN.md#tamamlanan-dilim-ab-varyantları).
+Uygun kişiler iki varyanta hedef dil içinde ve toplamda dengeli biçimde dağıtılır. İki kanala da uygun kişi ikisinde aynı varyantı alır. **Varyanta göre teslimat işleri** tablosu mesaj işlerini sayar; kişi sayısını veya içerik performansını ölçmez. Hemen ve zamanlanmış gönderim aynı atamayı kuyrukta saklar. [Doğrulama kaydı](docs/content/PLAN.md#tamamlanan-dilim-ab-varyantları).
 
 ### Tek seferlik zamanlanmış gönderim
 
-Onaydan sonra **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; iki kabul görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
+Onaydan sonra **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; yeni kabuller görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
 
 Alıcılar ve kişiselleştirilmiş metin planlama anında sabitlenir. İşçi her çağrıdan önce güncel kanal uygunluğunu kontrol eder. Plan, uygulama yeniden başlasa da PostgreSQL’de kalır. Planlanan saat en erken başlama anıdır. Tek seferlik plan iptal edilemez veya yeniden zamanlanamaz. [Doğrulama kaydı](docs/delivery/PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).
 
@@ -67,7 +62,7 @@ Normal demoyu `Ctrl+C` ile durdur. Aynı dizinde hata modunu başlat:
 ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up
 ```
 
-Aynı brief ile **SMS metnini ve e-posta konusunu değiştir**, ardından onayla ve gönder. Önceden kabul edilen birebir aynı içerik atlanır; iki kanalın da hata senaryosuna girmesi için ikisinin içeriği farklı olmalı. İlk SMS denemesi `429` alır; ikinci deneme başarılı olur. Sahte sağlayıcı bekleme tarihini yanıt vermeden önce kaydeder. İşçi sonucu yazamadan kapanırsa yeni işçi o tarihten önce tekrar çağrı yapmaz. E-posta ilk denemede kalıcı olarak reddedilir. Ekran önce **Yeniden deneme bekliyor: 1**, ardından **Gönderildi: 1** ve **Başarısız: 1** gösterir. Ölçümlere iki SMS ve bir e-posta denemesi eklenir.
+Aynı brief ile **SMS metnini ve e-posta konusunu değiştir**, ardından onayla ve gönder. Önceden kabul edilen birebir aynı içerik atlanır; iki kanalın da hata senaryosuna girmesi için ikisinin içeriği farklı olmalı. İlk SMS denemesi `429` alır; ikinci deneme başarılı olur. Sahte sağlayıcı bekleme tarihini yanıt vermeden önce kaydeder. İşçi sonucu yazamadan kapanırsa yeni işçi o tarihten önce tekrar çağrı yapmaz. E-posta ilk denemede kalıcı olarak reddedilir. Ekran SMS işleri için **Yeniden deneme bekliyor**, ardından **Gönderildi**; e-posta işleri için **Başarısız** gösterir. Uygun her SMS işi iki, her e-posta işi bir deneme kullanır.
 
 Varsayılana dönmek için `Ctrl+C`, ardından `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO= docker compose up` çalıştır. Veri silmek gerekmez.
 
@@ -125,7 +120,7 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 | İncele | Davranış ve kod |
 | --- | --- |
 | **Model sınırı ve kitle** | Claude, yapılandırılmış JSON kuralı önerir. Go, izin verilen alan ve operatörleri kontrol eder ve parametreli sorguyu kendisi kurar. Önizleme kuralı ve referans zamanı saklanır. [Claude](backend/internal/claude/) · [Kitle ve test kataloğu](backend/internal/audience/) |
-| **Akış ve insan onayı** | Nginx taslak akışını tamponlamaz. Vue geçici NDJSON parçalarını alır; Go son taslağı doğrulamadan tamamlandı olayı göndermez. Onay değişmez bir kayıt oluşturur. SMS **160**, e-posta konusu **80** karakterle sınırlıdır. `{{first_name}}` ve `{{last_name}}` kullanılıyorsa uygun her alıcının son metni onayda ve başlatmada kontrol edilir. [Taslak](backend/internal/draft/) · [Onay](backend/internal/approval/) · [Vue akışı](frontend/src/App.vue) |
+| **Akış ve insan onayı** | Nginx taslak akışını tamponlamaz. Vue geçici NDJSON parçalarını alır; Go son taslağı doğrulamadan tamamlandı olayı göndermez. Onay değişmez bir kayıt oluşturur. SMS **160**, e-posta konusu **80** karakterle sınırlıdır. `{{first_name}}` ve `{{last_name}}` kullanılıyorsa uygun her alıcının son metni onayda ve başlatmada kontrol edilir. [Taslak](backend/internal/draft/) · [Onay](backend/internal/approval/) · [Vue akışı](frontend/src/CampaignEditor.vue) |
 | **Gönderim güvenilirliği** | Başlatma, onay kimliğiyle tek bir gönderim açar. İşler, güncel kanal izni ve iletişim bilgisiyle seçilir; son metin işte sabit tutulur. İşçi ilk çağrı ve her yeniden deneme için hak ayırırken uygunluğu tekrar kontrol eder. İzin ya da iletişim bilgisi o noktadan önce kaybolursa iş **Atlandı** olur ve sağlayıcı çağrılmaz. Başlamış çağrı geri alınmaz. Tek işçi kanal başına kayan bir saniyede en fazla **100 çağrı** başlatır; iş başına en fazla **3 deneme** yapar ve `429` beklemesini dikkate alır. Aynı iş anahtarı ve kalıcı kabul kaydı yeniden denemede çift teslimatı önler. Farklı onaylarda da aynı alıcı, kanal ve kabul edilmiş nihai içerik, e-postada konu ve gövde birlikte, yeniden gönderilmez. [Gönderim, takip ve PostgreSQL testleri](backend/internal/delivery/) |
 
 [Case gereksinimleri ve kanıt haritası](docs/README.md) · [Teknik kararlar ve alternatifler](docs/DECISIONS.md) · [AI oturum kayıtları](docs/ai-sessions/README.md)
@@ -140,6 +135,6 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 ## Bilinen sınırlamalar
 
-- Anahtarsız kitle modu katalogdaki metinleri tanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
+- Anahtarsız üretici örnek kitle ve sahte metin kullanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
 - Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s bir üst sınırdır, kapasite hedefi değildir. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
 - A/B için özel dağılım oranı, etkileşim takibi veya kazanan seçimi yoktur. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.

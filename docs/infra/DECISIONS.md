@@ -1,5 +1,13 @@
 # Altyapı kararları
 
+## Kampanya taslağını sunucuda sakla
+
+**Durum:** Kabul edildi. [Kabul ölçütleri ve test planı](CAMPAIGN-WORKSPACE.md).
+
+**Seçim ve gerekçe:** PostgreSQL’de kampanya kaydı ilerlemeyi, seçimi ve taslak metnini saklar. Sürüm kontrolü eski sekmenin üzerine yazmasını önler. Kampanya onayı ve gönderim mevcut kayıtlar üzerinden bağlanır; değişmiş taslak eski onayla gönderilemez. Vue her adım için ayrı adres gösterir; bu dar akışta yeni router bağımlılığı yoktur.
+
+**Alternatif ve bedeli:** Tarayıcı depolaması daha küçük değişiklik olurdu; farklı tarayıcıda, API yeniden açıldığında veya gönderim bağlantısı kaybolduğunda tek otorite sağlamaz. Onay ve kuyruk motorunu baştan yazmak mevcut güvenlik, zamanlama ve yeniden deneme kontrollerini riske atardı.
+
 Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## İlk Vue dilimini Go üzerinden sun

@@ -158,6 +158,25 @@ function canOpen(target: Step) {
   }
 }
 
+function complete(target: Step) {
+  switch (target) {
+    case 'brief':
+      return !!preview.value || delivered.value
+    case 'audience':
+      return (
+        delivered.value ||
+        (!!preview.value &&
+          (allDraftsReady.value || steps.indexOf(step.value) >= 2))
+      )
+    case 'content':
+      return allDraftsReady.value || delivered.value
+    case 'approval':
+      return !!approvalID.value || delivered.value
+    case 'delivery':
+      return delivered.value
+  }
+}
+
 function stopStream() {
   activeStream?.abort()
   activeStream = undefined
@@ -531,7 +550,10 @@ async function backToContent() {
             :disabled="locked || !canOpen(item)"
             @click="navigate(item)"
           >
-            <span>{{ i + 1 }}</span> {{ stepLabels[item] }}
+            <span aria-hidden="true">{{
+              item !== step && complete(item) ? '✓' : i + 1
+            }}</span>
+            {{ stepLabels[item] }}
           </button>
         </li>
       </ol>

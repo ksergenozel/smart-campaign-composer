@@ -1,6 +1,6 @@
 # Kampanya çalışma alanı
 
-**Kapsam:** Onaylanan ürün revizyonu. Yerel tek kullanıcı demosu; hesaplar, çok kiracılı erişim, gerçek gönderim ve canlı Claude denemesi kapsam dışı. Mevcut onay, kuyruk, yeniden deneme, tekilleştirme, A/B ve UTC zamanlama kuralları korunur.
+**Kapsam:** Onaylanan ve uygulanan ürün revizyonu. Yerel tek kullanıcı demosu; hesaplar, çok kiracılı erişim, gerçek gönderim ve canlı Claude denemesi kapsam dışı. Mevcut onay, kuyruk, yeniden deneme, tekilleştirme, A/B ve UTC zamanlama kuralları korunur.
 
 ## Kampanyalar ve beş adım
 
@@ -21,3 +21,9 @@ Brief değişirse kitle ve devamındaki sonuçlar geçersiz olur. Dil/A/B ve iç
 SMS, konu ve gövdede Ad/Soyad eylemleri imleçte yer tutucu ekler. Onay öncesi kontrol, sunucuda aynı render yolunu kullanarak dil/varyant başına en uzun uygun metni ve hata durumunu gösterir. Kişisel bilgi veya yeni onay kaydı üretmez. Düzenleme eski kontrolü geçersiz kılar. Worker kuralları değişmez.
 
 **Kırmızı → yeşil:** Gerçek PostgreSQL ile farklı alıcı ad uzunlukları, yedek dil, A/B, taşma ve onaysız kontrolü test et. Klavyeyle imlece ekleme ve yenileme sonrası düzenlemeyi prova et. `ANTHROPIC_API_KEY= make check`, izole Compose/Chromium ve eski şema yükseltmesi sonrası README’yi güncelle. Son ürünü yerel demo olarak başlat; `master`, push, yayın ve oturumlar ayrı kalır.
+
+## Doğrulama kaydı
+
+- Anahtarsız `make check` geçti. PostgreSQL testleri taslak kaydını, eski sürümün reddini, geçersiz ileri adımı, eski onayın gönderilememesini, tek teslimatı ve teslim sonrası kilidi doğruladı. Ayrı kontrol isteği A/B ve yedek dil için kişiselleştirilmiş maksimumları hesapladı; onay veya gönderim kaydı yazmadı.
+- İzole Chromium akışları özgün brief ile 120 kişilik Türkçe ve 144 kişilik karma demo kitlelerini, İngilizce yedeği, klavyeyle imleçten değişken eklemeyi ve 160 üzeri sonucu gösterdi. Taslak ve düzenleme yenilemeden sonra korundu; geçersiz doğrudan gönderim adresi engellendi. Onaydan sonra yeniden açma aynı onayı, teslimat sonrası yenileme aynı gönderimi gösterdi.
+- 008 → 010 yükseltmesinde eski plan, iş metni ve kabul geçmişi korundu. Hazır demo kullanıcıları dışında örnek dışı kayıt korunarak 120 ve 144 kişilik gruplar oluşturuldu. Bağımsız inceleme Pi oturum dizini izni nedeniyle başlatılamadı. Canlı Claude çağrısı yapılmadı.

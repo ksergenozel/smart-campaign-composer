@@ -23,15 +23,27 @@ var mockCollections = map[string]Draft{
 	"de": {"Entdecke die neue Kollektion und finde deine Favoriten!", "Die neue Kollektion ist da", "Hallo! Entdecke die Neuheiten unserer Kollektion."},
 }
 
+var mockGeneral = map[string]Draft{
+	"tr": {"Yeni duyurumuzu keşfet!", "Yeni duyurumuz", "Merhaba! Yeni duyurumuzun ayrıntılarını keşfet."},
+	"en": {"Discover our latest announcement!", "Our latest announcement", "Hello! Explore the details of our latest announcement."},
+	"fr": {"Découvrez notre nouvelle annonce !", "Notre nouvelle annonce", "Bonjour ! Découvrez les détails de notre nouvelle annonce."},
+	"it": {"Scopri il nostro nuovo annuncio!", "Il nostro nuovo annuncio", "Ciao! Scopri i dettagli del nostro nuovo annuncio."},
+	"de": {"Entdecke unsere neue Ankündigung!", "Unsere neue Ankündigung", "Hallo! Hier findest du die Details zu unserer neuen Ankündigung."},
+}
+
 var mockCallsToAction = map[string]string{
 	"tr": "Şimdi göz at.", "en": "Take a look now.", "fr": "Découvrez dès maintenant.",
 	"it": "Dai un’occhiata ora.", "de": "Schau jetzt vorbei.",
 }
 
 func MockGenerate(ctx context.Context, brief, language, variant string, emit func(field, text string) error) error {
-	drafts := mockReminders
-	if strings.Contains(brief, "yeni koleksiyon") {
+	drafts := mockGeneral
+	lower := strings.ToLower(brief)
+	switch {
+	case strings.Contains(lower, "yeni koleksiyon"):
 		drafts = mockCollections
+	case strings.Contains(lower, "sepet") && strings.Contains(lower, "%30"):
+		drafts = mockReminders
 	}
 	content, ok := drafts[language]
 	if !ok {
