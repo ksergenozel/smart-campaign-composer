@@ -57,3 +57,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** İlk çağrı ve yeniden deneme öncesinde izin ve iletişim bilgisini işçi denetlesin. Uygun olmayan işi mevcut **Atlandı** durumuyla kapat; sağlayıcı çağrısı veya yeni deneme hakkı oluşmasın. Aynı işin kalıcı kabul kaydı varsa önce onu işle, çünkü izin değişikliği önceki teslimatı geri almaz.
 
 **Alternatif ve bedeli:** Yalnız kuyruğa eklerken denetlemek daha az sorgu gerektirir ama beklerken geri çekilen izni kaçırır. İzni sahte sağlayıcı içinde denetlemek uygulamanın deneme sayısını gereksiz artırır ve kuralı sağlayıcıya taşır. Ayrı atlama nedeni veya sayaç daha ayrıntılı rapor verir; bu dilimde mevcut **Atlandı** durumu yeterli.
+
+## Sahte sağlayıcı beklemeyi yanıttan önce kaydetsin
+
+**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
+
+**Seçim ve gerekçe:** Aynı PostgreSQL’i kullanan sahte sağlayıcı, `429` dönmeden önce ilgili işin mevcut `next_attempt_at` alanını yalnız ileri alır. Mevcut alan işi zaten bekletir; yeni tablo, kabul kaydı veya sayaç gerekmez. İşçi normal gecikme hesabını sürdürür ve daha geç kalıcı tarihi kısaltmaz. Sağlayıcı ile işçinin aynı depoyu kullanması bu demo için bilinçli bir sınırdır.
+
+**Alternatif ve bedeli:** Sonucu yalnız işçide kaydetmek kapanma aralığını bırakır. Kurtarma sırasında her işe sabit bir süre eklemek gerçek `Retry-After` değerini korumaz ve gereksiz bekleme yaratır. Sağlayıcıya ayrı olay tablosu açmak farklı sağlayıcılar veya bağımsız günlük gerektiğinde işe yarar; tek sahte sağlayıcı için ek şema ve uzlaştırma yükü getirir.

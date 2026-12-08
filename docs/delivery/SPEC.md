@@ -68,4 +68,16 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 - Karar noktası deneme hakkının ayrıldığı andır. O noktadan önce veritabanına kaydedilen değişiklik yeni çağrıyı engeller. Başlamış bir sağlayıcı çağrısını geri alma, alıcıları yeniden segmentleme ve onaylı metni yeniden oluşturma kapsam dışıdır.
 - `make test`, gerçek PostgreSQL’de ilk deneme öncesi ve yeniden deneme beklerken izin kaybını, iletişim bilgisi yokluğunu, diğer kanalın ve mevcut kabulün korunmasını doğrular. Anahtarsız tarayıcı provası atlanan ve gönderilen işi aynı gönderimde ayırt eder.
 
-**Kapsam dışı:** Yeni durum veya izin yönetimi ekranı, yeni sağlayıcı, çoklu işçi, `429` sonrasında kaybolan bekleme süresi. Bu son konu ayrı [gönderim görevidir](TASKS.md).
+**Kapsam dışı:** Yeni durum veya izin yönetimi ekranı, yeni sağlayıcı, çoklu işçi, `429` sonrasında kaybolan bekleme süresi. Bu son konu ayrı [gönderim dilimidir](#gönderim-dilimi-kapanmada-429-beklemesini-koru).
+
+## Gönderim dilimi: Kapanmada 429 beklemesini koru
+
+**Durum:** İncelemeye açık.
+
+- Sahte sağlayıcı bir işe `429` döndürmeden önce sağlayıcının istediği en erken yeniden deneme zamanını kalıcı olarak kaydeder. İşçi sonucu henüz kaydetmeden kapanırsa veya sonuç yazımı başarısız olursa, toparlanma sonrasında bir sonraki çağrı kaydedilen zamandan önce başlamaz.
+- Bekleme, sağlayıcı süresiyle mevcut uygulama geri çekilmesi arasındaki daha geç tarihten önce bitmez. Normal sonuç yazımı veya toparlanma, daha geç kayıtlı bir zamanı kısaltmaz. Bekleme yalnız ilgili işi etkiler; kuyruğun hazır diğer işleri çalışabilir.
+- `429` bir kabul değildir. Deneme bütçesi, sabit iş kimliği, kanal hızı, izin denetimi ve mevcut kabulün korunması değişmez. Üçüncü başarısız çağrıdan sonra dördüncü çağrı yapılmaz.
+- Bekleme yazımı başarısızsa sahte sağlayıcı kaydedilmiş bir `429` bildirmez; hata mevcut geçici depolama davranışına gider. Bekleme yazımı bir kabul kaydı oluşturmaz; varsa önceki kabul normal toparlanma kuralıyla korunur. Garanti, sahte sağlayıcının döndürdüğü `429` yanıtları için geçerlidir; harici sağlayıcı desteği kapsam dışıdır.
+- `make test` gerçek PostgreSQL’de `429` döndükten ve işçi sonucu yazmadan önce işçiyi durdurur. Yeni işçi aynı işi erken çağırmaz; doğru zamanda ve kalan bütçeyle aynı iş kimliğini kullanır. Normal `429` senaryosu ve kayıp kabul yanıtı testleri geçmeye devam eder.
+
+**Kapsam dışı:** Kanala yayılan `429` geri çekilmesi, gerçek sağlayıcı, çoklu işçi, yeni kullanıcı ayarı, arayüz veya API sözleşmesi değişikliği.

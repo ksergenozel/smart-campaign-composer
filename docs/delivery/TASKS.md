@@ -1,8 +1,8 @@
 # Gönderim görevleri
 
-## Sıradaki
+## Etkin görev
 
-- [ ] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [Kapanış kanıtı](../handoff/PLAN.md#teslim-öncesi-açıkları-kapatma-sırası).
+- [ ] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [İncelemeye açık kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
 
 ## Tamamlananlar
 
