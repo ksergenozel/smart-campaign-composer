@@ -53,7 +53,7 @@ Bu liste case denetimindeki açıkları sıralar. Her teknik dilimde önce ilgil
 | 4 | **İçerik ve kitle (tamamlandı):** Çok koşullu, belirsiz ve desteklenmeyen brief’leri anahtarsız testte ve ayrı onaylı canlı denemede doğrula. [Anahtarsız kanıt](../content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula) · [Canlı kanıt](../content/PLAN.md#canlı-claude-kitle-doğrulaması). | Üç sentetik çağrı beklentiyle eşleşti. Yalnız geçerli brief önizleme üretti; koşul kaybı gözlenmedi. README her iki doğrulamaya da bağlanıyor. |
 | 5 | **Teslim:** Ham AI oturumları, belge konumları, son gizlilik incelemesi ve public teslim. [Teslim görevleri](TASKS.md). | Kayıtların konumu teslim beklentisine göre net, ana README’den erişilebilir. Tüm araçlar ve paylaşılmayan kayıtların gerekçesi açıklanmış; hassas değerler maskelenmiş, son dışa aktarımdan sonraki değişiklikler izlenebilir. Yayımlanacak kopya ve ulaşılabilir Git geçmişi incelenmiş; açık depo ve tüm alıcılara yanıt ayrı onayla tamamlanmış. |
 
-Yedi günlük teslim süresi geçerlidir. Çekirdek teknik açıklar kapandı; dört bonusu sırayla geliştir. AI oturumlarının incelemesini son teslim paketine bırak. Canlı çağrı, uzak depo ve yayın ayrı onay gerektirir.
+Yedi günlük teslim süresi geçerlidir. Çekirdek teknik açıklar kapandı ve dört bonus yerelde doğrulandı. GitHub Actions’ın ilk uzak çalıştırması bekliyor. AI oturumlarının incelemesini son teslim paketine bırak. Canlı çağrı, uzak depo ve yayın ayrı onay gerektirir.
 
 ## Bonus sırası
 
@@ -65,6 +65,13 @@ Yedi günlük teslim süresi geçerlidir. Çekirdek teknik açıklar kapandı; d
 | 4 | A/B varyantları: tamamlandı ve klavyeyle doğrulandı | [İçerik](../content/TASKS.md) |
 
 Her dilimi ayrı kabul ölçütü, test planı ve doğrulama kaydıyla tamamla. Yerel doğrulama ile GitHub koşturma kanıtı ayrıdır; GitHub koşturması uzak depo için onay alınana kadar açık kalabilir.
+
+## Son sürümün temiz kopya provası
+
+- `master` üzerinde ürün commit’i `ffcc9c4` ayrı bir yerel klona alındı. Klonda `.env` ve `frontend/node_modules` yoktu. `ANTHROPIC_API_KEY= make check` geçti; README’deki yalnız Docker Compose test yolu da çıkış kodu `0` döndürdü.
+- Ürün, çalışan yerel demodan ayrı Compose projelerinde kuruldu. Chromium’da klavyeyle tek taslak akışı **2 sahte kabul** üretti. Türkçe ve Fransızca ile İngilizce yedeğin A/B akışında **6 taslak**, UTC planına ulaşıldıktan sonra **5 sahte kabul** görüldü. PostgreSQL, her alıcının iki kanalda aynı varyantı aldığını ve planlanan saatten önce kabul olmadığını doğruladı.
+- Ayrı hata modunda **3 SMS** ikinci denemede kabul edildi ve **2 e-posta** ilk denemede kalıcı ret aldı. Canlı toplamlar varyant sayaçlarıyla eşleşti; tüm işler sonuçlanınca tarayıcı durum sorgusunu durdurdu. Geçici Compose kaynakları kaldırıldı; çalışan demo korundu.
+- Bu prova ürün ve test akışını doğrular. Canlı Claude çağrısı, ilk GitHub Actions çalıştırması, ham oturum incelemesi, son gizlilik taraması ve yayın bu provada yapılmadı.
 
 ## Yayın öncesi kontroller
 
