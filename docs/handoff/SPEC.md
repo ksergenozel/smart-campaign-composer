@@ -10,6 +10,12 @@
 - Ana README, temiz kurulumdan örnek brief’e, anahtarsız testlere ve inceleme noktalarına doğrudan yol gösterir. Varsayılan akışın ve hata modunun beklenen sonuçları, geri dönüş ve veri silme uyarısı görünür.
 - [Kanıt haritası](../README.md) case gereksinimlerini test ve doğrulama kayıtlarına bağlar. Geçmiş kararlar korunur, güncel davranışla çelişen durumlar düzeltilir. AI oturum incelemesi ve yayın açık kalır.
 
+## Kalıcı tarayıcı provası
+
+- Tek komut, yalnız Docker ile geçici ve anahtarsız bir Compose projesi başlatır. Host portu açmaz; mevcut demo ve volume’larına dokunmaz. Geçici test kaynaklarını başarı veya hata sonrasında kaldırır.
+- Gerçek Vue, Go ve PostgreSQL akışı kitle sayısını, akan ve tamamlanan taslağı, kaydedilen içeriğin yeniden açılmasını, onayın tek başına gönderim yaratmadığını ve açık başlatma sonrası canlı sayaçları doğrular. Test isteklere müdahale etmez; uygulamanın mevcut anahtarsız üreticisi ve mock sağlayıcısı çalışır.
+- `make test`, `make check` ve GitHub Actions’ın kapsamı değişmez. Tarayıcı provası ayrı çalıştırılır.
+
 ## Son ürün kontrolü
 
 **Durum:** Kabul edildi.

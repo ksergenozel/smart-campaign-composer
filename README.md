@@ -107,7 +107,7 @@ docker compose -f compose.test.yaml -p scc-review-test down --volumes
 
 İlk komut mevcut Go test imajını derler, geçici PostgreSQL’i başlatır ve `make test` ile aynı süiti çalıştırır. Test kapsayıcısının çıkış kodunu verir. Veritabanı logları test çıktısına karışmaz; gerekirse temizlemeden önce `docker compose -f compose.test.yaml -p scc-review-test logs db` ile okuyabilirsin. İkinci komutu test başarısız olsa da çalıştır. `-p scc-review-test` kaynakları demodan ayırır; bu adla bir proje zaten varsa iki komutta da başka bir ad kullan.
 
-Tarayıcı demosu ayrı bir elle doğrulama adımıdır; test süiti tarayıcı başlatmaz. [Temiz kurulum ve klavye doğrulama kaydı](docs/handoff/PLAN.md) sonuçları içerir.
+**Otomatik tarayıcı provası:** `make test-browser` veya `sh tests/browser/run.sh`. Docker’daki Chromium, yeni ve anahtarsız bir Compose projesinde kitle → akan taslak → yeniden yükleme → onay → sahte gönderim akışını doğrular. Host portu açmaz ve mevcut demo verisini değiştirmez. İlk çalıştırma tarayıcı imajına ve npm kaydına erişim ister. `make test` ve `make check` tarayıcıyı başlatmaz. [Doğrulama kaydı](docs/handoff/PLAN.md#kalıcı-tarayıcı-provası).
 
 ## Mimari ve inceleme
 

@@ -7,6 +7,8 @@
 
 ## Tamamlananlar
 
+- [x] Kalıcı, anahtarsız tarayıcı provası ekle. [Doğrulama kaydı](PLAN.md#kalıcı-tarayıcı-provası).
+
 - [x] [Teknik denetim açıklarını](PLAN.md#teslim-öncesi-açıkları-kapatma-sırası) kapat ve bonuslar sonrasında ürünü temiz klonda doğrula. [Son sürüm provası](PLAN.md#son-sürümün-temiz-kopya-provası).
 - [x] Ana README’yi değerlendirici rehberine dönüştür ve temiz kopyada doğrula. [Doğrulama kaydı](PLAN.md#değerlendirici-rehberi).
 - [x] Temiz kurulumda sağlayıcı hatasını ve yeniden denemeyi göster. [Doğrulama kaydı](PLAN.md#son-ürün-kontrolü).

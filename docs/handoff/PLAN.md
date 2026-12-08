@@ -1,5 +1,14 @@
 # Teslim planı
 
+## Kalıcı tarayıcı provası
+
+[Ölçütler](SPEC.md#kalıcı-tarayıcı-provası). Uygulama değişmez. Daha önce doğrulanan Chromium imajı ile mevcut geçici Compose akışını depoya al.
+
+- [x] `tests/browser/smoke.cjs` Vue’da yeni kampanya → 144 kişilik demo kitlesi → tek Türkçe taslak → akan ve son içerik → yeniden yükleme → onay → açık gönderim adımlarını çalıştırır. Onay sonrasında `/api/metrics` sıfır deneme; gönderim sonunda 21 SMS ve 23 e-posta kabulü bekler.
+- [x] `tests/browser/run.sh` anahtarı ve hata senaryosunu boşaltır, ayrı proje açar, web portlarını kaldırır ve çıkışta yalnız o projeyi temizler. `make test-browser` komutu bunu çağırır. Doğrulama: test geçer; normal demo çalışmaya devam eder. Kasıtlı akış bozulmasıyla tarayıcı testinin başarısız olup çıkış kodunu ilettiğini de göster.
+
+**Sonuç:** İzole Chromium provasında onay sonrası sıfır deneme, açık başlatma sonrası 21 SMS ve 23 e-posta kabulü görüldü. Geçici akış göstergesi kaldırılınca test beklenen kontrolde başarısız oldu; `make` hatayı iletti ve test volume’u silindi. Gösterge geri konduğunda test tekrar geçti. Mevcut demo sağlıklı kaldı.
+
 ## Temiz kopya provası
 
 **Hedef:** [Teslim gereksinimlerini](SPEC.md) yerel kullanıcı ayarları veya API anahtarı olmadan doğrula. Mevcut demo veritabanına dokunma.

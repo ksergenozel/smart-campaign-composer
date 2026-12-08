@@ -1,4 +1,4 @@
-.PHONY: test lint typecheck format format-check check frontend-tools backend-tools
+.PHONY: test test-browser lint typecheck format format-check check frontend-tools backend-tools
 
 test: backend-tools
 	@set -eu; project="scc-test-$$$$"; \
@@ -6,6 +6,9 @@ test: backend-tools
 	trap 'compose down --volumes' EXIT; \
 	compose up --wait db; \
 	compose run --rm --no-deps test
+
+test-browser:
+	sh tests/browser/run.sh
 
 lint: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run lint
