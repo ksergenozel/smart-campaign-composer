@@ -1,10 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LanguageCount } from '../api/audience'
-import { languages, type Routing } from '../languages'
+import { languageLabel, languages, type Routing } from '../languages'
 
 const props = defineProps<{ groups: LanguageCount[]; routing: Routing }>()
 const emit = defineEmits<{ change: [routing: Routing] }>()
+const directChoices = computed(() =>
+  props.groups
+    .map((group) => group.language)
+    .filter(
+      (language): language is string =>
+        language !== null && Object.hasOwn(languages, language),
+    ),
+)
+const singleDirect = computed(
+  () => props.groups.length === 1 && directChoices.value.length === 1,
+)
 const hasRemaining = computed(() =>
   props.groups.some(
     ({ language }) =>
@@ -37,20 +48,19 @@ function changeRemaining(event: Event) {
 </script>
 
 <template>
-  <fieldset>
-    <legend>Taslak üretilecek diller</legend>
-    <label
-      v-for="(label, code) in languages"
-      :key="code"
-      :for="`language-${code}`"
-    >
+  <p v-if="singleDirect">
+    <strong>Gönderim dili:</strong> {{ languageLabel(directChoices[0]) }}
+  </p>
+  <fieldset v-else-if="directChoices.length">
+    <legend>Kendi dilinde gönderilecek gruplar</legend>
+    <label v-for="code in directChoices" :key="code" :for="`language-${code}`">
       <input
         :id="`language-${code}`"
         type="checkbox"
         :checked="routing.direct_languages.includes(code)"
         @change="changeDirect(code, $event)"
       />
-      {{ label }}
+      {{ languageLabel(code) }}
     </label>
   </fieldset>
   <template v-if="hasRemaining || hasUnknown || routing.remaining">

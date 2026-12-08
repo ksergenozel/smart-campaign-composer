@@ -36,18 +36,18 @@ func main() {
 		log.Fatal("audience seed is unavailable")
 	}
 
-	generateSegment := audience.GenerateCatalogSegment
+	previewHandler := audience.NewDemoPreviewHandler(db, time.Now)
 	generateDraft := draft.MockGenerate
 	key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY"))
 	if key != "" {
 		client := claude.New(key)
-		generateSegment = client.GenerateSegment
+		previewHandler = audience.NewPreviewHandler(db, client.GenerateSegment, time.Now)
 		generateDraft = client.GenerateDraft
 	}
 	mux := http.NewServeMux()
 	workspace.Register(mux, db, key != "")
 	mux.Handle("POST /api/drafts", draft.NewHandler(generateDraft))
-	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, generateSegment, time.Now))
+	mux.Handle("POST /api/audience/preview", previewHandler)
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)
 	deliveries := delivery.NewHandler(db, approvals, provider.Send)

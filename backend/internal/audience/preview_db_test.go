@@ -122,6 +122,44 @@ func TestPreviewCountsByPreferredLanguage(t *testing.T) {
 	}
 }
 
+func TestDemoAcceptsFreeBriefWithBoundedAudience(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if err := Seed(t.Context(), db, seedTime); err != nil {
+		t.Fatal(err)
+	}
+	if err := Seed(t.Context(), db, seedTime.Add(48*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	handler := NewDemoPreviewHandler(db, func() time.Time { return seedTime })
+	for _, tc := range []struct {
+		preset, city          string
+		count, groups, status int
+	}{
+		{"", "Eskişehir", 120, 1, 200}, {"mixed", "Kocaeli", 144, 5, 200}, {"unsupported", "", 0, 0, 400},
+	} {
+		raw, _ := json.Marshal(map[string]string{"brief": "Özgün koleksiyonu tanıt, bunu katalogdan seçmedim.", "demo_audience": tc.preset})
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, httptest.NewRequest("POST", "/api/audience/preview", strings.NewReader(string(raw))))
+		if res.Code != tc.status {
+			t.Fatalf("%s: want %d, got %d %s", tc.preset, tc.status, res.Code, res.Body)
+		}
+		if tc.status != 200 {
+			continue
+		}
+		var out struct {
+			Preview
+			Count     int             `json:"match_count"`
+			SMS       int             `json:"sms_eligible_count"`
+			Email     int             `json:"email_eligible_count"`
+			Languages []LanguageCount `json:"language_counts"`
+			Source    string          `json:"source"`
+		}
+		if err := json.Unmarshal(res.Body.Bytes(), &out); err != nil || out.Count != tc.count || out.SMS < 50 || out.Email < 50 || len(out.Languages) != tc.groups || out.Source != "demo" || len(out.Segment.Conditions) != 1 || out.Segment.Conditions[0].Values[0] != tc.city {
+			t.Fatalf("wrong bounded demo: %s (%v)", res.Body, err)
+		}
+	}
+}
+
 func TestPreviewDoesNotSaveInvalidCandidate(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	for _, c := range []struct {

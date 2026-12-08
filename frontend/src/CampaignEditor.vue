@@ -38,7 +38,7 @@ const title = ref(props.initial.title)
 const brief = ref(props.initial.draft.brief ?? '')
 const preview = ref<AudiencePreview | undefined>(props.initial.draft.preview)
 const step = ref<Step>(props.initial.step)
-const demoAudience = ref(props.initial.draft.demoAudience ?? 'cart')
+const demoAudience = ref(props.initial.draft.demoAudience ?? 'turkish')
 const briefInput = ref<HTMLTextAreaElement>()
 const error = ref('')
 const pending = ref(false)
@@ -48,7 +48,9 @@ const partialDraft = ref<DraftEntry>()
 const completedDrafts = ref<Record<string, Draft>>(
   props.initial.draft.completed ?? {},
 )
-const editedDrafts = ref<Record<string, Draft> | undefined>(props.initial.draft.edited)
+const editedDrafts = ref<Record<string, Draft> | undefined>(
+  props.initial.draft.edited,
+)
 const routing = ref<Routing>(
   props.initial.draft.routing ?? {
     direct_languages: ['tr'],
@@ -234,16 +236,21 @@ async function submit() {
   }
   pending.value = true
   try {
-    const result = await previewAudience(brief.value.trim())
+    const result = await previewAudience(
+      brief.value.trim(),
+      props.mode === 'demo' ? demoAudience.value : undefined,
+    )
     preview.value = result
     abTest.value = false
     const known = result.language_counts
       .map((group) => group.language)
       .filter((language): language is string => language !== null)
-    const onlyKnown =
-      known.length === 1 && Object.hasOwn(languages, known[0]) ? known[0] : 'tr'
+    const supported = known.filter((language) =>
+      Object.hasOwn(languages, language),
+    )
     changeRouting({
-      direct_languages: [onlyKnown],
+      direct_languages:
+        supported.length || result.language_counts.length ? supported : ['tr'],
       remaining: '',
       include_unknown: false,
     })
@@ -602,8 +609,9 @@ async function backToContent() {
       <h2 id="brief-heading" data-step-heading tabindex="-1">
         Kampanya isteği
       </h2>
-      <p>
-        API anahtarı yoksa demo yalnızca katalogdaki örnek brief’leri tanır.
+      <p v-if="mode === 'demo'" class="notice">
+        İstediğin brief’i yaz. Bu modda seçtiğin örnek kitle ve sahte taslak
+        kullanılır; Claude çağrılmaz.
       </p>
       <p>Kampanya isteğine kişisel veri ekleme.</p>
       <form @submit.prevent="submit">
@@ -624,6 +632,18 @@ async function backToContent() {
           :readonly="pending"
           @input="changeBrief"
         />
+        <template v-if="mode === 'demo'">
+          <label for="demo-audience">Örnek demo kitlesi</label>
+          <select
+            id="demo-audience"
+            v-model="demoAudience"
+            :disabled="pending"
+            @change="changeBrief"
+          >
+            <option value="turkish">Eskişehir · Türkçe</option>
+            <option value="mixed">Kocaeli · Karma dil</option>
+          </select>
+        </template>
         <button type="submit" :aria-disabled="pending">
           {{ pending ? 'Kitle aranıyor…' : 'Kitleyi bul' }}
         </button>

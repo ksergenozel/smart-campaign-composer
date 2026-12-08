@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
@@ -73,15 +74,47 @@ func CountByLanguage(recipients []Recipient) []LanguageCount {
 }
 
 func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time) http.Handler {
+	return previewHandler(db, generate, now, false)
+}
+
+func NewDemoPreviewHandler(db *sql.DB, now func() time.Time) http.Handler {
+	return previewHandler(db, nil, now, true)
+}
+
+func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time, demo bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		brief := campaignhttp.ReadBrief(w, r)
+		var input struct {
+			Brief        string `json:"brief"`
+			DemoAudience string `json:"demo_audience"`
+		}
+		if !campaignhttp.ReadBriefRequest(w, r, &input) {
+			campaignhttp.WriteError(w, 400, "Enter a valid campaign brief.")
+			return
+		}
+		brief := strings.TrimSpace(input.Brief)
 		if brief == "" {
 			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief.")
 			return
 		}
 		at := now().UTC().Truncate(time.Microsecond)
 		ctx := r.Context()
-		raw, err := generate(ctx, brief)
+		var raw []byte
+		var err error
+		if demo {
+			var city string
+			switch input.DemoAudience {
+			case "", "turkish":
+				city = "Eskişehir"
+			case "mixed":
+				city = "Kocaeli"
+			default:
+				campaignhttp.WriteError(w, 400, "Unknown demo audience.")
+				return
+			}
+			raw, err = json.Marshal(Segment{Conditions: []Condition{{Field: "city", Op: "eq", Values: []string{city}}}})
+		} else {
+			raw, err = generate(ctx, brief)
+		}
 		if errors.Is(err, ErrClarify) {
 			campaignhttp.WriteError(w, http.StatusUnprocessableEntity, "Clarify the audience brief.")
 			return
@@ -110,7 +143,11 @@ func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byt
 			Count int `json:"match_count"`
 			ChannelCounts
 			Languages []LanguageCount `json:"language_counts"`
+			Source    string          `json:"source,omitempty"`
 		}{Preview: preview, Count: len(recipients)}
+		if demo {
+			result.Source = "demo"
+		}
 		result.Languages = CountByLanguage(recipients)
 		for _, language := range result.Languages {
 			result.SMS += language.SMS

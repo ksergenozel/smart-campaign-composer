@@ -20,29 +20,30 @@ export type AudiencePreview = {
   sms_eligible_count: number
   email_eligible_count: number
   language_counts: LanguageCount[]
+  source?: 'demo'
 }
 
-export function describeSegment(segment: AudiencePreview['segment']): string {
-  return segment.conditions
-    .map((condition) => {
-      if ('field' in condition)
-        return `Şehir: ${condition.values.join(' veya ')}`
-      const event =
-        condition.event === 'cart_add' ? 'sepete ekleme' : 'satın alma'
-      return `Son ${condition.window.days} günde ${event} ${condition.op === 'exists' ? 'var' : 'yok'}`
-    })
-    .join(' ve ')
+export function describeSegment(segment: AudiencePreview['segment']): string[] {
+  return segment.conditions.map((condition) => {
+    if ('field' in condition) return `Şehir: ${condition.values.join(' veya ')}`
+    const event =
+      condition.event === 'cart_add' ? 'Sepete ekleme' : 'Satın alma'
+    return `${event} ${condition.op === 'exists' ? 'var' : 'yok'} · Son ${condition.window.days} gün`
+  })
 }
 
-export async function previewAudience(brief: string): Promise<AudiencePreview> {
+export async function previewAudience(
+  brief: string,
+  demoAudience?: string,
+): Promise<AudiencePreview> {
   const response = await fetch('/api/audience/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brief }),
+    body: JSON.stringify({ brief, demo_audience: demoAudience }),
   })
   if (response.status === 422)
     throw new Error(
-      'Bu brief desteklenmiyor veya belirsiz. Örnek kampanya isteğini kullan ya da kitleyi daha açık yaz.',
+      'Bu brief desteklenmiyor veya belirsiz. Hedef kitleyi daha açık yaz.',
     )
   if (!response.ok)
     throw new Error('Kitle önizlemesi oluşturulamadı. Tekrar dene.')
