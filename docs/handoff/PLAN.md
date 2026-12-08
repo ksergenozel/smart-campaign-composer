@@ -12,7 +12,26 @@
 
 ## Son ürün kontrolü
 
-`e7b167c` tabanında anahtarsız `make check` geçti. Takip tamamlandığı halde açık duran gönderim görevine [takip doğrulaması](../tracking/PLAN.md) bağlandı. Mevcut sahte sağlayıcının hata yolları Go testlerinde seçilebiliyor; Compose varsayılanı yalnız başarı yolunu çalıştırıyor. [Demo hata senaryosu](SPEC.md#son-ürün-kontrolü) önerildi; uygulama planı ve kod henüz yok. Oturum dışa aktarma ve maskeleme ürün işi bittikten sonraya bırakıldı.
+**Hedef:** [Onaylı hata senaryosunu](SPEC.md#son-ürün-kontrolü) mevcut Go, PostgreSQL ve Vue demosunda yeniden üret. Yeni bağımlılık, servis, şema, API veya arayüz ekleme. Oturum kayıtlarına dokunma.
+
+**Değişecek dosyalar:** `backend/internal/delivery/{mock,handler,worker}.go` ile ilgili Go testleri, `backend/cmd/api/main.go`, `compose.yaml` ve `README.md`. Alan belgeleri sonucu kaydeder.
+
+### Kırmızı
+
+- [ ] `TestMockDeliveryScenario` testinde gerçek PostgreSQL kuyruğundan bir SMS ve bir e-posta başlat. Boş ayarda iki kabul ve kanal başına bir deneme bekle. `retry-and-reject` ayarında sağlayıcının ilk SMS çağrısında `429` ve 2 saniye bekleme, e-posta çağrısında `400` verdiğini doğrula. SMS’in yeniden deneme beklediğini, ardından bir SMS kabulü ve bir kalıcı e-posta reddi oluştuğunu kontrol et. SMS için iki, e-posta için bir deneme ve toplam tek sağlayıcı kabulü bekle. Bilinmeyen ayar, sağlayıcı başlatılmadan hata vermeli.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Beklenen ilk hata: `(*MockProvider).ConfigureScenario(string) error` henüz yok.
+
+### Yeşil
+
+- [ ] `MOCK_DELIVERY_SCENARIO` değerini Compose’dan API’ye geçir. `ConfigureScenario` boş ayarı başarı modu, `retry-and-reject` değerini hata modu olarak kabul etsin. Başka değerde Go açılışta ayar adını ve geçerli seçeneği bildirsin; girdinin kendisini loglama.
+- [ ] İşçi, PostgreSQL’de ayırdığı deneme numarasını `Message.Attempt` alanında iletsin. Sahte sağlayıcı mevcut gecikmeyi ve hata eşlemesini kullansın: ilk SMS çağrısında `429`, sonraki SMS çağrısında başarı, e-posta çağrısında kalıcı ret. Sayaç süreç belleğinde tutulmasın. Mevcut içerik/teslimat anahtarı testlerinde deneme numarasını payload eşitliğinden ayrı doğrula.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Beklenen sonuç: yeni senaryo testi ve mevcut hız, gecikme, deneme sınırı ve tekilleştirme testleri geçer.
+
+### Doğrulama
+
+- [ ] İzole Compose projesinde geçersiz ayarın API’yi durdurduğunu doğrula. Taze PostgreSQL ve boş Claude anahtarıyla hata modunda Docker Chromium’u klavyeyle kullan. Açık onaydan önce kuyruk oluşmamalı; başlatınca önce **Yeniden deneme bekliyor: 1**, sonra **Gönderildi: 1**, **Başarısız: 1** görülmeli. `/api/metrics` SMS için iki, e-posta için bir deneme göstermeli.
+- [ ] Başka bir taze anahtarsız Compose projesinde ayar olmadan aynı akışın iki başarı ürettiğini doğrula. Mevcut demo veritabanına dokunma. README’ye çalıştırma, beklenen sonuç ve varsayılana dönüş komutlarını yaz; aynı içerik daha önce kabul edildiyse tekilleştirme uygulanacağını belirt.
+- [ ] `ANTHROPIC_API_KEY= make check` çalıştır. Sonuçları burada kaydet, [görevi](TASKS.md) kapat ve değişiklikleri commit et. Yayın veya entegrasyon yapma.
 
 ## Yayın öncesi kontroller
 
