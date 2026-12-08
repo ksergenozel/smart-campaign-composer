@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import type {
   DraftCheck,
   LanguageRoute,
@@ -8,7 +8,6 @@ import type {
 import type { AudiencePreview } from '../api/audience'
 import { draftKey, type Draft, type DraftTarget } from '../api/drafts'
 import { deliveryLanguage, languageLabel, type Routing } from '../languages'
-import AudienceSummary from './AudienceSummary.vue'
 import MessageField from './MessageField.vue'
 
 const props = defineProps<{
@@ -36,6 +35,56 @@ const emit = defineEmits<{
 }>()
 const heading = ref<HTMLHeadingElement>()
 const schedule = ref('')
+const showSchedule = ref(false)
+const language = ref(props.targets[0]?.language ?? '')
+const channel = ref<'sms' | 'email'>('sms')
+const editing = ref('')
+const editor = ref<HTMLElement>()
+const comparison = ref<HTMLElement>()
+
+const availableLanguages = computed(() => [
+  ...new Set(props.targets.map((target) => target.language)),
+])
+const channels = [
+  { id: 'sms', label: 'SMS' },
+  { id: 'email', label: 'E-posta' },
+] as const
+const working = computed(() => props.pending || props.startingDelivery)
+
+async function openEditor(key: string) {
+  editing.value = key
+  await nextTick()
+  editor.value?.querySelector('textarea')?.focus()
+}
+
+async function closeEditor(restoreFocus = true) {
+  const key = editing.value
+  editing.value = ''
+  if (!restoreFocus) return
+  await nextTick()
+  comparison.value?.querySelector<HTMLButtonElement>(`#edit-${key}`)?.focus()
+}
+
+function changeChannel(next: 'sms' | 'email') {
+  channel.value = next
+  void closeEditor(false)
+}
+
+async function toggleSchedule() {
+  showSchedule.value = !showSchedule.value
+  if (showSchedule.value) {
+    await nextTick()
+    heading.value?.parentElement
+      ?.querySelector<HTMLInputElement>('#delivery-schedule')
+      ?.focus()
+  }
+}
+
+function sample(text: string) {
+  return text
+    .replaceAll('{{first_name}}', 'Deniz')
+    .replaceAll('{{last_name}}', 'Yılmaz')
+}
 
 onMounted(() => heading.value?.focus())
 
@@ -47,24 +96,39 @@ const routes = computed(
       target_language: deliveryLanguage(group.language, props.routing),
     })),
 )
-const excluded = computed(() =>
-  routes.value
-    .filter((group) => group.target_language === null)
-    .reduce(
-      (count, group) => ({
-        sms: count.sms + group.sms_eligible_count,
-        email: count.email + group.email_eligible_count,
-      }),
-      { sms: 0, email: 0 },
-    ),
+const counts = computed(() =>
+  routes.value.reduce(
+    (result, group) => {
+      const total =
+        group.target_language === null ? result.excluded : result.included
+      total.sms += group.sms_eligible_count
+      total.email += group.email_eligible_count
+      return result
+    },
+    { included: { sms: 0, email: 0 }, excluded: { sms: 0, email: 0 } },
+  ),
+)
+const selectedCount = computed(() =>
+  routes.value.reduce(
+    (sum, group) =>
+      group.target_language === language.value
+        ? sum +
+          (channel.value === 'sms'
+            ? group.sms_eligible_count
+            : group.email_eligible_count)
+        : sum,
+    0,
+  ),
 )
 
 const entries = computed(() =>
-  props.targets.map((target) => ({
-    ...target,
-    key: draftKey(target),
-    draft: props.drafts[draftKey(target)],
-  })),
+  props.targets
+    .filter((target) => target.language === language.value)
+    .map((target) => ({
+      ...target,
+      key: draftKey(target),
+      draft: props.drafts[draftKey(target)],
+    })),
 )
 
 const fields = [
@@ -86,73 +150,195 @@ const fields = [
   },
   { key: 'email_body', id: 'body', label: 'E-posta gövdesi', rows: 5 },
 ] as const
+const channelFields = computed(() =>
+  fields.filter((field) =>
+    channel.value === 'sms' ? field.key === 'sms' : field.key !== 'sms',
+  ),
+)
+const editingEntry = computed(() =>
+  entries.value.find((entry) => entry.key === editing.value),
+)
+
+function renderedMax(key: string) {
+  const lengths = props.draftCheck?.lengths_by_draft?.[key]
+  return channel.value === 'sms'
+    ? lengths?.max_sms_chars
+    : lengths?.max_email_subject_chars
+}
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="approval-heading">
-    <h2 id="approval-heading" ref="heading" tabindex="-1">Önizleme ve onay</h2>
-    <AudienceSummary :audience="audience" />
-    <h3>Dil yönlendirmesi</h3>
-    <ul v-if="routes.length">
-      <li v-for="group in routes" :key="group.language ?? ''">
-        {{ languageLabel(group.language) }} →
-        {{
-          group.target_language
-            ? languageLabel(group.target_language)
-            : 'Gönderme'
-        }}
-        ({{ group.sms_eligible_count }} SMS,
-        {{ group.email_eligible_count }} e-posta)
-      </li>
-    </ul>
-    <p>Kapsam dışında: {{ excluded.sms }} SMS, {{ excluded.email }} e-posta.</p>
-    <p>
-      Desteklenen yer tutucular: <code v-text="'{{first_name}}'"></code> ve
-      <code v-text="'{{last_name}}'"></code>.
-    </p>
-    <form @submit.prevent="emit('approve')">
-      <fieldset v-for="{ draft, language, variant, key } in entries" :key="key">
-        <legend>
-          {{ languageLabel(language) }}{{ variant ? ` · ${variant}` : '' }}
-        </legend>
+  <section class="panel approval" aria-labelledby="approval-heading">
+    <div class="approval-intro">
+      <p class="eyebrow">Adım 4 · İçerik kontrolü</p>
+      <h2 id="approval-heading" ref="heading" tabindex="-1">
+        Önizleme ve onay
+      </h2>
+      <p class="muted">
+        Bir dil ve kanal seç. Mesajları incele, gerekirse yalnız seçtiğin metni
+        düzenle.
+      </p>
+      <div class="approval-summary" aria-label="Kampanya kapsamı">
+        <span
+          ><strong>{{ audience.match_count }}</strong> eşleşen kişi</span
+        >
+        <span
+          ><strong>{{ counts.included.sms }}</strong> SMS</span
+        >
+        <span
+          ><strong>{{ counts.included.email }}</strong> e-posta</span
+        >
+      </div>
+      <details class="approval-routing">
+        <summary>Dil yönlendirmesi ve kapsam</summary>
+        <ul v-if="routes.length">
+          <li v-for="group in routes" :key="group.language ?? ''">
+            {{ languageLabel(group.language) }} →
+            {{
+              group.target_language
+                ? languageLabel(group.target_language)
+                : 'Gönderme'
+            }}
+            ({{ group.sms_eligible_count }} SMS,
+            {{ group.email_eligible_count }} e-posta)
+          </li>
+        </ul>
+        <p>
+          Kapsam dışında: {{ counts.excluded.sms }} SMS,
+          {{ counts.excluded.email }} e-posta. Kanal sayıları aynı kişiyi
+          içerebilir.
+        </p>
+      </details>
+    </div>
+    <form class="approval-form" @submit.prevent="emit('approve')">
+      <div class="approval-tools">
+        <div v-if="availableLanguages.length > 1" class="approval-language">
+          <label for="approval-language">Önizleme dili</label>
+          <select
+            id="approval-language"
+            v-model="language"
+            @change="closeEditor(false)"
+          >
+            <option
+              v-for="code in availableLanguages"
+              :key="code"
+              :value="code"
+            >
+              {{ languageLabel(code) }}
+            </option>
+          </select>
+        </div>
+        <p v-else class="approval-language">
+          <strong>{{ languageLabel(language) }}</strong>
+        </p>
+        <div class="channel-switch" role="group" aria-label="Önizleme kanalı">
+          <button
+            v-for="item in channels"
+            :key="item.id"
+            type="button"
+            :aria-pressed="channel === item.id"
+            @click="changeChannel(item.id)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
+      <p class="muted approval-context">
+        {{ selectedCount }} uygun kanal işi · Örnek alıcı: Deniz Yılmaz
+      </p>
+      <div
+        ref="comparison"
+        class="preview-grid"
+        :class="{ comparing: entries.length > 1 }"
+      >
+        <article
+          v-for="entry in entries"
+          :key="entry.key"
+          class="preview-card"
+          :class="{ 'variant-b': entry.variant === 'B' }"
+        >
+          <div class="preview-card-heading">
+            <h3>
+              {{
+                entry.variant ? `Varyant ${entry.variant}` : 'Mesaj önizlemesi'
+              }}
+            </h3>
+            <button
+              :id="`edit-${entry.key}`"
+              type="button"
+              class="secondary"
+              :disabled="working"
+              @click="openEditor(entry.key)"
+            >
+              {{
+                entry.variant
+                  ? `${entry.variant} varyantını düzenle`
+                  : 'Mesajı düzenle'
+              }}
+            </button>
+          </div>
+          <div :lang="entry.language" class="preview-message" :class="channel">
+            <p v-if="channel === 'sms'">{{ sample(entry.draft.sms) }}</p>
+            <template v-else>
+              <strong class="preview-subject">{{
+                sample(entry.draft.email_subject)
+              }}</strong>
+              <p>{{ sample(entry.draft.email_body) }}</p>
+            </template>
+          </div>
+          <p
+            v-if="renderedMax(entry.key) != null"
+            class="preview-limit"
+            :class="{
+              'over-limit':
+                (renderedMax(entry.key) ?? 0) > (channel === 'sms' ? 160 : 80),
+            }"
+          >
+            Alıcıya göre en uzun: {{ renderedMax(entry.key) }}/{{
+              channel === 'sms' ? 160 : 80
+            }}
+          </p>
+        </article>
+      </div>
+      <section
+        v-if="editingEntry"
+        ref="editor"
+        class="approval-edit"
+        aria-labelledby="approval-edit-heading"
+      >
+        <div class="preview-card-heading">
+          <h3 id="approval-edit-heading">
+            {{ languageLabel(editingEntry.language) }} ·
+            {{ channel === 'sms' ? 'SMS' : 'E-posta'
+            }}{{ editingEntry.variant ? ` · ${editingEntry.variant}` : '' }}
+          </h3>
+          <button type="button" class="secondary" @click="closeEditor()">
+            Önizlemeye dön
+          </button>
+        </div>
         <MessageField
-          v-for="field in fields"
+          v-for="field in channelFields"
           :key="field.key"
-          :id="`approval-${field.id}-${key}`"
+          :id="`approval-${field.id}-${editingEntry.key}`"
           :label="field.label"
-          :language="language"
-          :value="draft[field.key]"
+          :language="editingEntry.language"
+          :value="editingEntry.draft[field.key]"
           :rows="field.rows"
-          :locked="pending || startingDelivery"
+          :locked="working"
           :limit="'limit' in field ? field.limit : undefined"
-          :checked="
-            !!draftCheck?.lengths_by_draft ||
-            (!!draftCheck && !draftCheck.error)
-          "
+          :checked="!!draftCheck?.lengths_by_draft"
           :max="
             'length' in field
-              ? draftCheck?.lengths_by_draft?.[key]?.[field.length]
+              ? draftCheck?.lengths_by_draft?.[editingEntry.key]?.[field.length]
               : undefined
           "
-          @edit="emit('edit', key, field.key, $event)"
+          @edit="emit('edit', editingEntry.key, field.key, $event)"
         />
-      </fieldset>
+      </section>
       <p v-if="error" role="alert">{{ error }}</p>
-      <button
-        class="secondary"
-        type="button"
-        :disabled="checkPending || pending || startingDelivery"
-        @click="emit('check')"
-      >
-        {{
-          checkPending
-            ? 'Uzunluklar hesaplanıyor…'
-            : 'Alıcıya göre uzunlukları kontrol et'
-        }}
-      </button>
       <p v-if="checkError" role="alert">{{ checkError }}</p>
       <p v-else-if="draftCheck" role="status">
-        Uzunluklar kontrol edildi. Henüz onay verilmedi.
+        Uzunluklar kontrol edildi. Bu kontrol onay oluşturmaz.
       </p>
       <div v-if="lengths" aria-live="polite">
         <p v-if="lengths.max_sms_chars != null">
@@ -170,27 +356,61 @@ const fields = [
             : 'Onay kaydedildi. Henüz gönderim yapılmadı.'
         }}
       </p>
-      <button
-        type="submit"
-        :aria-disabled="pending || approved || startingDelivery"
+      <div class="approval-actions">
+        <button
+          type="button"
+          class="secondary"
+          :disabled="working"
+          @click="emit('back')"
+        >
+          Geri
+        </button>
+        <div>
+          <button
+            class="secondary"
+            type="button"
+            :disabled="checkPending || working"
+            @click="emit('check')"
+          >
+            {{
+              checkPending
+                ? 'Uzunluklar hesaplanıyor…'
+                : 'Alıcıya göre uzunlukları kontrol et'
+            }}
+          </button>
+          <button v-if="!approved" type="submit" :disabled="working">
+            {{ pending ? 'Onaylanıyor…' : 'Onayla' }}
+          </button>
+          <button
+            v-if="approved"
+            type="button"
+            :aria-disabled="startingDelivery"
+            @click="emit('send')"
+          >
+            {{
+              startingDelivery
+                ? 'Gönderim açılıyor…'
+                : dispatched
+                  ? 'Gönderimi izle'
+                  : 'Gönderimi başlat'
+            }}
+          </button>
+          <button
+            v-if="approved && !dispatched"
+            type="button"
+            class="secondary"
+            :aria-expanded="showSchedule"
+            :disabled="working"
+            @click="toggleSchedule"
+          >
+            {{ showSchedule ? 'Zamanlamayı kapat' : 'Zaman seç' }}
+          </button>
+        </div>
+      </div>
+      <div
+        v-if="approved && !dispatched && showSchedule"
+        class="approval-schedule"
       >
-        {{ pending ? 'Onaylanıyor…' : 'Onayla' }}
-      </button>
-      <button
-        v-if="approved"
-        type="button"
-        :aria-disabled="startingDelivery"
-        @click="emit('send')"
-      >
-        {{
-          startingDelivery
-            ? 'Gönderim açılıyor…'
-            : dispatched
-              ? 'Gönderimi izle'
-              : 'Gönderimi başlat'
-        }}
-      </button>
-      <template v-if="approved && !dispatched">
         <label for="delivery-schedule">Gönderim tarihi ve saati (UTC)</label>
         <input
           id="delivery-schedule"
@@ -206,14 +426,7 @@ const fields = [
         >
           Gönderimi zamanla
         </button>
-      </template>
-      <button
-        type="button"
-        :aria-disabled="pending || startingDelivery"
-        @click="emit('back')"
-      >
-        Geri
-      </button>
+      </div>
     </form>
   </section>
 </template>

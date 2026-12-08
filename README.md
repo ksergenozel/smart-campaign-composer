@@ -25,7 +25,7 @@ docker compose up
 | **Brief** | Kampanya adı ve istediğin brief’i yaz; örneğin `Yeni koleksiyon için kısa bir tanıtım hazırla.` Anahtarsız modda örnek kitleyi ekrandan seç. |
 | **Kitle** | Varsayılan Eskişehir örneğinde **120 kişi**. Ayrı segment rozetleri ve gerçek SMS/e-posta uygunluk sayıları görünür. Örnek filtreler brief’ten çıkarılmış gibi gösterilmez. |
 | **İçerik** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
-| **Önizleme ve onay** | **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Alıcıya göre uzunlukları kontrol et** ile SMS ve konu maksimumunu onaydan önce gör. **Onayla** kuyruk oluşturmaz. |
+| **Önizleme ve onay** | Dil ve kanal seç; A/B varsa iki önizlemeyi karşılaştır. **Mesajı düzenle** veya varyantın düzenleme düğmesini aç. **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Alıcıya göre uzunlukları kontrol et** ile SMS ve konu maksimumunu onaydan önce gör. **Onayla** kuyruk oluşturmaz. |
 | **Gönderim** | **Gönderimi başlat** ile işler kuyruğa girer. Canlı durum, kampanyayı kapatıp yeniden açınca aynı gönderimden devam eder. |
 
 **Kontrolleri elle dene:**
@@ -50,7 +50,7 @@ Uygun kişiler iki varyanta hedef dil içinde ve toplamda dengeli biçimde dağ�
 
 ### Tek seferlik zamanlanmış gönderim
 
-Onaydan sonra **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; yeni kabuller görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
+Onaydan sonra **Zaman seç** düğmesini aç ve **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; yeni kabuller görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
 
 Alıcılar ve kişiselleştirilmiş metin planlama anında sabitlenir. İşçi her çağrıdan önce güncel kanal uygunluğunu kontrol eder. Plan, uygulama yeniden başlasa da PostgreSQL’de kalır. Planlanan saat en erken başlama anıdır. Tek seferlik plan iptal edilemez veya yeniden zamanlanamaz. [Doğrulama kaydı](docs/delivery/PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).
 
@@ -136,5 +136,5 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 ## Bilinen sınırlamalar
 
 - Anahtarsız üretici örnek kitle ve sahte metin kullanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
-- Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s bir üst sınırdır, kapasite hedefi değildir. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
+- Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s/kanal bir üst sınırdır, kapasite hedefi değildir. Sahte sağlayıcı varsayılan olarak çağrı başına 600 ms bekler; tek işçi bu çağrıları sırayla yaptığından demo toplamda yaklaşık 1,6 mesaj/s işler. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
 - A/B için özel dağılım oranı, etkileşim takibi veya kazanan seçimi yoktur. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
