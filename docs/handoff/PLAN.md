@@ -59,7 +59,7 @@ Yedi günlük teslim süresi geçerlidir. Çekirdek teknik açıklar kapandı; d
 
 | Sıra | Bonus | Sahip |
 | --- | --- | --- |
-| 1 | GitHub Actions ile anahtarsız doğrulama | [Altyapı](../infra/TASKS.md) |
+| 1 | GitHub Actions ile anahtarsız doğrulama: yerel adım tamamlandı, ilk GitHub çalıştırması bekliyor | [Altyapı](../infra/TASKS.md) |
 | 2 | Zamanlanmış gönderim | [Gönderim](../delivery/TASKS.md) |
 | 3 | Alıcı diline göre içerik | [İçerik](../content/TASKS.md) |
 | 4 | A/B varyantları | [İçerik](../content/TASKS.md) |

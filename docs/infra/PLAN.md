@@ -6,7 +6,7 @@
 
 **Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Onaylanan sürümler: Go 1.27, Node 24, Vue 3.5.47, Vite 8.4.1, Vue eklentisi 6.1.1, TypeScript 6.0.3 ve Nginx `stable-alpine`. Ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi yok.
 
-## Etkin dilim: GitHub Actions ile anahtarsız doğrulama
+## GitHub Actions yerel doğrulaması
 
 **Hedef:** [Onaylanan CI davranışını](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama) mevcut Docker tabanlı kontrollerle sağla. Yeni test süiti, çalışma zamanı, dağıtım veya depo ayarı ekleme.
 
@@ -14,19 +14,23 @@
 
 ### Ön kontrol ve olumsuz prova
 
-- [ ] Git’te mevcut workflow olmadığını doğrula. Workflow eklendiğinde [resmî checkout sürüm etiketini](https://github.com/actions/checkout/releases/tag/v7.0.1) tekrar kontrol et. `v7.0.1` için doğrulanan tam SHA `3d3c42e5aac5ba805825da76410c181273ba90b1`.
-- [ ] Workflow’u `actionlint` ile doğrula. Araç yerelde yoksa resmî `v1.7.12` arşivini yayımlanan SHA-256 listesiyle doğrulayıp yalnız geçici dizinde kullan; depoya bağımlılık ekleme. Geçici workflow kopyasında `jobs.check.runs-on` alanını kaldır. Beklenen sonuç: doğrulayıcı bu yapılandırmayı reddeder. Kasıtlı hatayı çalışma ağacına ekleme.
+- [x] Git’te mevcut workflow olmadığını doğrula. Workflow eklendiğinde [resmî checkout sürüm etiketini](https://github.com/actions/checkout/releases/tag/v7.0.1) tekrar kontrol et. `v7.0.1` için doğrulanan tam SHA `3d3c42e5aac5ba805825da76410c181273ba90b1`.
+- [x] Workflow’u `actionlint` ile doğrula. Araç yerelde yoksa resmî `v1.7.12` arşivini yayımlanan SHA-256 listesiyle doğrulayıp yalnız geçici dizinde kullan; depoya bağımlılık ekleme. Geçici workflow kopyasında `jobs.check.runs-on` alanını kaldır. Beklenen sonuç: doğrulayıcı bu yapılandırmayı reddeder. Kasıtlı hatayı çalışma ağacına ekleme.
 
 ### Uygulama
 
-- [ ] `.github/workflows/check.yml` içinde `Check` adlı workflow ve tek `check` işi tanımla. `push` dal filtresi `master`; `pull_request` hedef dal filtresi `master`. `runs-on: ubuntu-24.04`, `timeout-minutes: 15` ve workflow düzeyinde `permissions: {contents: read}` kullan.
-- [ ] İlk adımda doğrulanan tam SHA ile `actions/checkout` çalıştır ve `persist-credentials: false` ayarla. Son adımda kök dizinde `make check` çalıştır; `ANTHROPIC_API_KEY` boş olsun, `secrets` referansı kullanma. Çıkış durumunu bastırma. Başka action, servis, önbellek veya matris ekleme.
-- [ ] README’nin kod kontrollerinde tetikleyicileri, işin çalıştırdığı komutu ve uzak doğrulama durumunu yaz. Gerçek bir çalışma kaydı olmadan başarı rozeti ekleme.
+- [x] `.github/workflows/check.yml` içinde `Check` adlı workflow ve tek `check` işi tanımla. `push` dal filtresi `master`; `pull_request` hedef dal filtresi `master`. `runs-on: ubuntu-24.04`, `timeout-minutes: 15` ve workflow düzeyinde `permissions: {contents: read}` kullan.
+- [x] İlk adımda doğrulanan tam SHA ile `actions/checkout` çalıştır ve `persist-credentials: false` ayarla. Son adımda kök dizinde `make check` çalıştır; `ANTHROPIC_API_KEY` boş olsun, `secrets` referansı kullanma. Çıkış durumunu bastırma. Başka action, servis, önbellek veya matris ekleme.
+- [x] README’nin kod kontrollerinde tetikleyicileri, işin çalıştırdığı komutu ve uzak doğrulama durumunu yaz. Gerçek bir çalışma kaydı olmadan başarı rozeti ekleme.
 
 ### Doğrulama
 
-- [ ] Gerçek workflow `actionlint` kontrolünü geçmeli. Yapılandırmada iki `master` filtresini, tek işi, okuma iznini, checkout SHA’sını ve anahtarsız komutu ayrı doğrula. Olumsuz prova ile hatanın yakalandığını kaydet.
-- [ ] API anahtarı ve `.env` dosyası olmayan temiz kopyada `ANTHROPIC_API_KEY= make check` çalıştır. Tüm kontroller ve PostgreSQL testleri geçmeli. Sonucu burada kaydet ve yerel adımı commit et. GitHub çalıştırmasını, uzak depo onaylandıktan sonra eklenecek ayrı kanıt olarak açık bırak. Bu dilimde uzak depo oluşturma, push, birleştirme, dağıtım veya oturum kaydı değişikliği yapma.
+- [x] Gerçek workflow `actionlint` kontrolünü geçmeli. Yapılandırmada iki `master` filtresini, tek işi, okuma iznini, checkout SHA’sını ve anahtarsız komutu ayrı doğrula. Olumsuz prova ile hatanın yakalandığını kaydet.
+- [x] API anahtarı ve `.env` dosyası olmayan temiz kopyada `ANTHROPIC_API_KEY= make check` çalıştır. Tüm kontroller ve PostgreSQL testleri geçmeli. Sonucu burada kaydet ve yerel adımı commit et. GitHub çalıştırmasını, uzak depo onaylandıktan sonra eklenecek ayrı kanıt olarak açık bırak. Bu dilimde uzak depo oluşturma, push, birleştirme, dağıtım veya oturum kaydı değişikliği yapma.
+
+**Yerel sonuç:** `actionlint` v1.7.12 arşivi yayımlanan SHA-256 değeriyle doğrulandı. Geçici örnek `runs-on` yokken çıkış kodu `1` ile reddedildi. Gerçek workflow doğrulamayı geçti. İki dal filtresi, tek iş, okuma izni, sabit checkout ve anahtarsız komut ayrıca denetlendi. `.env` ve yerel `node_modules` olmayan temiz klonda `ANTHROPIC_API_KEY= make check` geçti; geçici PostgreSQL kaynakları kaldırıldı.
+
+**GitHub sonucu:** Henüz çalıştırılmadı. Uzak depo onayından sonra ilk başarılı Actions çalıştırmasına bağlantı ekle.
 
 ## İlk dilimin değişecek dosyaları
 

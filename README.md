@@ -81,6 +81,8 @@ make check
 - `make typecheck`: `vue-tsc` ve Go derleme kontrolü.
 - `make format-check`: Prettier ve `gofmt` kontrolü. `make format` dosyaları biçimlendirir.
 
+[GitHub Actions workflow’u](.github/workflows/check.yml), `master` dalına yapılan push’larda ve `master`’ı hedefleyen pull request’lerde aynı `make check` komutunu anahtarsız çalıştırır. Workflow sözdizimi ve komut [yerelde doğrulandı](docs/infra/PLAN.md#github-actions-yerel-doğrulaması); GitHub’daki ilk çalıştırma henüz yapılmadı.
+
 ### `make` yoksa yalnız Compose ile test
 
 ```sh
@@ -120,4 +122,4 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 - Anahtarsız kitle modu katalogdaki metinleri tanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
 - Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s bir üst sınırdır, kapasite hedefi değildir. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
-- Zamanlanmış gönderim, A/B varyantları, alıcı diline göre içerik ve CI bonusları eklenmedi. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
+- Zamanlanmış gönderim, A/B varyantları ve alıcı diline göre içerik henüz eklenmedi. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
