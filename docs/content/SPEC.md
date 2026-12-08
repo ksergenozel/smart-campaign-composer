@@ -23,7 +23,7 @@
 
 Taslak düzenleme, kişiselleştirme, gerçek Claude bağdaştırıcısı, önizleme ve onay, gönderim. Bunlar sonraki çekirdek işlerdir. Bu spec yeni teknoloji veya paket seçmez.
 
-**Bonuslar:** [Alıcının diline göre içerik](#bonus-alıcının-diline-göre-içerik) ayrı dilimde ele alınır. A/B varyantları bu ilk dilimin dışındadır.
+**Bonuslar:** [Alıcının diline göre içerik](#bonus-alıcının-diline-göre-içerik) ve [A/B varyantları](#bonus-ab-varyantları) ayrı dilimlerde ele alınır.
 
 ## Claude dilimi: Kitle kuralı ve akan taslak
 
@@ -98,4 +98,17 @@ Başka değişkenler, koşullu şablonlar, serbest şablon motoru, alıcı bazı
 - Onay ekranı düzenlenebilir metinleri, hangi grubun hangi dilde alacağını ve kapsam dışında kalan kanal sayılarını gösterir. Tek açık onay, gösterilen metinlerin tamamını ve yönlendirme seçimini sabitler. Metin veya yönlendirme değişirse yeniden onay gerekir. Sunucu bilinmeyen dil kodunu, eksik taslağı ve açık seçim gerektiren eksik yönlendirmeyi reddeder. SMS ve e-posta konusu sınırlarını, doğrudan ve yedek dil alan izinli alıcılar için kişiselleştirme sonrası uygula. Sıfır uygun alıcıda iş oluşturma.
 - Hemen gönderimde ve zamanlama anında onaylı kural ve referans zamanıyla alıcıları yeniden bul, izinleri, güncel dil tercihlerini ve onaylı yönlendirmeyi uygula. Başlangıçta yeni bir bilinen dil grubu ortaya çıkarsa ve onayda kalan diller için karar yoksa yeni önizleme ve onay iste; iş oluşturma. Kapsam dışı dil gruplarına iş oluşturma ve bunları işçinin **Atlandı** sayacına katma. Oluşan işte son metni sabitle; plan saati veya yeniden deneme geldiğinde yeniden çeviri veya dil seçimi yapma. İşçi her denemeden önce güncel kanal uygunluğunu kontrol etmeye devam eder.
 
-**Kapsam dışı:** Alıcı başına dil tahmini, dil grubu başına ayrı yedek, otomatik çeviri, A/B varyantları, gerçek sağlayıcı ve ayrı onaysız canlı Claude çağrısı.
+**Kapsam dışı:** Alıcı başına dil tahmini, dil grubu başına ayrı yedek, otomatik çeviri, gerçek sağlayıcı ve ayrı onaysız canlı Claude çağrısı. [A/B varyantları](#bonus-ab-varyantları) ayrı dilimde ele alınır.
+
+## Bonus: A/B varyantları
+
+**Durum:** Çok dilli ve iki kanallı yaklaşım onaylandı. Aşağıdaki ayrıntılar incelemeye açıktır.
+
+- A/B isteğe bağlıdır. Kapalıyken mevcut tek taslak, dil yönlendirme, onay ve gönderim akışı değişmez. Açıkken Claude, onaylanacak her hedef dil için **A** ve **B** SMS, e-posta konusu ve gövdesini aynı brief’ten üretir. Buna yalnız yedek olarak kullanılan dil de dahildir. B farklı bir ifade veya çağrı kullanabilir; teklif, koşullar ve gerçek bilgiler iki varyantta aynı kalır. Model alıcı verisini veya kanal sayılarını almaz. Anahtarsız mod ayırt edilebilir sahte metinler üretir.
+- Akış her parçanın dilini ve varyantını ayırt eder. Tüm gereken taslaklar doğrulanmadan onaya geçilmez. Bir taslak başarısız olursa tamamlanmış dil/varyant çiftleri korunur; yeniden deneme eksik olanları üretir. **Geri** etkin akışı iptal eder. Brief, kitle, seçilen diller veya A/B seçimi değişirse eski sonuç ve onay yeni bağlamda kullanılamaz.
+- Pazarlamacı iki varyantın metinlerini ve ortak dil yönlendirmesini klavyeyle inceleyip düzenler. Tek onay bunların tamamını değişmez olarak kaydeder. Eksik, yinelenmiş veya fazladan dil/varyant çiftini ve aynı dilde üç alanı da birebir aynı olan A ve B’yi reddet. Mevcut yer tutucu kuralları geçerlidir. Onayda her uygun alıcı ve kanal için iki olası nihai metni kontrol et; sınır aşan metni kısaltma. Geçersiz onay kayıt bırakmaz. Düzenleme yeniden onay gerektirir.
+- Hemen gönderim veya zamanlama anında onaylı dile yönlendirilen ve en az bir kanala uygun alıcıları kişi bazında böl. **A ve B’nin kişi sayısı toplamda ve her hedef dilde en fazla bir farklı olsun.** Yedek dile yönlendirilenler o hedef dilin grubundadır. Tek kişili grupta yalnız bir varyant gider. Sıfır alıcıda iki grup da boştur. Aynı kişi iki kanala uygunsa ikisinde de aynı varyantı alır. Kampanya dışındaki dil grupları bölüme dahil olmaz.
+- Her işte atanan varyant ve kişiselleştirilmiş son metin, gönderimle aynı işlemde saklanır. Atanan metni iş oluştururken tekrar doğrula; hata varsa hiçbir iş açma. Aynı onayla eşzamanlı veya tekrarlanan başlatma yeni atama yapmaz. Zamanı gelen iş ve yeniden deneme kayıtlı metni kullanır. Güncel kanal uygunluğu, hız sınırı, yeniden deneme ve **nihai içeriğe göre** tekilleştirme kuralları değişmez; A/B etiketi tekilleştirmeyi geçersiz kılmaz.
+- Canlı gönderim ekranı mevcut toplamları ve A/B için ayrı iş sayaçlarını gösterir. **Kuyrukta**, **İşleniyor**, **Yeniden deneme bekliyor**, **Gönderildi**, **Başarısız**, **Sonucu belirsiz** ve **Atlandı** birbirinden ayrılır. Gönderim toplamları A ve B toplamıyla eşleşir. Sayaçlar kişi sayısı veya etkileşim ölçüsü değildir. Zamanlanmış ve hemen gönderimli klavye provalarında, yeniden başlatma, aynı alıcıya iki kanal, tek/sıfır alıcı ve yeniden deneme davranışlarını gerçek PostgreSQL ve sahte sağlayıcıyla doğrula.
+
+**Kapsam dışı:** Özel bölüşüm oranı, ikiden fazla varyant, dil veya kanal başına ayrı varyant ataması, açılma/tıklama/dönüşüm takibi, kazanan seçimi, gerçek mesaj ve ayrı onaysız canlı Claude çağrısı.

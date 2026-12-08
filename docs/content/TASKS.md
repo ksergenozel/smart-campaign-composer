@@ -1,8 +1,11 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle. [İncelemeye açık kabul ölçütleri](SPEC.md#bonus-ab-varyantları).
+
 ## Sıradaki
 
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle.
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması
