@@ -2,6 +2,14 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Karma mock senaryosu
+
+[Ölçüt](SPEC.md#gönderim-dilimi-tekrarlanabilir-karma-hata-senaryosu). Ürün değişiklikleri `mock.go` ile sınırlıdır. `mock_test.go` gerçek kuyruk senaryosunu kapsar; test yardımcısı toplam bekleme bütçesine süre tanır. README ve kök karar özeti yeni seçeneği açıklar.
+
+- [x] **Kırmızı:** PostgreSQL kuyruk testi iki çalıştırmada da `random` ayarı tanınmadığı için beklendiği gibi kırıldı.
+- [x] **Yeşil:** İş kimliği / deneme numarası karması sonucu ve gecikmeyi belirliyor. İki PostgreSQL çalıştırması da iki kabul ve üç denemede bir son başarısızlık üretti. Test zamanlamaya bağlı küresel çağrı sırası yerine iş başına sonuçları doğruluyor. Örneklem testi gecikmenin 200–900 ms aralığını ve hata çeşitliliğini doğruluyor.
+- [x] **Doğrulama:** Anahtarsız `make check` ve `make test-browser` çıkış kodu `0`. Varsayılan tarayıcı senaryosu 44 sahte teslimatı tamamladı. Mevcut başarı ve ret modlarının PostgreSQL testleri geçti.
+
 ## Belge düzeltmesi: Tekilleştirme ve ret
 
 [Ölçüt](SPEC.md#belge-ölçütü-tekilleştirme-ve-ret). Kök `DECISIONS.md` metnini `acceptedStatus`, `TestPermanentRejectionDoesNotSuppressLaterApprovedMessage`, alan karar kaydı ve README ile karşılaştır. Değişiklik belgeyle sınırlı; yeni kırmızı test yok. Anahtarsız `make check` ve `make test-browser` çıkış kodu `0`. Tarayıcı provasında 44 sahte teslimat tamamlandı. `git diff --check` geçti.

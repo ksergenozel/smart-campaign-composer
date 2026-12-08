@@ -9,6 +9,10 @@
 
 Kök karar özeti, yalnız kabul edilmiş aynı alıcı, kanal ve nihai içeriğin sonraki gönderimi engellediğini belirtir. Geçici veya kalıcı ret tek başına kabul sayılmaz. Kod, yeniden deneme politikası ve arayüz değişmez.
 
+## Gönderim dilimi: Tekrarlanabilir karma hata senaryosu
+
+`MOCK_DELIVERY_SCENARIO=random` yalnız isteğe bağlı demoda çalışır. İş kimliği ve deneme numarası sabitken sonuç ve 200–900 ms gecikme sabittir; çağrı sırası ve yeniden başlatma sonucu değiştirmez. Yaklaşık %5 geçici 503, %5 429, kalanında başarı vardır. 429 beklemesi, üç deneme sınırı ve kabul kaydı korunur. Boş ayar ve `retry-and-reject` değişmez. Küçük kampanyada hata görülmesi garanti edilmez; ağ sağlayıcısı veya paralel işçi eklenmez.
+
 ## İlk dilim: Onaylı kampanyayı sahte sağlayıcıya gönder
 
 **Hedef:** [Önizleme ve onaydan](../approval/SPEC.md) sonra klavyeyle **Gönderim** adımına geç ve sahte teslimatı izle.

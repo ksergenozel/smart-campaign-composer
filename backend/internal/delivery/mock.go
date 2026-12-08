@@ -2,7 +2,9 @@ package delivery
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/binary"
 	"fmt"
 	"time"
 )
@@ -31,6 +33,7 @@ type MockProvider struct {
 	db       *sql.DB
 	delay    time.Duration
 	scenario func(Message) mockOutcome
+	random   bool
 }
 
 func NewMockProvider(db *sql.DB) *MockProvider {
@@ -41,8 +44,11 @@ func NewMockProvider(db *sql.DB) *MockProvider {
 func (p *MockProvider) ConfigureScenario(name string) error {
 	switch name {
 	case "":
-		p.scenario = nil
+		p.random, p.scenario = false, nil
+	case "random":
+		p.random, p.scenario = true, nil
 	case "retry-and-reject":
+		p.random = false
 		p.scenario = func(message Message) mockOutcome {
 			if message.Channel == "email" {
 				return mockRejected
@@ -53,7 +59,7 @@ func (p *MockProvider) ConfigureScenario(name string) error {
 			return mockSuccess
 		}
 	default:
-		return fmt.Errorf("MOCK_DELIVERY_SCENARIO must be empty or retry-and-reject")
+		return fmt.Errorf("MOCK_DELIVERY_SCENARIO must be empty, retry-and-reject, or random")
 	}
 	return nil
 }
@@ -66,10 +72,13 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	if accepted {
 		return nil
 	}
-	if err := wait(ctx, p.delay); err != nil {
+	delay, outcome := p.delay, mockSuccess
+	if p.random {
+		delay, outcome = randomMockResult(message)
+	}
+	if err := wait(ctx, delay); err != nil {
 		return err
 	}
-	outcome := mockSuccess
 	if p.scenario != nil {
 		outcome = p.scenario(message)
 	}
@@ -101,6 +110,24 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 		return context.DeadlineExceeded
 	}
 	return nil
+}
+
+// Base the simulated result on the persisted job and attempt, not call order.
+func randomMockResult(message Message) (time.Duration, mockOutcome) {
+	var key [16]byte
+	binary.LittleEndian.PutUint64(key[:8], uint64(message.JobID))
+	binary.LittleEndian.PutUint64(key[8:], uint64(message.Attempt))
+	hash := sha256.Sum256(key[:])
+	slot := binary.LittleEndian.Uint32(hash[:4]) % 100
+	delay := time.Duration(200+binary.LittleEndian.Uint32(hash[4:8])%701) * time.Millisecond
+	switch {
+	case slot < 5:
+		return delay, mockTemporaryFailure
+	case slot < 10:
+		return delay, mockRateLimited
+	default:
+		return delay, mockSuccess
+	}
 }
 
 func (p *MockProvider) Accepted(ctx context.Context, id int64) (bool, error) {

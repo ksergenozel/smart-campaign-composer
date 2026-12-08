@@ -4,11 +4,98 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
 	"smart-campaign-composer/backend/internal/testdb"
 )
+
+func TestRandomMockScenarioIsRepeatableAndBounded(t *testing.T) {
+	type call struct {
+		jobID           int64
+		attempt, status int
+	}
+	want := []call{
+		{4, 1, 503}, {17, 1, 429}, {1925, 1, 429},
+		{4, 2, 200}, {17, 2, 503}, {1925, 2, 429},
+		{17, 3, 200}, {1925, 3, 503},
+	}
+	for _, name := range []string{"first", "repeated"} {
+		t.Run(name, func(t *testing.T) {
+			db := testdb.Connect(t, testdb.New(t))
+			provider := NewMockProvider(db)
+			if err := provider.ConfigureScenario("random"); err != nil {
+				t.Fatal(err)
+			}
+			users := []fixtureUser{
+				{ID: "a", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
+				{ID: "b", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
+				{ID: "c", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true},
+			}
+			calls := make(chan call, 9)
+			worker, mux := testServer(t, db, users, func(ctx context.Context, msg Message) error {
+				err := provider.Send(ctx, msg)
+				status := 200
+				var pe *ProviderError
+				if errors.As(err, &pe) {
+					status = pe.Status
+				} else if err != nil {
+					status = 0
+				}
+				calls <- call{msg.JobID, msg.Attempt, status}
+				return err
+			})
+			id := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted).DeliveryID
+			if _, err := db.ExecContext(t.Context(), `WITH jobs AS (
+				DELETE FROM delivery_jobs WHERE delivery_id=$1 RETURNING id,delivery_id,recipient_id,channel,subject,body,next_attempt_at,variant
+			)
+			INSERT INTO delivery_jobs (id,delivery_id,recipient_id,channel,subject,body,next_attempt_at,variant) OVERRIDING SYSTEM VALUE
+			SELECT CASE id WHEN 1 THEN 4 WHEN 2 THEN 17 WHEN 3 THEN 1925 END,delivery_id,recipient_id,channel,subject,body,next_attempt_at,variant FROM jobs`, id); err != nil {
+				t.Fatal(err)
+			}
+			runWorker(t, worker)
+			if got := waitForFinished(t, mux, id); got.JobCounts != (JobCounts{Sent: 2, Failed: 1}) {
+				t.Fatalf("unexpected final delivery status: %+v", got)
+			}
+			var got []call
+			for len(calls) > 0 {
+				got = append(got, <-calls)
+			}
+			// Backoff and response times can interleave jobs; each job's result must stay fixed.
+			for _, expected := range want {
+				if !slices.Contains(got, expected) {
+					t.Fatalf("missing %+v: %+v", expected, got)
+				}
+			}
+			if len(got) != len(want) {
+				t.Fatalf("unexpected attempt count: %+v", got)
+			}
+			assertReceiptCount(t, db, 2)
+		})
+	}
+}
+
+func TestRandomMockResultsUseStableVariation(t *testing.T) {
+	outcomes := make(map[mockOutcome]int)
+	delays := make(map[time.Duration]bool)
+	for job := int64(1); job <= 1000; job++ {
+		message := Message{JobID: job, Attempt: 1}
+		delay, outcome := randomMockResult(message)
+		if again, result := randomMockResult(message); again != delay || result != outcome {
+			t.Fatal("result changed for the same attempt")
+		}
+		if delay < 200*time.Millisecond || delay > 900*time.Millisecond {
+			t.Fatalf("delay outside documented range: %s", delay)
+		}
+		delays[delay] = true
+		outcomes[outcome]++
+	}
+	if len(delays) < 2 || outcomes[mockTemporaryFailure] < 30 || outcomes[mockTemporaryFailure] > 70 ||
+		outcomes[mockRateLimited] < 30 || outcomes[mockRateLimited] > 70 || len(outcomes) != 3 {
+		t.Fatalf("unexpected variation: %d delays, outcomes %+v", len(delays), outcomes)
+	}
+}
 
 func TestMockDeliveryScenario(t *testing.T) {
 	t.Run("invalid", func(t *testing.T) {

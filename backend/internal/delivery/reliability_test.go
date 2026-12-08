@@ -401,7 +401,7 @@ func reliabilityUsers() []fixtureUser {
 
 func waitForFinished(t *testing.T, mux http.Handler, id string) Status {
 	t.Helper()
-	deadline := time.Now().Add(8 * time.Second)
+	deadline := time.Now().Add(12 * time.Second)
 	for {
 		got := status(t, mux, id)
 		if got.Queued+got.Processing+got.Retrying == 0 {

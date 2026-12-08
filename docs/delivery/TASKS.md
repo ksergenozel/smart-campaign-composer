@@ -2,6 +2,8 @@
 
 ## Tamamlananlar
 
+- [x] İsteğe bağlı karma mock senaryosu. [Doğrulama](PLAN.md#karma-mock-senaryosu).
+
 - [x] Kök tekilleştirme özetinde geçici ve kalıcı ret davranışını açıkla. [Doğrulama](PLAN.md#belge-düzeltmesi-tekilleştirme-ve-ret).
 
 - [x] Tek seferlik UTC gönderimini mevcut PostgreSQL kuyruğuna ekle ve klavyeyle doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).

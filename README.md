@@ -66,6 +66,8 @@ ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up
 
 Aynı brief ile **SMS metnini ve e-posta konusunu değiştir**, ardından onayla ve gönder. Önceden kabul edilen birebir aynı içerik atlanır; iki kanalın da hata senaryosuna girmesi için ikisinin içeriği farklı olmalı. İlk SMS denemesi `429` alır; ikinci deneme başarılı olur. Sahte sağlayıcı bekleme tarihini yanıt vermeden önce kaydeder. İşçi sonucu yazamadan kapanırsa yeni işçi o tarihten önce tekrar çağrı yapmaz. E-posta ilk denemede kalıcı olarak reddedilir. Ekran SMS işleri için **Yeniden deneme bekliyor**, ardından **Gönderildi**; e-posta işleri için **Başarısız** gösterir. Uygun her SMS işi iki, her e-posta işi bir deneme kullanır.
 
+Karışık sonuçları denemek için `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=random docker compose up` çalıştır. Bu mod yaklaşık %5 geçici `503`, %5 `429` ve 200–900 ms arası gecikme üretir. Aynı iş kimliği ve deneme numarası aynı sonucu verir; küçük kampanyada hata garantisi yoktur. Adım adım tekrar göstermek için `retry-and-reject` modunu kullan.
+
 Varsayılana dönmek için `Ctrl+C`, ardından `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO= docker compose up` çalıştır. Veri silmek gerekmez.
 
 ### Sağlık, sayaçlar ve kurulum sorunları
@@ -109,7 +111,7 @@ docker compose -f compose.test.yaml -p scc-review-test down --volumes
 
 İlk komut mevcut Go test imajını derler, geçici PostgreSQL’i başlatır ve `make test` ile aynı süiti çalıştırır. Test kapsayıcısının çıkış kodunu verir. Veritabanı logları test çıktısına karışmaz; gerekirse temizlemeden önce `docker compose -f compose.test.yaml -p scc-review-test logs db` ile okuyabilirsin. İkinci komutu test başarısız olsa da çalıştır. `-p scc-review-test` kaynakları demodan ayırır; bu adla bir proje zaten varsa iki komutta da başka bir ad kullan.
 
-**Otomatik tarayıcı provası:** `make test-browser` veya `sh tests/browser/run.sh`. Docker’daki Chromium, yeni ve anahtarsız bir Compose projesinde kitle → akan taslak → yeniden yükleme → onay → sahte gönderim akışını doğrular. Host portu açmaz ve mevcut demo verisini değiştirmez. İlk çalıştırma tarayıcı imajına ve npm kaydına erişim ister. `make test` ve `make check` tarayıcıyı başlatmaz. [Doğrulama kaydı](docs/handoff/PLAN.md#kalıcı-tarayıcı-provası).
+**Otomatik tarayıcı provası:** `make test-browser` veya `sh tests/browser/run.sh`. Docker’daki Chromium, yeni ve anahtarsız bir Compose projesinde kitle → akan taslak → yeniden yükleme → onay → sahte gönderim akışını doğrular. Host portu açmaz ve mevcut demo verisini değiştirmez. İlk çalıştırma tarayıcı imajına ve npm kaydına erişim ister. `make test` ve `make check` tarayıcıyı başlatmaz. `make check`, Docker içindeki Vitest ile NDJSON ve taslak kayıt kuyruğu testlerini de çalıştırır. Yalnız bunları çalıştırmak için `make test-frontend` kullan. [Doğrulama kaydı](docs/handoff/PLAN.md#kalıcı-tarayıcı-provası).
 
 ## Mimari ve inceleme
 
