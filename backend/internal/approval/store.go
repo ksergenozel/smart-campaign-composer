@@ -23,7 +23,7 @@ func (h *Handler) save(ctx context.Context, id string, snapshot Snapshot, expect
 	if snapshot.CampaignID != "" {
 		var previewID string
 		err := tx.QueryRowContext(ctx, `SELECT version,COALESCE(draft#>>'{preview,preview_id}','') FROM campaigns c
-			WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM deliveries WHERE approval_id=c.approval_id) FOR UPDATE`, snapshot.CampaignID).Scan(&version, &previewID)
+			WHERE id=$1 AND deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM deliveries WHERE approval_id=c.approval_id) FOR UPDATE`, snapshot.CampaignID).Scan(&version, &previewID)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && (version != expectedVersion || previewID != snapshot.PreviewID)) {
 			return 0, errCampaignChanged
 		}

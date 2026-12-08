@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import { deleteDraft, type CampaignSummary } from './api/campaigns'
 import CampaignEditor from './CampaignEditor.vue'
 import { stepLabels, useWorkspace } from './workspace'
 
@@ -13,6 +15,38 @@ const {
   create,
   readPath,
 } = useWorkspace()
+
+const deleteTarget = ref<CampaignSummary>()
+const deleteDialog = ref<HTMLDialogElement>()
+const deleting = ref(false)
+const deleteError = ref('')
+const campaignsHeading = ref<HTMLHeadingElement>()
+
+async function confirmDelete(item: CampaignSummary) {
+  deleteTarget.value = item
+  deleteError.value = ''
+  await nextTick()
+  deleteDialog.value?.showModal()
+}
+
+async function removeDraft() {
+  const item = deleteTarget.value
+  if (!item || deleting.value) return
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deleteDraft(item)
+    deleteDialog.value?.close()
+    await readPath()
+    await nextTick()
+    campaignsHeading.value?.focus()
+  } catch (cause) {
+    deleteError.value =
+      cause instanceof Error ? cause.message : 'Taslak silinemedi.'
+  } finally {
+    deleting.value = false
+  }
+}
 </script>
 
 <template>
@@ -50,7 +84,9 @@ const {
       <div class="section-title">
         <div>
           <p class="eyebrow">Çalışma alanı</p>
-          <h1 id="campaigns-heading">Kampanyalar</h1>
+          <h1 id="campaigns-heading" ref="campaignsHeading" tabindex="-1">
+            Kampanyalar
+          </h1>
           <p class="muted">
             Kampanya hazırla, taslağına dön ve sahte gönderimleri takip et.
           </p>
@@ -77,14 +113,59 @@ const {
               {{ new Date(item.updated_at).toLocaleString('tr-TR') }}
             </p>
           </div>
-          <a :href="`/kampanyalar/${item.id}`" @click.prevent="open(item.id)">{{
-            item.delivery_id ? 'Gönderimi izle' : 'Devam et'
-          }}</a>
+          <div class="campaign-actions">
+            <a
+              :href="`/kampanyalar/${item.id}`"
+              @click.prevent="open(item.id)"
+              >{{ item.delivery_id ? 'Gönderimi izle' : 'Devam et' }}</a
+            >
+            <button
+              v-if="!item.approval_id && !item.delivery_id"
+              type="button"
+              class="secondary danger"
+              @click="confirmDelete(item)"
+            >
+              Taslağı sil
+            </button>
+          </div>
         </li>
       </ul>
       <p v-else class="panel">
         Henüz kampanya yok. Yeni bir kampanya oluşturarak başla.
       </p>
     </section>
+    <dialog
+      ref="deleteDialog"
+      aria-labelledby="delete-campaign-heading"
+      aria-describedby="delete-campaign-description"
+      @cancel="deleting && $event.preventDefault()"
+      @close="deleteTarget = undefined"
+    >
+      <h2 id="delete-campaign-heading">Taslağı sil</h2>
+      <p id="delete-campaign-description">
+        “{{ deleteTarget?.title || 'Adsız kampanya' }}” silinsin mi? Bu işlem
+        geri alınamaz.
+      </p>
+      <p v-if="deleteError" role="alert">{{ deleteError }}</p>
+      <div class="campaign-actions">
+        <button
+          type="button"
+          class="secondary"
+          autofocus
+          :disabled="deleting"
+          @click="deleteDialog?.close()"
+        >
+          Vazgeç
+        </button>
+        <button
+          type="button"
+          class="danger"
+          :disabled="deleting"
+          @click="removeDraft"
+        >
+          {{ deleting ? 'Siliniyor…' : 'Sil' }}
+        </button>
+      </div>
+    </dialog>
   </main>
 </template>

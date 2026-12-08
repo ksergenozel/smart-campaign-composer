@@ -18,7 +18,7 @@ docker compose up
 
 ## 2. Klavyeyle dene
 
-**Kampanyalar** ekranında **+ Yeni kampanya** seç. Üst çubuk **Anahtarsız demo** veya **Claude yapılandırıldı** gösterir. Her adımın ayrı adresi vardır. `Tab` ile alanlar arasında ilerle, `Enter` ile düğmeleri çalıştır. **Taslak kaydedildi** göründüğünde sayfayı yenileyebilir veya listeden **Devam et** ile geri dönebilirsin.
+**Kampanyalar** ekranında **+ Yeni kampanya** seç. Üst çubuk **Anahtarsız demo** veya **Claude yapılandırıldı** gösterir. Her adımın ayrı adresi vardır. `Tab` ile alanlar arasında ilerle, `Enter` ile düğmeleri çalıştır. **Taslak kaydedildi** göründüğünde sayfayı yenileyebilir veya listeden **Devam et** ile geri dönebilirsin. Onaylanmamış kampanyayı listeden **Taslağı sil** ile kaldırabilirsin.
 
 | Adım | Ne görmelisin? |
 | --- | --- |

@@ -73,6 +73,36 @@ main.app-shell {
 .campaign-item p {
   margin: 0.25rem 0 0;
 }
+.campaign-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.campaign-actions button {
+  margin: 0;
+}
+button.danger {
+  background: #a11827;
+  color: #fff;
+}
+button.secondary.danger {
+  background: #fff0f1;
+  color: #a11827;
+}
+dialog {
+  max-width: min(90vw, 28rem);
+  box-sizing: border-box;
+  border: 1px solid #dce3ee;
+  border-radius: 0.8rem;
+  padding: 1.25rem;
+}
+dialog::backdrop {
+  background: #17233a66;
+}
+dialog h2 {
+  margin-top: 0;
+}
 .stepper ol {
   display: flex;
   flex-wrap: wrap;

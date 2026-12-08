@@ -54,6 +54,18 @@ export function createCampaign() {
 export function getCampaign(id: string) {
   return fetchJSON<Campaign>(`/api/campaigns/${encodeURIComponent(id)}`)
 }
+export async function deleteDraft(campaign: CampaignSummary): Promise<void> {
+  const response = await fetch(
+    `/api/campaigns/${encodeURIComponent(campaign.id)}?version=${campaign.version}`,
+    { method: 'DELETE' },
+  )
+  if (response.status === 409)
+    throw new Error(
+      'Taslak değişti veya onaylandı. Listeyi yenile ve tekrar dene.',
+    )
+  if (!response.ok) throw new Error('Taslak silinemedi. Tekrar dene.')
+}
+
 export function saveCampaign(
   id: string,
   version: number,

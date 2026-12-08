@@ -50,9 +50,58 @@ func TestCampaignRejectsSupersededApprovalAndLocksAfterDelivery(t *testing.T) {
 	call("POST", "/api/deliveries", `{"approval_id":"`+second+`"}`, 202)
 	call("POST", "/api/deliveries", `{"approval_id":"`+second+`"}`, 202)
 	call("PUT", "/api/campaigns/demo", `{"version":5,"title":"Changed","step":"brief","draft":{"brief":"Changed"}}`, 409)
+	call("DELETE", "/api/campaigns/demo?version=5", "", 409)
 	r := call("GET", "/api/campaigns/demo", "", 200)
 	if !strings.Contains(r.Body.String(), `"step":"delivery"`) || !strings.Contains(r.Body.String(), `"delivery_id":"`) {
 		t.Fatal(r.Body.String())
+	}
+}
+
+func TestDeleteOnlyCurrentDraft(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	mux := http.NewServeMux()
+	workspace.Register(mux, db, false)
+	approvals := approval.NewHandler(db)
+	mux.Handle("POST /api/approvals", approvals)
+	delivery.NewHandler(db, approvals, delivery.NewMockProvider(db).Send).Register(mux)
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('delete-preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now());
+ INSERT INTO campaigns(id,step,draft) VALUES ('deletable','approval','{"brief":"Demo","preview":{"preview_id":"delete-preview"},"completed":{"tr":{}},"edited":{"tr":{}}}'),('neighbor','brief','{}')`); err != nil {
+		t.Fatal(err)
+	}
+	call := func(method, path, body string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRecorder()
+		mux.ServeHTTP(r, httptest.NewRequest(method, path, strings.NewReader(body)))
+		if r.Code != want {
+			t.Fatalf("%s %s: wanted %d, got %d %s", method, path, want, r.Code, r.Body)
+		}
+		return r
+	}
+	const path = "/api/campaigns/deletable"
+	const approvalInput = `{"preview_id":"delete-preview","campaign_id":"deletable","campaign_version":1,"routing":{"direct_languages":["tr"]},"drafts":[{"language":"tr","draft":{"sms":"Hi","email_subject":"Subject","email_body":"Body"}}]}`
+	r := call("POST", "/api/approvals", approvalInput, 201)
+	var saved struct {
+		ID string `json:"approval_id"`
+	}
+	if err := json.Unmarshal(r.Body.Bytes(), &saved); err != nil || saved.ID == "" {
+		t.Fatal(r.Body.String())
+	}
+	call("DELETE", path+"?version=2", "", 409)
+	call("PUT", path, `{"version":2,"title":"Edited","step":"brief","draft":{"brief":"Changed"}}`, 200)
+	call("DELETE", path+"?version=2", "", 409)
+	call("DELETE", path+"?version=3", "", 204)
+	call("GET", path, "", 404)
+	call("PUT", path, `{"version":4,"title":"Stale","step":"brief","draft":{"brief":"Changed"}}`, 409)
+	call("POST", "/api/approvals", strings.Replace(approvalInput, `"campaign_version":1`, `"campaign_version":4`, 1), 409)
+	if r := call("POST", "/api/deliveries", `{"approval_id":"`+saved.ID+`"}`, 409); !strings.Contains(r.Body.String(), "campaign_changed") {
+		t.Fatal(r.Body.String())
+	}
+	if r := call("GET", "/api/campaigns", "", 200); strings.Contains(r.Body.String(), "deletable") || !strings.Contains(r.Body.String(), "neighbor") {
+		t.Fatal(r.Body.String())
+	}
+	var n int
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM approvals WHERE id=$1`, saved.ID).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("approval history was lost: %d %v", n, err)
 	}
 }
 
