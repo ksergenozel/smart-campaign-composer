@@ -2,6 +2,18 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Aktif dilim: Sahte SMS hedeflerini benzersiz yap
+
+**Hedef:** [Teslim ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) karşılanırken alıcı kimliği ve teslim geçmişi sabit kalır.
+
+**Neden:** PostgreSQL’de telefonlu 2.994 kayıt 100 farklı telefon kullanıyor. Kocaeli’de `seed-221` ve `seed-321` aynı telefonu paylaşır ve ikisi de SMS’e izin verir. Neden `i % 100` ile dönen seed formülüdür. [Gönderim tekilleştirmesi](../delivery/DECISIONS.md) alıcı kimliğiyle çalıştığından telefon verisini düzeltmek, farklı kişileri telefona göre birleştirmekten daha dar bir çözümdür.
+
+**Dosyalar:** `backend/internal/audience/seed.go`, mevcut seed testi `backend/internal/audience/catalog_test.go`, `backend/internal/storage/postgres.go` ve yeni `012` migration. Yeni bağımlılık veya sağlayıcı yok.
+
+- [ ] **Kırmızı:** Mevcut PostgreSQL seed testine iki kurulumda 2.994 telefon, 2.994 farklı değer ve yalnız demoya ait telefon biçimi beklentilerini ekle. Eski formülle benzersizlik beklentisinin `100` ile kaldığını göster. Yükseltme örneğinde 011 şemasına eski formülle sahte numara, ayrıca boş numara ve kullanıcı tarafından değiştirilmiş numara yerleştir. 012 sonrasında yalnız eski seed numarası değişmeli.
+- [ ] **Yeşil:** Düzenli `seed-1`–`seed-2992` kayıtlarında tam kimliğe bağlı sentetik hedef üret; İstanbul sınır fixtures’ının iki numaralı kaydına ayrı değer ayır. Çalışan mock katmanı telefon biçimi doğrulamaz; gerçek ağ numarası olamayacak bir açık demo biçimi seç. 012 yalnız kimliği ve eski telefon formülü eşleşen seed satırlarını günceller. Yeniden seed yapmak mevcut kaydı değiştirmez.
+- [ ] **Doğrulama:** Taze kurulum ve 011→012 yükseltmesini ayrı PostgreSQL veritabanlarında çalıştır. Yükseltme öncesi ve sonrası izin, olay, önizleme, onay, teslimat, iş ve kabul kayıtlarını karşılaştır; çalışan demoyu değiştirme. Anahtarsız `make check` çalıştır ve Kocaeli sayılarının değişmediğini doğrula.
+
 ## Tamamlanan dilim: Brief kataloğu, kural sözleşmesi ve seed
 
 **Hedef:** Aynı doğrulanmış segmenti ve referans anını PostgreSQL önizlemesinden onaya ve gönderime taşı.

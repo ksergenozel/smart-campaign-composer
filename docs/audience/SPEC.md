@@ -5,6 +5,14 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
+## Teslim dilimi: Sahte SMS hedeflerini benzersiz yap
+
+**Hedef:** Her telefonlu seed kullanıcısının ayrı bir sahte SMS hedefi olsun. Aynı metni alan iki alıcı, seed verisindeki çakışma yüzünden aynı hedefe gitmesin.
+
+- Taze kurulumda telefon kaydı olan 2.994 seed kullanıcısının 2.994 benzersiz, yönlendirilemez hedefi vardır. Telefonu olmayan kayıtlar boş kalır. Kanal ve dil sayaçları değişmez.
+- Mevcut yerel demo verisi de bir kez düzeltilir. Yalnız programın ürettiği eski numaralar güncellenir; kullanıcı kimlikleri, izinler, olaylar, onaylar, işler ve sağlayıcı kabul kayıtları korunur. Yeniden başlatma sonucu değiştirmez.
+- Gönderim tekilleştirmesi alıcı kimliği, kanal ve kabul edilen içerikle çalışmaya devam eder. Gerçek telefon doğrulaması veya birden çok üyelikte ortak iletişim adresi politikası bu dilimin dışındadır. Sahte hedefler gerçek sağlayıcıya bağlanamaz.
+
 ## İlk dilim: Kampanya isteğinden kitle önizlemesine
 
 **Hedef:** Kampanya isteği → Kitle → İçerik → Önizleme ve onay → Gönderim akışının ilk geçişini kur. Bu dilimde yalnızca ilk iki adımı bağla.

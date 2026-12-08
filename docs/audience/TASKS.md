@@ -1,5 +1,9 @@
 # Kitle görevleri
 
+## Aktif dilim
+
+- [ ] Opus incelemesinde doğrulanan sahte telefon çakışmasını gider. [Kabul ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) · [TDD planı](PLAN.md#aktif-dilim-sahte-sms-hedeflerini-benzersiz-yap).
+
 ## Kural sözleşmesi ve brief kataloğu
 
 **Durum:** İlk sözlük ve katalog yaklaşımı seçildi. Bu bölüm kapsamın gerekçesini ve ertelenen seçenekleri not eder; davranış için [spec’i](SPEC.md#kitle-dilimi-brief-kataloğu-kural-sözleşmesi-ve-seed) kullan.
