@@ -128,12 +128,24 @@ func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Messa
 
 func (h *Handler) reserveAttempt(ctx context.Context, id int64) (int, error) {
 	var attempt int
-	// Preserve the minimum retry delay if the process stops during the call.
+	// Check current eligibility in the same statement that reserves the attempt.
 	err := h.db.QueryRowContext(ctx, `
-		UPDATE delivery_jobs
-		SET status = 'processing', attempts = attempts + 1,
-		    next_attempt_at = clock_timestamp() + (attempts + 1) * interval '1 second'
-		WHERE id = $1 AND status = 'queued' AND attempts < 3 RETURNING attempts`, id).Scan(&attempt)
+		WITH candidate AS (
+		    SELECT j.id, EXISTS (
+		        SELECT 1 FROM users u WHERE u.id = j.recipient_id
+		        AND CASE j.channel WHEN 'sms' THEN (`+audience.SMSEligibilitySQL+`)
+		                           WHEN 'email' THEN (`+audience.EmailEligibilitySQL+`) END
+		    ) AS eligible
+		    FROM delivery_jobs j WHERE j.id = $1
+		)
+		UPDATE delivery_jobs j
+		SET status = CASE WHEN c.eligible THEN 'processing' ELSE 'skipped' END,
+		    attempts = CASE WHEN c.eligible THEN j.attempts + 1 ELSE j.attempts END,
+		    next_attempt_at = CASE WHEN c.eligible THEN clock_timestamp() + (j.attempts + 1) * interval '1 second'
+		                           ELSE j.next_attempt_at END
+		FROM candidate c
+		WHERE j.id = c.id AND j.status = 'queued' AND j.attempts < 3
+		RETURNING CASE WHEN c.eligible THEN j.attempts ELSE 0 END`, id).Scan(&attempt)
 	return attempt, err
 }
 

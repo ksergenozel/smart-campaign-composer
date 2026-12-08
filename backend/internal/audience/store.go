@@ -26,6 +26,11 @@ type Queryer interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
 
+const (
+	SMSEligibilitySQL   = `u.sms_opt_in AND COALESCE(btrim(u.phone),'') <> ''`
+	EmailEligibilitySQL = `u.email_opt_in AND COALESCE(btrim(u.email),'') <> ''`
+)
+
 type Recipient struct {
 	ID, FirstName, LastName string
 	SMS, Email              bool
@@ -61,8 +66,8 @@ func MatchingUsers(ctx context.Context, q Queryer, segment Segment, at time.Time
 		}
 		where = append(where, clause)
 	}
-	rows, err := q.QueryContext(ctx, `SELECT u.id, u.first_name, COALESCE(u.last_name,''), u.sms_opt_in AND COALESCE(btrim(u.phone),'') <> '',
-  u.email_opt_in AND COALESCE(btrim(u.email),'') <> '' FROM users u WHERE `+strings.Join(where, " AND ")+` ORDER BY u.id`, args...)
+	rows, err := q.QueryContext(ctx, `SELECT u.id, u.first_name, COALESCE(u.last_name,''), `+SMSEligibilitySQL+`,
+  `+EmailEligibilitySQL+` FROM users u WHERE `+strings.Join(where, " AND ")+` ORDER BY u.id`, args...)
 	if err != nil {
 		return nil, err
 	}

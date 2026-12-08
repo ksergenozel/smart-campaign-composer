@@ -1,14 +1,12 @@
 # Gönderim görevleri
 
-## Etkin görev
-
-- [ ] Her sağlayıcı denemesi öncesinde kanal uygunluğunu yeniden denetle. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle) · [TDD planı](PLAN.md#etkin-dilim-denemeden-önce-kanal-iznini-denetle).
-
 ## Sıradaki
 
 - [ ] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [Kapanış kanıtı](../handoff/PLAN.md#teslim-öncesi-açıkları-kapatma-sırası).
 
 ## Tamamlananlar
+
+- [x] Her sağlayıcı denemesi öncesinde kanal uygunluğunu yeniden denetle. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-denemeden-önce-kanal-iznini-denetle).
 
 - [x] Gönderim hatalarını, ölçümleri ve sağlık uç noktalarını doğrula. [Takip doğrulaması](../tracking/PLAN.md).
 

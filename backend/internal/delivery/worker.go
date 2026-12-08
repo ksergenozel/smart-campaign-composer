@@ -70,6 +70,9 @@ func (h *Handler) Run(ctx context.Context) {
 				recovering = true
 				continue
 			}
+			if attempt == 0 {
+				continue
+			}
 			message.Attempt = attempt
 			callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 			sendErr := h.send(callCtx, message)
