@@ -2,6 +2,14 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Anahtarsız demoda katalog örnekleri
+
+[Kabul ölçütleri](SPEC.md#teslim-dilimi-anahtarsız-demoda-katalog-örneklerini-eşleştir). Etkilenen dosyalar: `backend/internal/audience/{preview,preview_db_test}.go`, README ve ilgili alan belgeleri. Yeni bağımlılık veya şema değişikliği yok.
+
+- [x] **Kırmızı:** Case brief’i sabit seed anında `23/9/16` yerine Kocaeli’den `144` döndürdü. Serbest, belirsiz ve desteklenmeyen brief’ler Kocaeli yolunu kullanıyor.
+- [x] **Yeşil:** Anahtarsız aday kuralı mevcut katalogdan al. Yalnız `ErrClarify` için Kocaeli’ye dön. Her iki segment normal doğrulama ve saklama yolundan geçer; demo etiketi korunur.
+- [x] **Doğrulama:** Anahtarsız `make check` ve değişmeyen `make test-browser` geçti. İzole Chromium’da İstanbul ve iki olay koşulu doğru, sayı `22/8/15` idi. `seed-434` olayı seed anında tam 30 günlük sınırda; ilk önizlemede artık dışarıda. PostgreSQL testi her iki referans anını, README de iki sayının neden farklı olduğunu gösteriyor. Seed ve pencere kuralı değişmedi.
+
 ## Tamamlanan dilim: İstanbul örneğini zenginleştir
 
 **Hedef:** [Kabul ölçütleri](SPEC.md#teslim-dilimi-istanbul-örneğini-zenginleştir) uyarınca Claude örneğine anlamlı taze veri sun; mevcut segmentleri yeniden hedefleme.

@@ -92,7 +92,10 @@ func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, 
 		var raw []byte
 		var err error
 		if demo {
-			raw = []byte(`{"conditions":[{"field":"city","op":"eq","values":["Kocaeli"]}]}`)
+			raw, err = GenerateCatalogSegment(ctx, brief)
+			if errors.Is(err, ErrClarify) {
+				raw, err = []byte(`{"conditions":[{"field":"city","op":"eq","values":["Kocaeli"]}]}`), nil
+			}
 		} else {
 			raw, err = generate(ctx, brief)
 		}

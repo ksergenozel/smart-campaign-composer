@@ -22,21 +22,23 @@ docker compose up
 
 | Adım | Ne görmelisin? |
 | --- | --- |
-| **Brief** | Kampanya adı ve istediğin brief’i yaz; örneğin `Yeni koleksiyon için kısa bir tanıtım hazırla.` Anahtarsız modda kitle seçimi gerekmez. |
-| **Kitle** | Anahtarsız mod, tek örnek segmenti Kocaeli’deki sahte kullanıcılar üzerinde çalıştırır. Taze veride **144 eşleşme** bulunur; kanal izinleri ve dil dağılımı sorgudan hesaplanır. |
+| **Brief** | Kampanya adı ve istediğin brief’i yaz. Anahtarsız modda kitle seçimi gerekmez. Aşağıdaki case brief’ini veya `Yeni koleksiyon için kısa bir tanıtım hazırla.` örneğini deneyebilirsin. |
+| **Kitle** | Anahtarsız mod hazır katalog örneklerinde kayıtlı kuralı, diğer brief’lerde Kocaeli örneğini kullanır. Taze kurulumda İstanbul örneği ilk önizlemede **22 kişi / 8 SMS / 15 e-posta**, Kocaeli örneği **144 kişi** gösterir. Sayılar ve dil dağılımı PostgreSQL’den hesaplanır; İstanbul sonucu kayan zaman penceresine bağlıdır. |
 | **İçerik** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
 | **Önizleme ve onay** | Dil ve kanal seç; A/B varsa iki önizlemeyi karşılaştır. **Mesajı düzenle** veya varyantın düzenleme düğmesini aç. **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Uzunlukları önceden kontrol et** ile istersen SMS ve konu maksimumunu gör. **Onayla** uzunlukları sunucuda doğrular; kuyruk oluşturmaz. |
 | **Gönderim** | **Gönderimi başlat** ile işler kuyruğa girer. Canlı durum, kampanyayı kapatıp yeniden açınca aynı gönderimden devam eder. |
+
+**Case brief’i:** `Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.`
 
 **Kontrolleri elle dene:**
 
 - **Onay doğrulaması:** SMS’e desteklenmeyen `{{city}}` yer tutucusunu yazıp onaylamayı dene. Hata görünür, gönderim açılamaz. Geçerli metni geri koyup onayla. Bir metni onaydan sonra düzenlersen yeniden onay gerekir.
 - **Tekilleştirme:** Kampanyalar listesinden **Gönderimi izle** ile aynı gönderimi açabilirsin. Yeni iş oluşmaz. Aynı son metinleri ayrı kampanyada tekrar gönderirsen daha önce kabul edilen işler **Atlandı** görünür.
-- **Kitle hatası:** Claude yapılandırılmışsa `Uygun müşterilere bir indirim gönder.` gibi belirsiz bir brief açıklama isteyebilir. Anahtarsız mod, boş olmayan her brief için aynı örnek segmenti kullanır.
+- **Kitle hatası:** Claude yapılandırılmışsa `Uygun müşterilere bir indirim gönder.` gibi belirsiz bir brief açıklama isteyebilir. Anahtarsız mod, tanımadığı veya belirsiz brief’lerde Kocaeli örneğini kullanır ve açıklama istemez.
 
 ### Alıcının diline göre içerik
 
-Kitle ekranında **144 eşleşme**, kayıtlı diller ve dili bilinmeyen alıcıların kanal sayılarını gör. Kendi dilinde gönderilecek gruplardan yalnız **Türkçe** ve **Fransızca** kalsın. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
+Anahtarsız modda `Yeni koleksiyon için kısa bir tanıtım hazırla.` brief’ini kullan. Kitle ekranında **144 eşleşme**, kayıtlı diller ve dili bilinmeyen alıcıların kanal sayılarını gör. Kendi dilinde gönderilecek gruplardan yalnız **Türkçe** ve **Fransızca** kalsın. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
 
 Onay ekranında İtalyanca ve Almanca grupların İngilizce alacağını ve bilinmeyenlerin kapsam dışında kaldığını kontrol et. **Gönderme** seçersen yalnız kendi dilinde gönderilecek gruplara iş açılır. Yedek dil seçip bilinmeyenleri ayrıca dahil edersen onlar da kapsama girer. Aynı veritabanında provayı tekrar edersen tekilleştirme birebir aynı nihai metni atlayabilir.
 
@@ -129,7 +131,7 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 `.env.example` dosyasını `.env` olarak kopyala ve `ANTHROPIC_API_KEY` değerini doldur. `docker compose up` ile başlat. Anahtar yalnız Go servisine iletilir ve `.env` Git’e eklenmez. Yalnız sentetik brief kullan: Claude’a brief ve sistem yönergesi gider, alıcı kayıtları ve kanal izinleri gitmez. Sağlayıcı hatasında arayüz hata gösterir; sahte sonuç dönmez. Gönderim yine sahtedir.
 
-**Taze kurulumda örnek kitle:** Case’in İstanbul sepet hatırlatması brief’i için beklenen kural, yeni seed’in referans anında **23 kişi, 9 SMS ve 16 e-posta uygunluğu** verir. Anahtarsız bağdaştırıcı testi bu sayıları PostgreSQL üzerinde doğrular. Önceki volume’larda şehirler ve olay tarihleri korunur.
+**Taze kurulumda örnek kitle:** Case’in İstanbul sepet hatırlatması kuralı, seed’in tam referans anında **23 kişi, 9 SMS ve 16 e-posta uygunluğu** verir. Bir olay tam 30 günlük sınırda olduğundan ilk gerçek önizleme bu olay pencere dışına çıktıktan sonra **22/8/15** gösterir. PostgreSQL testleri her iki anı doğrular. Önceki volume’larda şehirler ve olay tarihleri korunur.
 
 **Canlı deneme kaydı (önceki seed):** Claude Haiku 5.5 (`claude-haiku-5-5`, `low`) ile örnek brief için bir kitle ve bir taslak isteği doğrulandı. Beklenen segment iki sahte kullanıcı buldu. Taslakta `done` öncesi 13 `delta` görüldü ve birleştirilen metin son taslakla eşleşti: SMS 110/160, konu 47/80, gövde 163 karakter. İlk parça yaklaşık 5,7 saniye, tamamlanma 6,2 saniye sürdü. Onay ve gönderim çalıştırılmadı. Bunlar tek denemenin ölçümleridir; model karşılaştırması değildir.
 
@@ -137,7 +139,7 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 ## Bilinen sınırlamalar
 
-- Anahtarsız üretici örnek kitle ve sahte metin kullanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
+- Anahtarsız üretici tam eşleşen katalog örneklerinde hazır kuralı, diğer brief’lerde Kocaeli kuralını ve sahte metni kullanır. Serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
 - Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s/kanal bir üst sınırdır, kapasite hedefi değildir. Sahte sağlayıcı varsayılan olarak çağrı başına 600 ms bekler; tek işçi bu çağrıları sırayla yaptığından demo toplamda yaklaşık 1,6 mesaj/s işler. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
 - Case’in SMS sınırını Unicode kod noktasıyla ölçülen 160 karakter olarak uygular. Gerçek SMS’te GSM-7 dışı karakterler kodlamayı değiştirebilir; örneğin UCS-2’de tek parçanın sınırı 70 kod birimidir. Demo SMS parça sayısı veya ücret hesaplamaz. Seed telefonları yalnız mock’ta kullanılabilen `demo-sms:` hedefleridir.
 - A/B için özel dağılım oranı, etkileşim takibi veya kazanan seçimi yoktur. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.

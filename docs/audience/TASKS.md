@@ -11,6 +11,8 @@
 
 ## Tamamlananlar
 
+- [x] Anahtarsız modda tanınan katalog brief’i için kayıtlı segmenti çalıştır. [Doğrulama](PLAN.md#anahtarsız-demoda-katalog-örnekleri).
+
 - [x] Taze seed’de İstanbul örneğini genişlet, mevcut kitlenin şehirlerini koru. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-istanbul-örneğini-zenginleştir).
 - [x] Sahte telefon çakışmasını gider. [Kabul ölçütleri](SPEC.md#teslim-dilimi-sahte-sms-hedeflerini-benzersiz-yap) · [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-sahte-sms-hedeflerini-benzersiz-yap).
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -122,6 +123,42 @@ func TestPreviewCountsByPreferredLanguage(t *testing.T) {
 	}
 }
 
+func TestDemoPreviewUsesCaseCatalogSegment(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if err := Seed(t.Context(), db, seedTime); err != nil {
+		t.Fatal(err)
+	}
+	const body = `{"brief":"Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul’daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."}`
+	want, err := ParseSegment([]byte(`{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}},{"event":"purchase","op":"not_exists","window":{"type":"last_days","days":30}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		at       time.Time
+		count    int
+		channels ChannelCounts
+	}{
+		{seedTime, 23, ChannelCounts{SMS: 9, Email: 16}},
+		{seedTime.Add(time.Second), 22, ChannelCounts{SMS: 8, Email: 15}},
+	} {
+		res := httptest.NewRecorder()
+		NewDemoPreviewHandler(db, func() time.Time { return tc.at }).ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(body)))
+		var out struct {
+			Preview
+			Count int `json:"match_count"`
+			ChannelCounts
+			Source string `json:"source"`
+		}
+		if err := json.Unmarshal(res.Body.Bytes(), &out); res.Code != 200 || err != nil || out.Source != "demo" || out.Count != tc.count || out.ChannelCounts != tc.channels || !reflect.DeepEqual(out.Segment, want) {
+			t.Fatalf("at %s: want demo case with %d recipients, counts %+v and all three rules, got %d %s (%v)", tc.at, tc.count, tc.channels, res.Code, res.Body, err)
+		}
+		saved, err := (PreviewStore{DB: db}).Get(t.Context(), out.ID)
+		if err != nil || !saved.ReferenceAt.Equal(tc.at) || !reflect.DeepEqual(saved.Segment, want) {
+			t.Fatalf("wrong persisted preview: %+v (%v)", saved, err)
+		}
+	}
+}
+
 func TestDemoAcceptsFreeBriefWithBoundedAudience(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	if err := Seed(t.Context(), db, seedTime); err != nil {
@@ -154,6 +191,14 @@ func TestDemoAcceptsFreeBriefWithBoundedAudience(t *testing.T) {
 	count, initial := preview("Özgün koleksiyonu tanıt, bunu katalogdan seçmedim.")
 	if count != 144 {
 		t.Fatalf("got %d recipients, want 144", count)
+	}
+	for _, brief := range []string{
+		"Uygun müşterilere bir indirim gönder.",
+		"İstanbul'da sepete ekleyenlere veya Ankara'da alışveriş yapanlara gönder.",
+	} {
+		if count, channels := preview(brief); count != 144 || channels != initial {
+			t.Fatalf("expected demo fallback for %q: %d %+v", brief, count, channels)
+		}
 	}
 	if _, err := db.ExecContext(t.Context(), `UPDATE users SET sms_opt_in=false WHERE id='seed-221'`); err != nil {
 		t.Fatal(err)

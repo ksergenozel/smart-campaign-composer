@@ -5,6 +5,12 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
+## Teslim dilimi: Anahtarsız demoda katalog örneklerini eşleştir
+
+- Anahtarsız mod, kabul edilen katalog brief’i tanındığında kayıtlı segmenti çalıştırır. Case’in İstanbul örneği seed referansında `23/9/16`, tam sınırdaki olay pencere dışına çıkınca ilk gerçek önizlemede `22/8/15` verir. Serbest veya katalogda açıklama gerektiren brief, Kocaeli örneğine döner; taze seed’de 144 kişi eşleşir.
+- Her iki yol aynı PostgreSQL eşleştiricisini ve önizleme kaydını kullanır; yanıt `source: "demo"` taşır. Boş brief reddedilir. Demo, geçerli bir brief için açıklama isteyen `422` döndürmez; veri ve kural hataları gizlenmez.
+- Kitle seçim ekranı, serbest metin yorumu, seed değişikliği ve canlı Claude çağrısı kapsam dışıdır. Claude modu değişmez.
+
 ## Teslim dilimi: Sahte SMS hedeflerini benzersiz yap
 
 **Hedef:** Her telefonlu seed kullanıcısının ayrı bir sahte SMS hedefi olsun. Aynı metni alan iki alıcı, seed verisindeki çakışma yüzünden aynı hedefe gitmesin.
@@ -17,7 +23,7 @@
 
 - Taze seed’de mevcut alışveriş olaylarıyla 60 sahte kullanıcı İstanbul’a atanır. Case’in sepet koşulu seed referansında toplam/SMS/e-posta olarak `23/9/16` verir. Zaman sınırı ve satın alma dışlama testleri korunur.
 - Yalnız taze seed ataması değişir. Mevcut veritabanında şehir veya olay geçmişi güncellenmez; kayıtlı kuralların hedef kitlesi yükseltmeyle genişlemez.
-- Anahtarsız mod her brief için aynı Kocaeli segmentini kullanır. Taze seed’de 144 kişi ve mevcut dil dağılımı korunur. Eski canlı Claude ölçümleri önceki veri kümesine ait olarak belgelenir; yeni canlı çağrı yapılmaz.
+- Taze seed’de Kocaeli örneğinin 144 kişisi ve mevcut dil dağılımı korunur. Anahtarsız brief davranışı [katalog diliminde](#teslim-dilimi-anahtarsız-demoda-katalog-örneklerini-eşleştir) tanımlanır. Eski canlı Claude ölçümleri önceki veri kümesine ait olarak belgelenir; yeni canlı çağrı yapılmaz.
 
 ## İlk dilim: Kampanya isteğinden kitle önizlemesine
 
