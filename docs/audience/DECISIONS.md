@@ -33,3 +33,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Eski gönderimleri ve oluşturulmuş işleri koru. Başlatılmamış eski onay için yeniden önizleme ve onay iste; beş kayıtla alınan onay birkaç bin kayıtlık veri seti için kullanılmamalı.
 
 **Alternatif ve bedeli:** Eski onayları yeni kurala otomatik dönüştürmek daha az kullanıcı adımı gerektirir; fakat onay sırasında görülmeyen alıcıları gönderime dahil edebilir. Yeni onay bir ek adım getirir ve mevcut gönderim geçmişini değiştirmez.
+
+## Kanal sayılarını mevcut uygunluk sonucundan hesapla
+
+**Durum:** Kabul edildi. [Kanal sayacı kabul ölçütleri](SPEC.md#kitle-dilimi-kanal-bazında-uygun-alıcı-sayıları).
+
+**Seçim ve gerekçe:** Üç sayıyı önizlemenin mevcut `MatchingUsers` sonucundan çıkar. SQL’in hesapladığı kanal uygunluğu hem önizlemede hem gönderimde kullanılır. Onay ekranı aynı anlık sayıları gösterir; gönderim güncel izinleri ve iletişim bilgisini yeniden kontrol eder.
+
+**Alternatif ve bedeli:** Ayrı bir sayaç sorgusu daha az veri taşıyabilir, ancak mevcut demo ölçeğinde ek sorgu veya paylaşılan SQL altyapısı gerektirir. Önizleme sayısını gönderim hedefi olarak sabitlemek sonradan değişen izinleri yansıtmaz.

@@ -50,7 +50,7 @@ Katalog ekranı veya tablosu, zorunlu brief alanları, `not_in` ve sayısal oper
 
 ## Kitle dilimi: Kanal bazında uygun alıcı sayıları
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 **Hedef:** Pazarlamacı, segmente uyan toplam kişi sayısını ve her kanaldan ulaşılabilecek kişi sayısını ayrı görsün.
 
