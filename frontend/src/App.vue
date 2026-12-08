@@ -64,7 +64,7 @@ const {
           class="panel campaign-item"
         >
           <div>
-            <strong>{{ item.title }}</strong>
+            <strong>{{ item.title || 'Adsız kampanya' }}</strong>
             <p class="muted">
               {{
                 item.delivery_id

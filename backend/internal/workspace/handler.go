@@ -69,7 +69,7 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 	})
 	mux.HandleFunc("POST /api/campaigns", func(w http.ResponseWriter, r *http.Request) {
 		id := rand.Text()
-		c, err := scan(db.QueryRowContext(r.Context(), `INSERT INTO campaigns(id) VALUES ($1) RETURNING id,title,step,version,updated_at,draft,'',''`, id))
+		c, err := scan(db.QueryRowContext(r.Context(), `INSERT INTO campaigns(id,title) VALUES ($1,'') RETURNING id,title,step,version,updated_at,draft,'',''`, id))
 		if err != nil {
 			unavailable(w)
 			return
@@ -103,9 +103,6 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 			return
 		}
 		input.Title = strings.TrimSpace(input.Title)
-		if input.Title == "" {
-			input.Title = "Yeni kampanya"
-		}
 		if utf8.RuneCountInString(input.Title) > 120 {
 			campaignhttp.WriteError(w, 400, "Campaign title is too long.")
 			return

@@ -75,6 +75,9 @@ func TestCampaignResumesWithVersionGuard(t *testing.T) {
 		t.Fatal(config)
 	}
 	created := request(mux, "POST", "/api/campaigns", "{}", 201)
+	if created["title"] != "" {
+		t.Fatalf("new campaign title should be blank: %v", created)
+	}
 	path := "/api/campaigns/" + created["id"].(string)
 	request(mux, "PUT", path, `{"version":1,"title":"Sepet","step":"approval","draft":{"brief":"İlk taslak"}}`, 400)
 	saved := request(mux, "PUT", path, `{"version":1,"title":"Sepet","step":"brief","draft":{"brief":"İlk taslak"}}`, 200)
@@ -91,5 +94,9 @@ func TestCampaignResumesWithVersionGuard(t *testing.T) {
 	list := request(restarted, "GET", "/api/campaigns", "", 200)
 	if len(list["campaigns"].([]any)) != 1 {
 		t.Fatal(list)
+	}
+	request(restarted, "PUT", path, `{"version":2,"title":"  ","step":"brief","draft":{"brief":"İlk taslak"}}`, 200)
+	if got := request(restarted, "GET", path, "", 200); got["title"] != "" {
+		t.Fatalf("cleared campaign title should remain blank: %v", got)
 	}
 }

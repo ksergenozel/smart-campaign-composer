@@ -527,7 +527,7 @@ async function backToContent() {
         >
           ← Kampanyalar
         </button>
-        <h1>{{ campaign.title }}</h1>
+        <h1>{{ campaign.title || 'Adsız kampanya' }}</h1>
       </div>
       <p class="muted" role="status">
         {{
@@ -692,6 +692,7 @@ async function backToContent() {
         <label for="campaign-title">Kampanya adı</label>
         <input
           id="campaign-title"
+          placeholder="Örn. Sepet hatırlatması"
           v-model="title"
           maxlength="120"
           :readonly="pending"
