@@ -2,6 +2,30 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Etkin dilim: Kapanmada 429 beklemesini koru
+
+**Hedef:** [Onaylanan davranışı](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru) gerçek PostgreSQL, tek Go işçisi ve mevcut sahte sağlayıcıyla doğrula. Sağlayıcı yalnız ilgili işin bekleme zamanını uzatır. Yeni tablo, migration, bağımlılık, API veya arayüz değişikliği yok.
+
+**Dosyalar:** `backend/internal/delivery/{mock,store}.go`, yeni `backend/internal/delivery/retry_after_test.go`, `README.md` ve alan doğrulama kayıtları. İşçi akışı ve `Recover` durum geçişleri değişmez.
+
+### Kırmızı
+
+- [ ] `TestRetryAfterSurvivesWorkerStop`: Gerçek SMS işini sıraya koy. Sağlayıcı sarmalayıcısı ilk çağrıdan hemen önce PostgreSQL saatini okusun, gerçek `MockProvider.Send` ile `429` alsın ve yanıtı işçiye döndürmeden işçi bağlamını iptal etsin. İşçinin durmasını bekle. İş `processing`, deneme sayısı `1`, kabul sayısı `0` kalsın. `next_attempt_at`, okunan veritabanı saati + yanıttaki süre kadar ileri olmalı. Yeni DB bağlantısı ve işçiyle `Recover` çalıştır. Tarih değişmemeli; sonraki gerçek çağrı bu tarihten önce başlamamalı, aynı iş kimliğiyle deneme `2` olmalı ve tek kabul üretmeli. Diğer hazır işte bekleme uygulanmadığını mevcut `TestMockProvider429DoesNotBlockReadyEmail` ile koru.
+- [ ] `TestRetryResultDoesNotShortenPersistedDeadline`: Ayrılmış bir işte uygulamanın yazacağı gecikmeden daha ileri bir `next_attempt_at` hazırla. `finishAttempt(..., "queued", ...)` çalışınca tarih kısalmasın; iş `queued`, deneme sayısı sabit kalsın. Böylece sonuç yazımı ve toparlanma ayrı sınanır.
+- [ ] `TestMockRateLimitRequiresDurableDeadline`: Yalnız `processing` durumda bekleme uzatmasını reddeden geçici PostgreSQL tetikleyicisiyle yazım hatası üret. Ayrılmış işe gerçek `MockProvider.Send` çağır. Sağlayıcı `429` veya kabul yerine yeniden denenebilir `503` vermeli; işin tarihi ve deneme sayısı değişmemeli. Tetikleyici yalnız testte bulunur.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Beklenen ilk hatalar: kapanmada tarih yalnız asgari deneme süresinde kalır, normal sonuç daha ileri tarihi kısaltır, yazım engelliyken sağlayıcı yine `429` bildirir.
+
+### Yeşil
+
+- [ ] `MockProvider.Send` içindeki `mockRateLimited` yolunda, mevcut 2 saniyelik süreyi hem bekleme kaydında hem dönen `ProviderError.RetryAfter` değerinde kullan. `delivery_jobs.next_attempt_at` alanını PostgreSQL saatiyle `GREATEST(mevcut, şimdi + süre)` olarak güncelle. Yalnız bu işin ayrılmış denemesi güncellenir; beklenen tek satır yazılmadıysa veya depolama hatası varsa mevcut yeniden denenebilir `503` yolunu kullan. Başarılı yazım sonrası `429` döndür; kabul kaydı ekleme.
+- [ ] `finishAttempt` yeniden kuyruğa alınan işte `GREATEST(mevcut, hesaplanan)` ile yalnız ileri gitmelidir. Son durumlar mevcut davranışı korur. Böylece uygulama geri çekilmesi ve sağlayıcı alt sınırından daha geç olan tarih geçerli olur. `Recover` tarihi değiştirmez; `nextJob` yalnız zamanı gelen işi seçmeye devam eder. Yeni bekleme yalnız ilgili işe uygulanır.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Deneme bütçesi, tek kabul, kayıp yanıt, diğer kanal, kanal izni ve hız sınırı testleri geçmeli.
+
+### Doğrulama
+
+- [ ] Anahtarsız izole Compose’da `retry-and-reject` modunu klavyeyle çalıştır. Bekleme görünmeli; sonuç bir SMS kabulü, bir e-posta reddi, SMS/e-posta için `2/1` ayrılmış deneme olmalı. Kapanma aralığının kanıtı deterministik PostgreSQL testidir; tarayıcı provasında sahte ağ yanıtı veya gerçek Claude çağrısı yoktur.
+- [ ] `ANTHROPIC_API_KEY= make check` çalıştır. README’de yalnız sahte sağlayıcı için geçerli garantiyi açıkla. Sonucu burada kaydet, [görevi](TASKS.md) kapat ve commit et. Dalı birleştirme, yayın yapma veya oturum kayıtlarını değiştirme.
+
 ## Tamamlanan dilim: Denemeden önce kanal iznini denetle
 
 **Hedef:** [Onaylanan davranışı](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle) mevcut tek işçi, PostgreSQL ve **Atlandı** sayacıyla sağla. Yeni durum, migration, bağımlılık veya API değişikliği yok. `429` toparlanması ayrı dilimdir.

@@ -72,7 +72,7 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 
 ## Gönderim dilimi: Kapanmada 429 beklemesini koru
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 - Sahte sağlayıcı bir işe `429` döndürmeden önce sağlayıcının istediği en erken yeniden deneme zamanını kalıcı olarak kaydeder. İşçi sonucu henüz kaydetmeden kapanırsa veya sonuç yazımı başarısız olursa, toparlanma sonrasında bir sonraki çağrı kaydedilen zamandan önce başlamaz.
 - Bekleme, sağlayıcı süresiyle mevcut uygulama geri çekilmesi arasındaki daha geç tarihten önce bitmez. Normal sonuç yazımı veya toparlanma, daha geç kayıtlı bir zamanı kısaltmaz. Bekleme yalnız ilgili işi etkiler; kuyruğun hazır diğer işleri çalışabilir.

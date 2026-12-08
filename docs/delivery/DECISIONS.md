@@ -60,7 +60,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Sahte sağlayıcı beklemeyi yanıttan önce kaydetsin
 
-**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
 
 **Seçim ve gerekçe:** Aynı PostgreSQL’i kullanan sahte sağlayıcı, `429` dönmeden önce ilgili işin mevcut `next_attempt_at` alanını yalnız ileri alır. Mevcut alan işi zaten bekletir; yeni tablo, kabul kaydı veya sayaç gerekmez. İşçi normal gecikme hesabını sürdürür ve daha geç kalıcı tarihi kısaltmaz. Sağlayıcı ile işçinin aynı depoyu kullanması bu demo için bilinçli bir sınırdır.
 

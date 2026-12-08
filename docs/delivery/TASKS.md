@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [İncelemeye açık kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
+- [ ] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru) · [TDD planı](PLAN.md#etkin-dilim-kapanmada-429-beklemesini-koru).
 
 ## Tamamlananlar
 
