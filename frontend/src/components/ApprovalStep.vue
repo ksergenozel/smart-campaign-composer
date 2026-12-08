@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import type { RenderedLengths } from '../api/approvals'
+import { computed, onMounted, ref } from 'vue'
+import type { LanguageRoute, RenderedLengths } from '../api/approvals'
 import type { AudiencePreview } from '../api/audience'
 import type { Draft } from '../api/drafts'
+import { deliveryLanguage, languageLabel, type Routing } from '../languages'
 import AudienceSummary from './AudienceSummary.vue'
 
-defineProps<{
+const props = defineProps<{
   audience: AudiencePreview
-  draft: Draft
+  drafts: Record<string, Draft>
+  routing: Routing
+  approvedRoutes?: LanguageRoute[]
   pending: boolean
   approved: boolean
   lengths?: RenderedLengths
@@ -16,7 +19,7 @@ defineProps<{
   error: string
 }>()
 const emit = defineEmits<{
-  edit: [field: keyof Draft, value: string]
+  edit: [language: string, field: keyof Draft, value: string]
   approve: []
   send: [scheduledAt?: string]
   back: []
@@ -26,8 +29,33 @@ const schedule = ref('')
 
 onMounted(() => heading.value?.focus())
 
-function edit(field: keyof Draft, event: Event) {
-  emit('edit', field, (event.currentTarget as HTMLTextAreaElement).value)
+const routes = computed(
+  () =>
+    props.approvedRoutes ??
+    props.audience.language_counts.map((group) => ({
+      ...group,
+      target_language: deliveryLanguage(group.language, props.routing),
+    })),
+)
+const excluded = computed(() =>
+  routes.value
+    .filter((group) => group.target_language === null)
+    .reduce(
+      (count, group) => ({
+        sms: count.sms + group.sms_eligible_count,
+        email: count.email + group.email_eligible_count,
+      }),
+      { sms: 0, email: 0 },
+    ),
+)
+
+function edit(language: string, field: keyof Draft, event: Event) {
+  emit(
+    'edit',
+    language,
+    field,
+    (event.currentTarget as HTMLTextAreaElement).value,
+  )
 }
 </script>
 
@@ -36,41 +64,63 @@ function edit(field: keyof Draft, event: Event) {
     <p>Adım 4 / 5</p>
     <h2 id="approval-heading" ref="heading" tabindex="-1">Önizleme ve onay</h2>
     <AudienceSummary :audience="audience" />
+    <h3>Dil yönlendirmesi</h3>
+    <ul v-if="routes.length">
+      <li v-for="group in routes" :key="group.language ?? ''">
+        {{ languageLabel(group.language) }} →
+        {{
+          group.target_language
+            ? languageLabel(group.target_language)
+            : 'Gönderme'
+        }}
+        ({{ group.sms_eligible_count }} SMS,
+        {{ group.email_eligible_count }} e-posta)
+      </li>
+    </ul>
+    <p>Kapsam dışında: {{ excluded.sms }} SMS, {{ excluded.email }} e-posta.</p>
     <p>
       Desteklenen yer tutucular: <code v-text="'{{first_name}}'"></code> ve
       <code v-text="'{{last_name}}'"></code>.
     </p>
     <form @submit.prevent="emit('approve')">
-      <label for="approval-sms">SMS</label>
-      <textarea
-        id="approval-sms"
-        :value="draft.sms"
-        :readonly="pending || startingDelivery"
-        rows="3"
-        aria-describedby="sms-count"
-        @input="edit('sms', $event)"
-      />
-      <p id="sms-count">Şablon: {{ [...draft.sms].length }} karakter</p>
-      <label for="approval-subject">E-posta konusu</label>
-      <textarea
-        id="approval-subject"
-        :value="draft.email_subject"
-        :readonly="pending || startingDelivery"
-        rows="2"
-        aria-describedby="subject-count"
-        @input="edit('email_subject', $event)"
-      />
-      <p id="subject-count">
-        Şablon: {{ [...draft.email_subject].length }} karakter
-      </p>
-      <label for="approval-body">E-posta gövdesi</label>
-      <textarea
-        id="approval-body"
-        :value="draft.email_body"
-        :readonly="pending || startingDelivery"
-        rows="5"
-        @input="edit('email_body', $event)"
-      />
+      <fieldset v-for="(draft, language) in drafts" :key="language">
+        <legend>{{ languageLabel(language) }}</legend>
+        <label :for="`approval-sms-${language}`">SMS</label>
+        <textarea
+          :id="`approval-sms-${language}`"
+          :lang="language"
+          :value="draft.sms"
+          :readonly="pending || startingDelivery"
+          rows="3"
+          :aria-describedby="`sms-count-${language}`"
+          @input="edit(language, 'sms', $event)"
+        />
+        <p :id="`sms-count-${language}`">
+          Şablon: {{ [...draft.sms].length }} karakter
+        </p>
+        <label :for="`approval-subject-${language}`">E-posta konusu</label>
+        <textarea
+          :id="`approval-subject-${language}`"
+          :lang="language"
+          :value="draft.email_subject"
+          :readonly="pending || startingDelivery"
+          rows="2"
+          :aria-describedby="`subject-count-${language}`"
+          @input="edit(language, 'email_subject', $event)"
+        />
+        <p :id="`subject-count-${language}`">
+          Şablon: {{ [...draft.email_subject].length }} karakter
+        </p>
+        <label :for="`approval-body-${language}`">E-posta gövdesi</label>
+        <textarea
+          :id="`approval-body-${language}`"
+          :lang="language"
+          :value="draft.email_body"
+          :readonly="pending || startingDelivery"
+          rows="5"
+          @input="edit(language, 'email_body', $event)"
+        />
+      </fieldset>
       <p v-if="error" role="alert">{{ error }}</p>
       <div v-if="lengths" aria-live="polite">
         <p v-if="lengths.max_sms_chars != null">

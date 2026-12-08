@@ -11,13 +11,11 @@ import (
 
 	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/campaignhttp"
-	"smart-campaign-composer/backend/internal/draft"
 )
 
 type Snapshot struct {
-	PreviewID         string      `json:"preview_id"`
-	Draft             draft.Draft `json:"draft"`
-	TemplateValidated bool        `json:"-"`
+	PreviewID string
+	Content   *LocalizedContent
 }
 
 type Handler struct{ db *sql.DB }
@@ -28,8 +26,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	const invalid = "Enter valid content and a supported audience segment."
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10))
 	decoder.DisallowUnknownFields()
-	var snapshot Snapshot
-	err := decoder.Decode(&snapshot)
+	var input struct {
+		PreviewID string `json:"preview_id"`
+		LocalizedContent
+	}
+	err := decoder.Decode(&input)
 	if err == nil {
 		err = decoder.Decode(new(any))
 		if err == nil {
@@ -43,13 +44,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		campaignhttp.WriteError(w, http.StatusRequestEntityTooLarge, "Approval is too large.")
 		return
 	}
-	if err != nil || strings.TrimSpace(snapshot.PreviewID) == "" || !snapshot.Draft.ValidTemplate() {
+	if err != nil || strings.TrimSpace(input.PreviewID) == "" || !input.LocalizedContent.valid() {
 		campaignhttp.WriteError(w, http.StatusBadRequest, invalid)
 		return
 	}
 
 	ctx := r.Context()
-	preview, err := (audience.PreviewStore{DB: h.db}).Get(ctx, snapshot.PreviewID)
+	preview, err := (audience.PreviewStore{DB: h.db}).Get(ctx, input.PreviewID)
 	if errors.Is(err, sql.ErrNoRows) {
 		campaignhttp.WriteError(w, http.StatusNotFound, "Audience preview not found.")
 		return
@@ -63,7 +64,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Approval storage is unavailable.")
 		return
 	}
-	lengths, err := RenderMessages(snapshot.Draft, users, nil)
+	routes, err := input.Routing.routes(users)
+	if errors.Is(err, ErrLanguageRouting) {
+		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "language_routing_required"})
+		return
+	}
+	lengths, err := input.LocalizedContent.RenderMessages(users, nil)
 	if code := PersonalizationErrorCode(err); code != "" {
 		campaignhttp.WriteJSON(w, http.StatusUnprocessableEntity, struct {
 			Code string `json:"code"`
@@ -77,7 +83,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := rand.Text()
-	if err := h.save(ctx, id, snapshot); errors.Is(err, sql.ErrNoRows) {
+	if err := h.save(ctx, id, Snapshot{PreviewID: input.PreviewID, Content: &input.LocalizedContent}); errors.Is(err, sql.ErrNoRows) {
 		campaignhttp.WriteError(w, http.StatusNotFound, "Audience preview not found.")
 		return
 	} else if err != nil {
@@ -85,7 +91,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	campaignhttp.WriteJSON(w, http.StatusCreated, struct {
-		ID string `json:"approval_id"`
+		ID     string          `json:"approval_id"`
+		Routes []LanguageRoute `json:"language_routes"`
 		Lengths
-	}{id, lengths})
+	}{id, routes, lengths})
 }

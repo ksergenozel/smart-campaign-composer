@@ -25,8 +25,8 @@ type receivedEvent struct {
 
 func TestDraftResponse(t *testing.T) {
 	release := make(chan struct{})
-	handler := NewHandler(func(ctx context.Context, brief string, emit func(string, string) error) error {
-		if brief != "Send a cart reminder" {
+	handler := NewHandler(func(ctx context.Context, brief, language string, emit func(string, string) error) error {
+		if brief != "Send a cart reminder" || language != "fr" {
 			return errors.New("brief was not forwarded")
 		}
 		if err := emit("sms", "Sepetini"); err != nil {
@@ -66,9 +66,29 @@ func TestDraftResponse(t *testing.T) {
 	}
 }
 
+func TestDraftStreamsRequestedLanguage(t *testing.T) {
+	response := postDraft(NewHandler(MockGenerate), `{"brief":"Send a cart reminder","language":"fr"}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected a French draft stream, got %d: %s", response.Code, response.Body)
+	}
+	decoder := json.NewDecoder(response.Body)
+	if first := readEvent(t, decoder); first.Type != "delta" || !strings.Contains(first.Text, "Votre") {
+		t.Fatalf("expected a French delta before completion, got %+v", first)
+	}
+	for {
+		event := readEvent(t, decoder)
+		if event.Type != "delta" {
+			if event.Type != "done" || !strings.Contains(event.Draft.SMS, "Votre") || event.Draft.EmailSubject == "" || event.Draft.EmailBody == "" {
+				t.Fatalf("expected validated French draft, got %+v", event)
+			}
+			break
+		}
+	}
+}
+
 func TestRejectInvalidBrief(t *testing.T) {
-	for _, body := range []string{`{"brief":"  "}`, `{"brief":`, `{"brief":"Valid"}{}`, `{"brief":"` + strings.Repeat("a", 17<<10) + `"}`} {
-		handler := NewHandler(func(context.Context, string, func(string, string) error) error {
+	for _, body := range []string{`{"brief":"Valid"}`, `{"brief":"Valid","language":""}`, `{"brief":"Valid","language":"xx"}`, `{"brief":"  ","language":"tr"}`, `{"brief":`, `{"brief":"Valid"}{}`, `{"brief":"` + strings.Repeat("a", 17<<10) + `"}`} {
+		handler := NewHandler(func(context.Context, string, string, func(string, string) error) error {
 			t.Fatal("generation started for an invalid brief")
 			return nil
 		})
@@ -92,10 +112,10 @@ func TestValidateProviderOutput(t *testing.T) {
 		{"broken placeholder", "SMS", "Subject", "Body {{last_name}", "error"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			handler := NewHandler(func(_ context.Context, _ string, emit func(string, string) error) error {
+			handler := NewHandler(func(_ context.Context, _, _ string, emit func(string, string) error) error {
 				return emitParts(emit, tc.sms, tc.subject, tc.body)
 			})
-			response := postDraft(handler, `{"brief":"Create a draft"}`)
+			response := postDraft(handler, `{"brief":"Create a draft","language":"tr"}`)
 			assertTerminalEvent(t, response, tc.want)
 		})
 	}
@@ -103,7 +123,7 @@ func TestValidateProviderOutput(t *testing.T) {
 
 func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 	for _, started := range []bool{false, true} {
-		handler := NewHandler(func(_ context.Context, _ string, emit func(string, string) error) error {
+		handler := NewHandler(func(_ context.Context, _, _ string, emit func(string, string) error) error {
 			if started {
 				if err := emit("sms", "Partial"); err != nil {
 					return err
@@ -111,7 +131,7 @@ func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 			}
 			return errors.New("private provider details")
 		})
-		response := postDraft(handler, `{"brief":"Create a draft"}`)
+		response := postDraft(handler, `{"brief":"Create a draft","language":"tr"}`)
 		if strings.Contains(response.Body.String(), "private provider details") {
 			t.Fatalf("provider failure leaked: %s", response.Body)
 		}
@@ -124,13 +144,13 @@ func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 }
 
 func TestRejectUnknownProviderField(t *testing.T) {
-	handler := NewHandler(func(_ context.Context, _ string, emit func(string, string) error) error {
+	handler := NewHandler(func(_ context.Context, _, _ string, emit func(string, string) error) error {
 		if err := emit("sms", "Partial"); err != nil {
 			return err
 		}
 		return emit("unknown", "Not part of a draft")
 	})
-	response := postDraft(handler, `{"brief":"Create a draft"}`)
+	response := postDraft(handler, `{"brief":"Create a draft","language":"tr"}`)
 	assertTerminalEvent(t, response, "error")
 	if strings.Contains(response.Body.String(), "Not part of a draft") {
 		t.Fatalf("unsupported field leaked: %s", response.Body)
@@ -139,7 +159,7 @@ func TestRejectUnknownProviderField(t *testing.T) {
 
 func TestCancelStopsProvider(t *testing.T) {
 	stopped := make(chan struct{})
-	handler := NewHandler(func(ctx context.Context, _ string, emit func(string, string) error) error {
+	handler := NewHandler(func(ctx context.Context, _, _ string, emit func(string, string) error) error {
 		if err := emit("sms", "Partial"); err != nil {
 			return err
 		}
@@ -167,7 +187,7 @@ func openDraft(t *testing.T, handler http.Handler) (*http.Response, context.Canc
 	t.Cleanup(server.Close)
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	t.Cleanup(cancel)
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/api/drafts", strings.NewReader(`{"brief":"Send a cart reminder"}`))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/api/drafts", strings.NewReader(`{"brief":"Send a cart reminder","language":"fr"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

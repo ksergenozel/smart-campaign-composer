@@ -29,7 +29,7 @@ Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kulla
 | Adım | Ne görmelisin? |
 | --- | --- |
 | **Kitleyi bul** | İstanbul, son 30 günde sepete ekleme var ve satın alma yok. Taze veride **2 eşleşme**, **1 SMS**, **1 e-posta**. Kanal sayıları izin ve iletişim bilgisini hesaba katar. |
-| **İçeriği oluştur** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslak doğrulandı** yazısı gelince **Önizlemeye geç**. |
+| **İçeriği oluştur** | Bu örnekte alıcıların dili Türkçe; seçili dili koru. SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
 | **Onayla** | Kitleyi ve düzenlenebilir metni gör. Örneğin SMS’i `Merhaba {{first_name}} {{last_name}}, sepetinde %30 indirim var.` olarak değiştir. Onay kaydedilince alıcıya göre hesaplanan en uzun SMS ve e-posta konusu gösterilir. Kuyruk henüz boş kalır. |
 | **Gönderimi başlat** | **Gönderim** ekranında işler kuyruktan geçer ve ilk gönderimde **Gönderildi: 2** olur. Sayfayı yenilemen gerekmez. |
 
@@ -38,6 +38,14 @@ Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kulla
 - **Onay doğrulaması:** SMS’e desteklenmeyen `{{city}}` yer tutucusunu yazıp onaylamayı dene. Hata görünür, gönderim açılamaz. Geçerli metni geri koyup onayla. Bir metni onaydan sonra düzenlersen yeniden onay gerekir.
 - **Tekilleştirme:** Gönderim ekranından geri dönüp **Gönderimi izle** ile aynı gönderimi açabilirsin. Yeni iş oluşmaz. Aynı son metinleri ayrı bir onayla tekrar gönderirsen daha önce kabul edilen işler **Atlandı** görünür.
 - **Kitle hatası:** Brief adımında `Uygun müşterilere bir indirim gönder.` yaz. Demo açıklama ister; önceki kitleyi kullanmaz. Başka örnekler ve beklenen sonuçlar [brief kataloğunda](backend/internal/audience/testdata/briefs.json).
+
+### Alıcının diline göre içerik
+
+Temiz demoda `Antalya'daki kullanıcılara yeni koleksiyon için kısa bir tanıtım gönder.` brief’ini kullan. Kitle ekranında Türkçe, Fransızca, İtalyanca ve dili bilinmeyen alıcıların kanal sayılarını gör. **Türkçe** ve **Fransızca** seç. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
+
+Onay ekranında İtalyanca grubun İngilizce alacağını ve bilinmeyenlerin kapsam dışında kaldığını kontrol et. İlk gönderimde **5 sahte mesaj** bekle. Taze veride **Gönderme** seçersen yalnız Türkçe ve Fransızca gruplarına **3 mesaj** gider. Yedek dil seçip bilinmeyenleri ayrıca dahil edersen **7 mesaj** gider. Aynı veritabanında provayı tekrar edersen tekilleştirme birebir aynı nihai metni atlayabilir.
+
+İlk sürüm Türkçe, İngilizce, Fransızca, İtalyanca ve Almanca taslak üretir. Dil, kayıtlı tercihten gelir. Hemen gönderimde ya da zamanlama anında alıcıya ayrılan metin sabitlenir. [Doğrulama kaydı](docs/content/PLAN.md#tamamlanan-dilim-alıcının-diline-göre-içerik).
 
 ### Tek seferlik zamanlanmış gönderim
 
@@ -128,4 +136,4 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 - Anahtarsız kitle modu katalogdaki metinleri tanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
 - Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s bir üst sınırdır, kapasite hedefi değildir. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
-- A/B varyantları ve alıcı diline göre içerik henüz eklenmedi. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
+- A/B varyantları henüz eklenmedi. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.

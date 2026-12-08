@@ -19,7 +19,7 @@ import (
 
 var fixtureTime = time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
 
-const approvalBody = `{"preview_id":"istanbul","draft":{"sms":"Approved SMS","email_subject":"Approved subject","email_body":"Approved body"}}`
+const approvalBody = `{"preview_id":"istanbul","routing":{"direct_languages":["tr"],"remaining":"","include_unknown":false},"drafts":[{"language":"tr","draft":{"sms":"Approved SMS","email_subject":"Approved subject","email_body":"Approved body"}}]}`
 
 func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
@@ -152,7 +152,7 @@ func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO events (id,user_id,type,occurred_at) VALUES ('after-preview','seed-case-multi','purchase',$1)`, fixtureTime.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	id := approve(t, mux, `{"preview_id":"`+result.ID+`","draft":{"sms":"Approved SMS","email_subject":"Approved subject","email_body":"Approved body"}}`)
+	id := approve(t, mux, strings.Replace(approvalBody, `"istanbul"`, `"`+result.ID+`"`, 1))
 	got := readStatus(t, start(mux, id), http.StatusAccepted)
 	if got.Queued != 1 {
 		t.Fatalf("want only one permitted job: %+v", got)
@@ -198,13 +198,13 @@ func TestStartRechecksPersonalizationBeforeWritingJobs(t *testing.T) {
 	}
 }
 
-func TestStartRequiresApprovalForLegacyTemplate(t *testing.T) {
+func TestStartRequiresLanguageApprovalForLegacyContent(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	_, mux := testServer(t, db, nil, MockSend)
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO approvals (id,preview_id,sms,email_subject,email_body) VALUES ('legacy-template','istanbul','Hello {{first_name}}','Subject','Body')`); err != nil {
 		t.Fatal(err)
 	}
-	if r := start(mux, "legacy-template"); r.Code != 409 || !strings.Contains(r.Body.String(), `"code":"template_approval_required"`) {
+	if r := start(mux, "legacy-template"); r.Code != 409 || !strings.Contains(r.Body.String(), `"code":"language_routing_required"`) {
 		t.Fatalf("want fresh approval, got %d %s", r.Code, r.Body)
 	}
 }
@@ -356,7 +356,7 @@ func seedDeliveryFixtures(t *testing.T, db *sql.DB, users []fixtureUser) {
 		t.Fatal(err)
 	}
 	for _, u := range users {
-		if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,email,sms_opt_in,email_opt_in) VALUES ($1,'Demo',$2,'+12025550100','demo@example.invalid',$3,$4) ON CONFLICT DO NOTHING`, u.ID, u.City, u.SMSConsent, u.EmailConsent); err != nil {
+		if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,email,sms_opt_in,email_opt_in,preferred_language) VALUES ($1,'Demo',$2,'+12025550100','demo@example.invalid',$3,$4,'tr') ON CONFLICT DO NOTHING`, u.ID, u.City, u.SMSConsent, u.EmailConsent); err != nil {
 			t.Fatal(err)
 		}
 		for _, e := range []struct {

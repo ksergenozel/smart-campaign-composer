@@ -27,7 +27,7 @@ func TestApprovalUsesStoredPreview(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('stored','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
-	input := `{"preview_id":"stored","draft":{"sms":"Approved SMS","email_subject":"Subject","email_body":"Body"}}`
+	input := approvalJSON("stored", "Approved SMS", "Subject", "Body")
 	id := approvedID(t, postApproval(handler, input))
 	var previewID string
 	if err := db.QueryRowContext(t.Context(), `SELECT preview_id FROM approvals WHERE id=$1`, id).Scan(&previewID); err != nil || previewID != "stored" {
@@ -53,7 +53,7 @@ func TestApproveSavesIndependentCopies(t *testing.T) {
 	for id, sms := range map[string]string{first: "Yeni SMS", second: "Diğer SMS"} {
 		got, err := handler.Get(t.Context(), id)
 		if err != nil || got.PreviewID != fixturePreviewID ||
-			got.Draft.SMS != sms || got.Draft.EmailSubject != "Yeni konu" || got.Draft.EmailBody != "Yeni gövde" {
+			got.Content == nil || len(got.Content.Drafts) != 1 || got.Content.Drafts[0].Draft.SMS != sms || got.Content.Drafts[0].Draft.EmailSubject != "Yeni konu" || got.Content.Drafts[0].Draft.EmailBody != "Yeni gövde" {
 			t.Fatalf("wrong snapshot for %s: %+v (error: %v)", id, got, err)
 		}
 	}
@@ -68,7 +68,7 @@ func TestApprovalSurvivesRestart(t *testing.T) {
 	restarted := NewHandler(testdb.Connect(t, dsn))
 	got, err := restarted.Get(t.Context(), id)
 	if err != nil || got.PreviewID != fixturePreviewID ||
-		got.Draft.SMS != "Onaylı SMS" || got.Draft.EmailSubject != "Konu" || got.Draft.EmailBody != "Gövde" {
+		got.Content == nil || len(got.Content.Drafts) != 1 || got.Content.Drafts[0].Draft.SMS != "Onaylı SMS" || got.Content.Drafts[0].Draft.EmailSubject != "Konu" || got.Content.Drafts[0].Draft.EmailBody != "Gövde" {
 		t.Fatalf("approval did not survive handler restart: %+v (error: %v)", got, err)
 	}
 }
@@ -119,10 +119,10 @@ func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
 	if _, err := db.ExecContext(t.Context(), `
-		INSERT INTO users (id,first_name,last_name,city,phone,email,sms_opt_in,email_opt_in) VALUES
-		('a',repeat('ş',20),repeat('ö',5),'İstanbul','+12025550101',NULL,true,false),
-		('b',repeat('ş',5),repeat('ö',20),'İstanbul','+12025550102','b@example.invalid',true,true),
-		('c',repeat('ş',50),NULL,'İstanbul',NULL,NULL,true,true)`); err != nil {
+		INSERT INTO users (id,first_name,last_name,city,phone,email,sms_opt_in,email_opt_in,preferred_language) VALUES
+		('a',repeat('ş',20),repeat('ö',5),'İstanbul','+12025550101',NULL,true,false,'tr'),
+		('b',repeat('ş',5),repeat('ö',20),'İstanbul','+12025550102','b@example.invalid',true,true,'tr'),
+		('c',repeat('ş',50),NULL,'İstanbul',NULL,NULL,true,true,'tr')`); err != nil {
 		t.Fatal(err)
 	}
 	handler := NewHandler(db)
@@ -138,7 +138,7 @@ func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 		t.Fatalf("wrong channel maxima: %s (%v)", r.Body, err)
 	}
 	var saved string
-	if err := db.QueryRowContext(t.Context(), `SELECT sms FROM approvals WHERE id=$1`, id).Scan(&saved); err != nil || saved != sms {
+	if err := db.QueryRowContext(t.Context(), `SELECT localized_content #>> '{drafts,0,draft,sms}' FROM approvals WHERE id=$1`, id).Scan(&saved); err != nil || saved != sms {
 		t.Fatalf("approved template changed (%v)", err)
 	}
 	if _, err := db.ExecContext(t.Context(), `UPDATE users SET email_opt_in=false`); err != nil {
@@ -154,7 +154,7 @@ func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 func TestApprovalRejectsMissingNameOrRenderedOverflow(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,sms_opt_in) VALUES ('a','Deniz','İstanbul','+12025550101',true)`); err != nil {
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,sms_opt_in,preferred_language) VALUES ('a','Deniz','İstanbul','+12025550101',true,'tr')`); err != nil {
 		t.Fatal(err)
 	}
 	handler := NewHandler(db)
@@ -195,5 +195,5 @@ func approvalJSON(previewID, sms, subject, body string) string {
 	if err != nil {
 		panic(err)
 	}
-	return `{"preview_id":` + strconv.Quote(previewID) + `,"draft":` + string(draft) + `}`
+	return `{"preview_id":` + strconv.Quote(previewID) + `,"routing":{"direct_languages":["tr"],"remaining":"","include_unknown":false},"drafts":[{"language":"tr","draft":` + string(draft) + `}]}`
 }

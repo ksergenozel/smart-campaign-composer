@@ -35,15 +35,6 @@ func (d Draft) ValidTemplate() bool {
 	return true
 }
 
-func (d Draft) UsesTemplate() bool {
-	for _, text := range []string{d.SMS, d.EmailSubject, d.EmailBody} {
-		if strings.Contains(text, "{{") || strings.Contains(text, "}}") {
-			return true
-		}
-	}
-	return false
-}
-
 func (d Draft) RenderSMS(first, last string) (string, error) {
 	return renderLimited(d.SMS, first, last, SMSLimit)
 }

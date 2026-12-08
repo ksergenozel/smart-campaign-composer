@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"unicode/utf8"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
@@ -16,12 +17,15 @@ type Draft struct {
 	EmailBody    string `json:"email_body"`
 }
 
-func NewHandler(generate func(context.Context, string, func(field, text string) error) error) http.Handler {
+func NewHandler(generate func(context.Context, string, string, func(field, text string) error) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/drafts", func(w http.ResponseWriter, r *http.Request) {
-		brief := campaignhttp.ReadBrief(w, r)
-		if brief == "" {
-			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief.")
+		var input struct {
+			Brief    string `json:"brief"`
+			Language string `json:"language"`
+		}
+		if !campaignhttp.ReadBriefRequest(w, r, &input) || strings.TrimSpace(input.Brief) == "" || LanguageName(input.Language) == "" {
+			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief and target language.")
 			return
 		}
 
@@ -66,7 +70,7 @@ func NewHandler(generate func(context.Context, string, func(field, text string) 
 			}
 			return nil
 		}
-		err := generate(ctx, brief, emit)
+		err := generate(ctx, strings.TrimSpace(input.Brief), input.Language, emit)
 		if ctx.Err() != nil {
 			return
 		}

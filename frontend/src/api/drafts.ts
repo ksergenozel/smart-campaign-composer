@@ -6,13 +6,14 @@ export type Draft = {
 
 export async function streamDraft(
   brief: string,
+  language: string,
   signal: AbortSignal,
   onDelta: (field: keyof Draft, text: string) => void,
 ): Promise<Draft> {
   const response = await fetch('/api/drafts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brief }),
+    body: JSON.stringify({ brief, language }),
     signal,
   })
   if (!response.ok || !response.body) throw new Error('Draft request failed')

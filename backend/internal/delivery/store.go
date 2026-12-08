@@ -13,19 +13,19 @@ import (
 
 var (
 	errFreshPreview          = errors.New("fresh audience preview required")
-	errFreshTemplateApproval = errors.New("fresh template approval required")
+	errFreshLanguageApproval = errors.New("fresh language approval required")
 	errInvalidSchedule       = errors.New("scheduled time is not in the future")
 )
 
 func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot approval.Snapshot, due *time.Time) (Status, error) {
-	if snapshot.PreviewID == "" || (!snapshot.TemplateValidated && snapshot.Draft.UsesTemplate()) {
+	if snapshot.PreviewID == "" || snapshot.Content == nil {
 		var id string
 		err := h.db.QueryRowContext(ctx, `SELECT id FROM deliveries WHERE approval_id = $1`, approvalID).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			if snapshot.PreviewID == "" {
 				return Status{}, errFreshPreview
 			}
-			return Status{}, errFreshTemplateApproval
+			return Status{}, errFreshLanguageApproval
 		}
 		if err != nil {
 			return Status{}, err
@@ -74,7 +74,7 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	if err != nil {
 		return Status{}, err
 	}
-	_, err = approval.RenderMessages(snapshot.Draft, users, func(msg approval.RenderedMessage) error {
+	_, err = snapshot.Content.RenderMessages(users, func(msg approval.RenderedMessage) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body, next_attempt_at)
 			VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()))`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body, due)
 		if err == nil {

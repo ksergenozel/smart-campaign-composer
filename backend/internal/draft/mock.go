@@ -2,17 +2,44 @@ package draft
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"time"
 )
 
-func MockGenerate(ctx context.Context, _ string, emit func(field, text string) error) error {
-	parts := [][2]string{
-		{"sms", "Sepetindeki ürünler seni bekliyor! "},
-		{"sms", "Alışverişini tamamla, %30 indirimden yararlan."},
-		{"email_subject", "Sepetindeki ürünlerde "},
-		{"email_subject", "%30 indirim"},
-		{"email_body", "Merhaba! Sepetindeki ürünleri unutma. "},
-		{"email_body", "Alışverişini tamamla ve %30 indirimden yararlan."},
+var mockReminders = map[string]Draft{
+	"tr": {"Sepetindeki ürünler seni bekliyor! Alışverişini tamamla, %30 indirimden yararlan.", "Sepetindeki ürünlerde %30 indirim", "Merhaba! Sepetindeki ürünleri unutma. Alışverişini tamamla ve %30 indirimden yararlan."},
+	"en": {"Your cart is waiting! Complete your order and save 30%.", "Save 30% on your cart", "Hello! Your items are waiting. Complete your order and save 30%."},
+	"fr": {"Votre panier vous attend ! Finalisez votre achat et profitez de 30 % de réduction.", "30 % de réduction sur votre panier", "Bonjour ! Retrouvez les articles de votre panier et profitez de 30 % de réduction."},
+	"it": {"Il tuo carrello ti aspetta! Completa l’acquisto e risparmia il 30%.", "Sconto del 30% sul tuo carrello", "Ciao! Completa l’acquisto degli articoli nel carrello e risparmia il 30%."},
+	"de": {"Dein Warenkorb wartet! Schließe den Kauf ab und spare 30 %.", "30 % Rabatt auf deinen Warenkorb", "Hallo! Schließe deinen Einkauf ab und spare 30 % auf die Artikel im Warenkorb."},
+}
+
+var mockCollections = map[string]Draft{
+	"tr": {"Yeni koleksiyon yayında. Favorilerini keşfet!", "Yeni koleksiyonla tanış", "Merhaba! Yeni koleksiyondan sana uygun parçaları keşfet."},
+	"en": {"Explore the new collection and find your favorites!", "Meet the new collection", "Hello! Explore the new collection and find something for you."},
+	"fr": {"Votre nouvelle collection vous attend. Découvrez vos favoris !", "Découvrez la nouvelle collection", "Bonjour ! Découvrez les nouveautés de notre collection."},
+	"it": {"Scopri la nuova collezione e trova i tuoi preferiti!", "Ecco la nuova collezione", "Ciao! Scopri le novità della nostra collezione."},
+	"de": {"Entdecke die neue Kollektion und finde deine Favoriten!", "Die neue Kollektion ist da", "Hallo! Entdecke die Neuheiten unserer Kollektion."},
+}
+
+func MockGenerate(ctx context.Context, brief, language string, emit func(field, text string) error) error {
+	drafts := mockReminders
+	if strings.Contains(brief, "yeni koleksiyon") {
+		drafts = mockCollections
+	}
+	content, ok := drafts[language]
+	if !ok {
+		return fmt.Errorf("unsupported mock draft language %q", language)
+	}
+	var parts [][2]string
+	for _, field := range [][2]string{{"sms", content.SMS}, {"email_subject", content.EmailSubject}, {"email_body", content.EmailBody}} {
+		first, rest, found := strings.Cut(field[1], " ")
+		if found {
+			parts = append(parts, [2]string{field[0], first + " "}, [2]string{field[0], rest})
+		} else {
+			parts = append(parts, field)
+		}
 	}
 	for i, part := range parts {
 		if i > 0 {

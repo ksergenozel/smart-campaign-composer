@@ -1,12 +1,23 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
-import { approveDraft, type RenderedLengths } from './api/approvals'
+import { computed, nextTick, ref } from 'vue'
+import {
+  approveDraft,
+  type LanguageRoute,
+  type RenderedLengths,
+} from './api/approvals'
 import { previewAudience, type AudiencePreview } from './api/audience'
 import { streamDraft, type Draft } from './api/drafts'
 import { startDelivery, type DeliveryStatus } from './api/delivery'
 import ApprovalStep from './components/ApprovalStep.vue'
 import AudienceSummary from './components/AudienceSummary.vue'
 import DeliveryStep from './components/DeliveryStep.vue'
+import LanguageSelection from './components/LanguageSelection.vue'
+import {
+  generationTargets,
+  languageLabel,
+  languages,
+  type Routing,
+} from './languages'
 
 const brief = ref('')
 const preview = ref<AudiencePreview>()
@@ -16,19 +27,31 @@ const error = ref('')
 const pending = ref(false)
 const showContent = ref(false)
 const contentHeading = ref<HTMLHeadingElement>()
-const contentError = ref(false)
-const partialDraft = ref<Draft>()
-const completedDraft = ref<Draft>()
+const contentError = ref('')
+const partialDraft = ref<{ language: string; draft: Draft }>()
+const completedDrafts = ref<Record<string, Draft>>({})
 const showApproval = ref(false)
-const editedDraft = ref<Draft>()
+const editedDrafts = ref<Record<string, Draft>>()
+const routing = ref<Routing>({
+  direct_languages: ['tr'],
+  remaining: '',
+  include_unknown: false,
+})
+const routingError = ref('')
+const targets = computed(() => generationTargets(routing.value))
+const allDraftsReady = computed(
+  () =>
+    targets.value.length > 0 &&
+    targets.value.every((language) => completedDrafts.value[language]),
+)
 const approvalID = ref('')
 const approvalLengths = ref<RenderedLengths>()
+const approvedRoutes = ref<LanguageRoute[]>()
 const approvalError = ref('')
 const approvalPending = ref(false)
 const deliveryPending = ref(false)
 const deliveryStatus = ref<DeliveryStatus>()
 const dispatchedApprovalID = ref('')
-let draftKey = ''
 let activeStream: AbortController | undefined
 
 async function submit() {
@@ -42,16 +65,17 @@ async function submit() {
   pending.value = true
   try {
     const result = await previewAudience(brief.value.trim())
-    const key = JSON.stringify([brief.value.trim(), result.segment])
-    if (key !== draftKey) {
-      completedDraft.value = undefined
-      editedDraft.value = undefined
-    }
-    draftKey = key
-    approvalID.value = ''
-    approvalLengths.value = undefined
-    approvalError.value = ''
     preview.value = result
+    const known = result.language_counts
+      .map((group) => group.language)
+      .filter((language): language is string => language !== null)
+    const onlyKnown =
+      known.length === 1 && Object.hasOwn(languages, known[0]) ? known[0] : 'tr'
+    changeRouting({
+      direct_languages: [onlyKnown],
+      remaining: '',
+      include_unknown: false,
+    })
   } catch (cause) {
     error.value =
       cause instanceof Error
@@ -71,32 +95,74 @@ async function goBack() {
   briefInput.value?.focus()
 }
 
+function invalidateApproval() {
+  approvalID.value = ''
+  approvalLengths.value = undefined
+  approvedRoutes.value = undefined
+  approvalError.value = ''
+}
+
+function changeRouting(next: Routing) {
+  routing.value = next
+  routingError.value = ''
+  completedDrafts.value = {}
+  editedDrafts.value = undefined
+  invalidateApproval()
+}
+
 async function openContent() {
+  const plan = routing.value
+  if (
+    preview.value?.language_counts.some(
+      ({ language }) => language && !plan.direct_languages.includes(language),
+    ) &&
+    !plan.remaining
+  ) {
+    routingError.value = 'Seçilmeyen diller için gönderim kararını seç.'
+    return
+  }
+  if (plan.remaining === 'fallback' && !plan.fallback_language) {
+    routingError.value = 'Bir yedek dil seç.'
+    return
+  }
+  if (!targets.value.length) {
+    routingError.value = 'Taslak üretmek için en az bir dil seç.'
+    return
+  }
+  routingError.value = ''
   showContent.value = true
   await nextTick()
   contentHeading.value?.focus()
-  if (showContent.value && !completedDraft.value) void generateContent()
+  if (showContent.value && !allDraftsReady.value) void generateContent()
 }
 
 async function generateContent() {
   if (activeStream) return
   const request = new AbortController()
   activeStream = request
-  contentError.value = false
-  const partial = { sms: '', email_subject: '', email_body: '' }
-  partialDraft.value = partial
+  contentError.value = ''
   try {
-    const result = await streamDraft(
-      brief.value.trim(),
-      request.signal,
-      (field, text) => {
-        if (activeStream === request && partialDraft.value)
-          partialDraft.value[field] += text
-      },
-    )
-    if (activeStream === request) completedDraft.value = result
+    for (const language of targets.value) {
+      if (completedDrafts.value[language]) continue
+      partialDraft.value = {
+        language,
+        draft: { sms: '', email_subject: '', email_body: '' },
+      }
+      const result = await streamDraft(
+        brief.value.trim(),
+        language,
+        request.signal,
+        (field, text) => {
+          if (activeStream === request && partialDraft.value)
+            partialDraft.value.draft[field] += text
+        },
+      )
+      if (activeStream !== request) return
+      completedDrafts.value[language] = result
+    }
   } catch {
-    if (activeStream === request) contentError.value = true
+    if (activeStream === request && partialDraft.value)
+      contentError.value = languageLabel(partialDraft.value.language)
   } finally {
     if (activeStream === request) {
       activeStream = undefined
@@ -114,31 +180,34 @@ async function backToAudience() {
   activeStream?.abort()
   activeStream = undefined
   partialDraft.value = undefined
-  contentError.value = false
+  contentError.value = ''
   showContent.value = false
   await nextTick()
   audienceHeading.value?.focus()
 }
 
 function openApproval() {
-  if (!completedDraft.value) return
-  editedDraft.value ??= { ...completedDraft.value }
+  if (!allDraftsReady.value) return
+  editedDrafts.value ??= Object.fromEntries(
+    Object.entries(completedDrafts.value).map(([language, draft]) => [
+      language,
+      { ...draft },
+    ]),
+  )
   showApproval.value = true
 }
 
-function editDraft(field: keyof Draft, value: string) {
-  if (!editedDraft.value || approvalPending.value || deliveryPending.value)
-    return
-  editedDraft.value[field] = value
-  approvalID.value = ''
-  approvalLengths.value = undefined
-  approvalError.value = ''
+function editDraft(language: string, field: keyof Draft, value: string) {
+  const draft = editedDrafts.value?.[language]
+  if (!draft || approvalPending.value || deliveryPending.value) return
+  draft[field] = value
+  invalidateApproval()
 }
 
 async function approve() {
   if (
     !preview.value ||
-    !editedDraft.value ||
+    !editedDrafts.value ||
     approvalPending.value ||
     deliveryPending.value ||
     approvalID.value
@@ -149,10 +218,12 @@ async function approve() {
   try {
     const result = await approveDraft(
       preview.value.preview_id,
-      editedDraft.value,
+      routing.value,
+      editedDrafts.value,
     )
     approvalID.value = result.approval_id
     approvalLengths.value = result
+    approvedRoutes.value = result.language_routes
     approvalError.value = result.error ?? ''
   } catch (error) {
     approvalError.value =
@@ -207,9 +278,11 @@ async function backToContent() {
       @back="deliveryStatus = undefined"
     />
     <ApprovalStep
-      v-else-if="showApproval && preview && editedDraft"
+      v-else-if="showApproval && preview && editedDrafts"
       :audience="preview"
-      :draft="editedDraft"
+      :drafts="editedDrafts"
+      :routing="routing"
+      :approved-routes="approvedRoutes"
       :pending="approvalPending"
       :approved="!!approvalID"
       :lengths="approvalLengths"
@@ -226,23 +299,46 @@ async function backToContent() {
       <h2 id="content-heading" ref="contentHeading" tabindex="-1">İçerik</h2>
       <p role="status">
         {{
-          completedDraft
-            ? 'Taslak doğrulandı.'
+          allDraftsReady
+            ? 'Taslaklar doğrulandı.'
             : partialDraft
-              ? 'Taslak oluşturuluyor. Metin geçici.'
+              ? `${languageLabel(partialDraft.language)} taslak oluşturuluyor. Metin geçici.`
               : ''
         }}
       </p>
-      <p v-if="contentError" role="alert">Taslak tamamlanamadı. Tekrar dene.</p>
-      <dl v-if="completedDraft || partialDraft">
-        <dt>SMS</dt>
-        <dd>{{ (completedDraft || partialDraft)?.sms }}</dd>
-        <dt>E-posta konusu</dt>
-        <dd>{{ (completedDraft || partialDraft)?.email_subject }}</dd>
-        <dt>E-posta gövdesi</dt>
-        <dd>{{ (completedDraft || partialDraft)?.email_body }}</dd>
-      </dl>
-      <button v-if="completedDraft" type="button" @click="openApproval">
+      <p v-if="contentError" role="alert">
+        {{ contentError }} taslak tamamlanamadı. Tekrar dene.
+      </p>
+      <template v-for="language in targets" :key="language">
+        <section
+          v-if="
+            completedDrafts[language] || partialDraft?.language === language
+          "
+          :lang="language"
+        >
+          <h3 lang="tr">{{ languageLabel(language) }}</h3>
+          <dl>
+            <dt lang="tr">SMS</dt>
+            <dd>
+              {{ (completedDrafts[language] || partialDraft?.draft)?.sms }}
+            </dd>
+            <dt lang="tr">E-posta konusu</dt>
+            <dd>
+              {{
+                (completedDrafts[language] || partialDraft?.draft)
+                  ?.email_subject
+              }}
+            </dd>
+            <dt lang="tr">E-posta gövdesi</dt>
+            <dd>
+              {{
+                (completedDrafts[language] || partialDraft?.draft)?.email_body
+              }}
+            </dd>
+          </dl>
+        </section>
+      </template>
+      <button v-if="allDraftsReady" type="button" @click="openApproval">
         Önizlemeye geç
       </button>
       <button v-if="contentError" type="button" @click="generateContent">
@@ -254,6 +350,12 @@ async function backToContent() {
       <p>Adım 2 / 5</p>
       <h2 id="audience-heading" ref="audienceHeading" tabindex="-1">Kitle</h2>
       <AudienceSummary :audience="preview" />
+      <LanguageSelection
+        :groups="preview.language_counts"
+        :routing="routing"
+        @change="changeRouting"
+      />
+      <p v-if="routingError" role="alert">{{ routingError }}</p>
       <button type="button" @click="openContent">İçeriği oluştur</button>
       <button type="button" @click="goBack">Geri</button>
     </section>

@@ -89,7 +89,7 @@ Başka değişkenler, koşullu şablonlar, serbest şablon motoru, alıcı bazı
 
 ## Bonus: Alıcının diline göre içerik
 
-**Durum:** Dil seçimi ve yönlendirme kabul edildi. Uygulama planı incelemeye açıktır.
+**Durum:** Kabul edildi ve uygulandı. [Doğrulama](PLAN.md#tamamlanan-dilim-alıcının-diline-göre-içerik).
 
 - Kitle ekranı kayıtlı dil tercihine göre SMS ve e-posta uygunluk sayılarını gösterir. Dili bilinmeyenleri ayrı sayar. Bir kişi iki kanala da uygun olabilir; kanal sayılarını kişi sayısı gibi toplama. İsim, şehir veya brief üzerinden dil tahmin etme. Dil tercihi kitle kuralını değiştirmez; yalnız içerik yönlendirmesinde kullanılır.
 - Pazarlamacı kitleden içerik adımına geçmeden önce üretilecek dilleri seçer. Seçilmeyen, bilinen dil grubu varsa açıkça **Gönderme** veya **Yedek dilde gönder** seçer. Yedek metin ayrı bir gönderim değildir. Seçilen dillerden biri kullanılabilir veya yalnız yedek olarak yeni bir dil üretilebilir. Dili bilinmeyenler varsayılan olarak kapsam dışıdır; pazarlamacı onları ayrıca dahil ederse aynı yedek dili alırlar. Yedek dil seçilmeden bilinmeyenleri dahil etme.

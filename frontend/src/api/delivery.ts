@@ -1,4 +1,4 @@
-import { personalizationError } from './approvals'
+import { personalizationError, routingChanged } from './approvals'
 
 export type DeliveryStatus = {
   delivery_id: string
@@ -35,8 +35,8 @@ export async function startDelivery(
   }
   if (response.status === 409) {
     const result = await response.json()
-    if (result.code === 'template_approval_required')
-      throw new Error('Kişiselleştirme için taslağı yeniden onayla.')
+    if (result.code === 'language_routing_required')
+      throw new Error(routingChanged)
     throw new Error(
       'Eski onayla gönderim başlatılamaz. Brief’e dön, kitleyi yeniden bul ve tekrar onayla.',
     )

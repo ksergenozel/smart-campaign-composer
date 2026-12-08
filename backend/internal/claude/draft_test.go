@@ -47,6 +47,28 @@ type draftEvent struct {
 	Draft draft.Draft
 }
 
+func TestClaudeDraftReceivesTargetLanguage(t *testing.T) {
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			System   []struct{ Text string }
+			Messages []struct{ Content []struct{ Text string } }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || len(request.System) != 1 || !strings.Contains(request.System[0].Text, "French") || len(request.Messages) != 1 || len(request.Messages[0].Content) != 1 || request.Messages[0].Content[0].Text != "Sahte brief" {
+			t.Errorf("expected French target and original campaign brief: %+v (%v)", request, err)
+		}
+		startDraft(w)
+		draftText(w, `{"sms":["Votre panier"],"email_subject":["Votre offre"],"email_body":["Bonjour !"]}`)
+		finishDraft(w, "end_turn", true)
+	}))
+	defer provider.Close()
+	client := newClient("test-key", provider.URL, time.Second)
+	response := httptest.NewRecorder()
+	draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"fr"}`)))
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"type":"done"`) {
+		t.Fatalf("expected validated stream: %d %s", response.Code, response.Body)
+	}
+}
+
 func TestGenerateDraftStream(t *testing.T) {
 	continueText, finish := make(chan struct{}), make(chan struct{})
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +112,7 @@ func TestGenerateDraftStream(t *testing.T) {
 	client := newClient("test-key", provider.URL, 3*time.Second)
 	api := httptest.NewServer(draft.NewHandler(client.GenerateDraft))
 	defer api.Close()
-	response, err := (&http.Client{Timeout: 4 * time.Second}).Post(api.URL+"/api/drafts", "application/json", strings.NewReader(`{"brief":"Sahte brief"}`))
+	response, err := (&http.Client{Timeout: 4 * time.Second}).Post(api.URL+"/api/drafts", "application/json", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +189,7 @@ func TestDraftRejectsIncompleteProviderOutput(t *testing.T) {
 			}
 			client := newClient("test-key", provider.URL, timeout)
 			response := httptest.NewRecorder()
-			draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief"}`)))
+			draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`)))
 			body := response.Body.String()
 			if response.Code != 200 || !strings.HasSuffix(body, "{\"type\":\"error\"}\n") || strings.Contains(body, `"type":"done"`) || strings.Contains(body, "provider-only") {
 				t.Fatalf("expected provisional parts and generic error only, got %d %s", response.Code, body)
@@ -190,7 +212,7 @@ func TestDraftCancellationReachesClaude(t *testing.T) {
 	defer api.Close()
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, api.URL+"/api/drafts", strings.NewReader(`{"brief":"Sahte brief"}`))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, api.URL+"/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

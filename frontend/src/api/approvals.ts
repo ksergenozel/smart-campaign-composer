@@ -1,4 +1,11 @@
+import type { Routing } from '../languages'
+import type { LanguageCount } from './audience'
 import type { Draft } from './drafts'
+
+export type LanguageRoute = LanguageCount & { target_language: string | null }
+
+export const routingChanged =
+  'Kitle dil dağılımı değişti veya eski onay dil seçimi içermiyor. Kitleyi yeniden bulup tekrar onayla.'
 
 export type RenderedLengths = {
   max_sms_chars: number | null
@@ -18,20 +25,35 @@ export function personalizationError(code: unknown): string {
 
 export async function approveDraft(
   previewID: string,
-  draft: Draft,
-): Promise<RenderedLengths & { approval_id: string; error?: string }> {
+  routing: Routing,
+  drafts: Record<string, Draft>,
+): Promise<
+  RenderedLengths & {
+    approval_id: string
+    language_routes?: LanguageRoute[]
+    error?: string
+  }
+> {
   const response = await fetch('/api/approvals', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ preview_id: previewID, draft }),
+    body: JSON.stringify({
+      preview_id: previewID,
+      routing,
+      drafts: Object.entries(drafts).map(([language, draft]) => ({
+        language,
+        draft,
+      })),
+    }),
   })
   if (response.status === 404)
     throw new Error(
       'Kitle önizlemesi bulunamadı. Brief’e dönüp kitleyi yeniden bul.',
     )
+  if (response.status === 409) throw new Error(routingChanged)
   if (response.status === 400) {
     throw new Error(
-      'Alanları ve yer tutucuları kontrol et. SMS 160, e-posta konusu 80 karakteri aşamaz.',
+      'Dil seçimini, metinleri ve yer tutucuları kontrol et. SMS 160, e-posta konusu 80 karakteri aşamaz.',
     )
   }
   if (response.status === 413)

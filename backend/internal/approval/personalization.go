@@ -17,7 +17,11 @@ type RenderedMessage struct {
 	RecipientID, Channel, Subject, Body string
 }
 
-func RenderMessages(content draft.Draft, users []audience.Recipient, visit func(RenderedMessage) error) (Lengths, error) {
+func (c LocalizedContent) RenderMessages(users []audience.Recipient, visit func(RenderedMessage) error) (Lengths, error) {
+	drafts := make(map[string]draft.Draft, len(c.Drafts))
+	for _, item := range c.Drafts {
+		drafts[item.Language] = item.Draft
+	}
 	var lengths Lengths
 	var resultErr error
 	measure := func(maximum **int, text string, err error) {
@@ -32,6 +36,17 @@ func RenderMessages(content draft.Draft, users []audience.Recipient, visit func(
 		}
 	}
 	for _, user := range users {
+		if !user.SMS && !user.Email {
+			continue
+		}
+		target, err := c.Routing.target(user.Language)
+		if err != nil {
+			return lengths, err
+		}
+		if target == "" {
+			continue
+		}
+		content := drafts[target]
 		if user.SMS {
 			body, err := content.RenderSMS(user.FirstName, user.LastName)
 			measure(&lengths.SMS, body, err)

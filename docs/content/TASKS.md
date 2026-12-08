@@ -1,9 +1,5 @@
 # İçerik görevleri
 
-## Etkin görev
-
-- [ ] Claude ile seçilen dillerde taslak üret ve onaylı dil yönlendirmesini doğrula. [Kabul ölçütleri](SPEC.md#bonus-alıcının-diline-göre-içerik) · [TDD planı](PLAN.md#etkin-dilim-alıcının-diline-göre-içerik).
-
 ## Sıradaki
 
 - [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre iki onaylı A/B varyantını alıcılara kalıcı biçimde ata ve sonuçları varyantlara göre izle.
@@ -20,6 +16,7 @@
 
 ## Tamamlananlar
 
+- [x] Claude ile seçilen dillerde taslak üret ve onaylı dil yönlendirmesini doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-alıcının-diline-göre-içerik).
 - [x] Sabit modelle üç katalog örneğinin canlı sonucunu doğrula ve yayımlanabilir kanıtı kaydet. [Canlı sonuçlar](PLAN.md#canlı-claude-kitle-doğrulaması).
 - [x] Üç katalog örneğinde bağdaştırıcı ve PostgreSQL davranışını anahtarsız doğrula. [Test ve olumsuz prova kaydı](PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula).
 - [x] `{{first_name}}` ve `{{last_name}}` ile oluşan son metni onayda ve gönderimde doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-ad-ve-soyadla-kişiselleştirme).

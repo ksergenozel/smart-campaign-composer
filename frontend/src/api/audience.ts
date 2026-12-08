@@ -1,3 +1,9 @@
+export type LanguageCount = {
+  language: string | null
+  sms_eligible_count: number
+  email_eligible_count: number
+}
+
 export type AudiencePreview = {
   preview_id: string
   segment: {
@@ -13,6 +19,7 @@ export type AudiencePreview = {
   match_count: number
   sms_eligible_count: number
   email_eligible_count: number
+  language_counts: LanguageCount[]
 }
 
 export function describeSegment(segment: AudiencePreview['segment']): string {

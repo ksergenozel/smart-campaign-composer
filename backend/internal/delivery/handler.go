@@ -92,8 +92,8 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 			writeInvalidSchedule(w)
 			return
 		}
-		if errors.Is(err, errFreshTemplateApproval) {
-			campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "template_approval_required"})
+		if errors.Is(err, errFreshLanguageApproval) || errors.Is(err, approval.ErrLanguageRouting) {
+			campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "language_routing_required"})
 			return
 		}
 		if code := approval.PersonalizationErrorCode(err); code != "" {
