@@ -7,6 +7,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -114,38 +117,130 @@ func TestGenerateSegment(t *testing.T) {
 }
 
 func TestClaudeAudiencePreview(t *testing.T) {
-	db := testdb.Connect(t, testdb.New(t))
-	now := time.Now().UTC()
-	if err := audience.Seed(t.Context(), db, now); err != nil {
+	data, err := os.ReadFile("../audience/testdata/briefs.json")
+	if err != nil {
 		t.Fatal(err)
 	}
+	var fixtures []struct {
+		ID      string          `json:"id"`
+		Brief   string          `json:"brief"`
+		Segment json.RawMessage `json:"expected_segment"`
+	}
+	if err := json.Unmarshal(data, &fixtures); err != nil {
+		t.Fatal(err)
+	}
+	briefs := make(map[string]string, len(fixtures))
+	var expected audience.Segment
+	for _, fixture := range fixtures {
+		briefs[fixture.ID] = fixture.Brief
+		if fixture.ID == "case" {
+			expected, err = audience.ParseSegment(fixture.Segment)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	conditions := slices.Clone(expected.Conditions)
+	slices.Reverse(conditions)
+	caseCandidate, err := json.Marshal(struct {
+		Outcome    string               `json:"outcome"`
+		Conditions []audience.Condition `json:"conditions"`
+	}{"segment", conditions})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Date(2026, time.January, 31, 12, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
-		candidate string
-		status    int
-		stored    int
+		name, briefID, candidate string
+		status                   int
+		errorMessage             string
 	}{
-		{clarifyCandidate, 422, 0},
-		{strings.Replace(cityCandidate, `"eq"`, `"not_in"`, 1), 502, 0},
-		{cityCandidate, 200, 1},
+		{"case", "case", string(caseCandidate), http.StatusOK, ""},
+		{"ambiguous", "ambiguous", clarifyCandidate, http.StatusUnprocessableEntity, "Clarify the audience brief."},
+		{"or-groups", "or-groups", clarifyCandidate, http.StatusUnprocessableEntity, "Clarify the audience brief."},
+		{"invalid operator", "city", strings.Replace(cityCandidate, `"eq"`, `"not_in"`, 1), http.StatusBadGateway, "Could not generate a supported segment."},
 	} {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, messageBody("end_turn", tc.candidate))
-		}))
-		client := newClient("test-key", server.URL, time.Second)
-		handler := audience.NewPreviewHandler(db, client.GenerateSegment, func() time.Time { return now })
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief": "Sahte brief"}`)))
-		server.Close()
-		if response.Code != tc.status {
-			t.Fatalf("status = %d, want %d; %s", response.Code, tc.status, response.Body)
+		t.Run(tc.name, func(t *testing.T) {
+			brief := briefs[tc.briefID]
+			if brief == "" {
+				t.Fatalf("missing catalog brief %q", tc.briefID)
+			}
+			db := testdb.Connect(t, testdb.New(t))
+			if err := audience.Seed(t.Context(), db, now); err != nil {
+				t.Fatal(err)
+			}
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				var req struct {
+					Messages []struct {
+						Content []struct{ Text string }
+					}
+				}
+				if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Messages) != 1 || len(req.Messages[0].Content) != 1 || req.Messages[0].Content[0].Text != brief {
+					t.Error("expected one unmodified catalog brief at the provider boundary")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, messageBody("end_turn", tc.candidate))
+			}))
+			defer server.Close()
+			client := newClient("test-key", server.URL, time.Second)
+			handler := audience.NewPreviewHandler(db, client.GenerateSegment, func() time.Time { return now })
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/audience/preview", strings.NewReader(fmt.Sprintf(`{"brief":%q}`, brief))))
+			if response.Code != tc.status || calls.Load() != 1 {
+				t.Fatalf("status = %d, want %d; calls = %d; %s", response.Code, tc.status, calls.Load(), response.Body)
+			}
+
+			wantStored := 0
+			if tc.status == http.StatusOK {
+				wantStored = 1
+				var got struct {
+					audience.Preview
+					MatchCount int `json:"match_count"`
+					SMSCount   int `json:"sms_eligible_count"`
+					EmailCount int `json:"email_eligible_count"`
+				}
+				if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
+					t.Fatal(err)
+				}
+				assertSegmentConditions(t, "response", got.Segment, expected)
+				if got.ID == "" || got.MatchCount != 2 || got.SMSCount != 1 || got.EmailCount != 1 {
+					t.Fatalf("expected preview ID and audience counts 2/1/1, got %s", response.Body)
+				}
+				stored, err := (audience.PreviewStore{DB: db}).Get(t.Context(), got.ID)
+				if err != nil || !stored.ReferenceAt.Equal(now) {
+					t.Fatalf("expected saved preview at %s, got %s (%v)", now, stored.ReferenceAt, err)
+				}
+				assertSegmentConditions(t, "stored", stored.Segment, expected)
+			} else {
+				var got map[string]string
+				if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil || len(got) != 1 || got["error"] != tc.errorMessage {
+					t.Fatalf("expected only the generic error, got %s (%v)", response.Body, err)
+				}
+			}
+			var count int
+			if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM audience_previews").Scan(&count); err != nil || count != wantStored {
+				t.Fatalf("stored = %d, want %d (%v)", count, wantStored, err)
+			}
+		})
+	}
+}
+
+func assertSegmentConditions(t *testing.T, source string, got, want audience.Segment) {
+	t.Helper()
+	remaining := slices.Clone(want.Conditions)
+	for _, condition := range got.Conditions {
+		i := slices.IndexFunc(remaining, func(expected audience.Condition) bool {
+			return reflect.DeepEqual(condition, expected)
+		})
+		if i < 0 {
+			t.Fatalf("%s conditions contain an unexpected or duplicate condition: %+v", source, condition)
 		}
-		if tc.stored == 1 && (!strings.Contains(response.Body.String(), `"preview_id":"`) || !strings.Contains(response.Body.String(), `"match_count":1`)) {
-			t.Fatalf("missing saved preview or known count: %s", response.Body)
-		}
-		var count int
-		if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM audience_previews").Scan(&count); err != nil || count != tc.stored {
-			t.Fatalf("stored = %d, want %d (%v)", count, tc.stored, err)
-		}
+		remaining = slices.Delete(remaining, i, i+1)
+	}
+	if len(remaining) != 0 {
+		t.Fatalf("%s conditions missing: %+v", source, remaining)
 	}
 }

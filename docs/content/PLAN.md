@@ -4,7 +4,7 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
-## Etkin dilim: Claude kitle koşullarını anahtarsız doğrula
+## Tamamlanan adım: Claude kitle koşullarını anahtarsız doğrula
 
 **Hedef:** [Onaylanan üç katalog örneğini](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula) gerçek Go bağdaştırıcısı ve PostgreSQL üzerinden doğrula. Bu adımda gerçek Claude çağrısı yok. Ürün kodu, prompt, kural sözlüğü, seed ve model ayarları değişmez.
 
@@ -12,14 +12,18 @@
 
 ### Kontrol ve olumsuz prova
 
-- [ ] `backend/internal/audience/testdata/briefs.json` içinden `case`, `ambiguous` ve `or-groups` örneklerini kimlikle seç. Sabit UTC zamanda seed çalıştır. Mevcut `httptest` sunucusu her istek için brief’in katalogdaki metin olduğunu kontrol etsin ve yalnız model yanıtını değiştirsin. Geçersiz operatör için mevcut `502` kapsamı korunsun.
-- [ ] `case` için üç beklenen koşulu sırası değiştirilmiş sağlayıcı yanıtıyla gönder. `200`, dolu `preview_id` ve `2/1/1` sayılarını doğrula. API’den ve aynı kimlikle PostgreSQL’den okunan koşullar, katalogdaki koşulların sırasız karşılaştırmasıyla eşleşmeli. Test, eksik, fazla, yinelenmiş veya değiştirilmiş koşulda başarısız olmalı. Saklanan referans zamanı sabit test saatiyle aynı olmalı. `ambiguous` ve `or-groups` için sağlayıcı `clarify` dönsün; API `422` ve genel açıklama yanıtı vermeli, kitle alanı dönmemeli ve yeni kayıt oluşmamalı.
-- [ ] Bu dilim uygulama hatası düzeltmez; önce yeni testlerin mevcut doğru davranışta çalıştığını gör. Ardından yalnız geçici test kopyasında `case` sağlayıcı yanıtından satın alma koşulunu çıkar, katalog beklentisini değiştirme. Yeni test koşul karşılaştırmasında kırmızı olmalı. Koşulu geri koy ve aynı testi yeniden çalıştır. Bu prova, modelin hatasını sunucunun doğal dilden kendiliğinden saptadığı anlamına gelmez.
+- [x] `backend/internal/audience/testdata/briefs.json` içinden `case`, `ambiguous` ve `or-groups` örneklerini kimlikle seç. Sabit UTC zamanda seed çalıştır. Mevcut `httptest` sunucusu her istek için brief’in katalogdaki metin olduğunu kontrol etsin ve yalnız model yanıtını değiştirsin. Geçersiz operatör için mevcut `502` kapsamı korunsun.
+- [x] `case` için üç beklenen koşulu sırası değiştirilmiş sağlayıcı yanıtıyla gönder. `200`, dolu `preview_id` ve `2/1/1` sayılarını doğrula. API’den ve aynı kimlikle PostgreSQL’den okunan koşullar, katalogdaki koşulların sırasız karşılaştırmasıyla eşleşmeli. Test, eksik, fazla, yinelenmiş veya değiştirilmiş koşulda başarısız olmalı. Saklanan referans zamanı sabit test saatiyle aynı olmalı. `ambiguous` ve `or-groups` için sağlayıcı `clarify` dönsün; API `422` ve genel açıklama yanıtı vermeli, kitle alanı dönmemeli ve yeni kayıt oluşmamalı.
+- [x] Bu dilim uygulama hatası düzeltmez; önce yeni testlerin mevcut doğru davranışta çalıştığını gör. Ardından yalnız geçici test kopyasında `case` sağlayıcı yanıtından satın alma koşulunu çıkar, katalog beklentisini değiştirme. Yeni test koşul karşılaştırmasında kırmızı olmalı. Koşulu geri koy ve aynı testi yeniden çalıştır. Bu prova, modelin hatasını sunucunun doğal dilden kendiliğinden saptadığı anlamına gelmez.
 
 ### Doğrulama
 
-- [ ] Anahtarsız `make check` çalıştır. Üç örneğin gözlenen durumunu, koşul ve kanal sayısı kontrollerini, olumsuz provanın sonucunu bu plana kaydet. README’den kayda bağlantı ver. Belgelerde mevcut tek canlı denemenin kanıtını koru; yeni üç örneğin canlı durumunu **çalıştırılmadı** olarak ayrı göster.
-- [ ] Yalnız anahtarsız adımı doğrulanmış olarak işaretle ve commit et. Genel kanıt görevi canlı kararına kadar açık kalır. En fazla üç canlı kitle isteği için ayrı onay al; bu plan API anahtarı kullanımı, dışa aktarma düzenlemesi, birleştirme veya yayın yetkisi vermez.
+- [x] Anahtarsız `make check` çalıştır. Üç örneğin gözlenen durumunu, koşul ve kanal sayısı kontrollerini, olumsuz provanın sonucunu bu plana kaydet. README’den kayda bağlantı ver. Belgelerde mevcut tek canlı denemenin kanıtını koru; yeni üç örneğin canlı durumunu **çalıştırılmadı** olarak ayrı göster.
+- [x] Yalnız anahtarsız adımı doğrulanmış olarak işaretle ve commit et. Genel kanıt görevi canlı kararına kadar açık kalır. En fazla üç canlı kitle isteği için ayrı onay al; bu plan API anahtarı kullanımı, dışa aktarma düzenlemesi, birleştirme veya yayın yetkisi vermez.
+
+**Anahtarsız sonuç:** Gerçek Go bağdaştırıcısı, önizleme API’si ve PostgreSQL ile `case` isteği `200` döndürdü. Ters sırada gelen üç koşul hem yanıtta hem kayıtlı önizlemede korundu; referans zamanı sabit test saati, sayaçlar `2/1/1` oldu. `ambiguous` ve `or-groups`, yalnız genel açıklama içeren `422` döndürdü ve yeni kayıt bırakmadı. Geçersiz operatör `502` döndürdü ve yeni kayıt bırakmadı. Yalnız geçici klonda satın alma koşulu sağlayıcı yanıtından çıkarılınca test eksik koşul nedeniyle başarısız oldu; koşul geri gelince geçti. Anahtarsız `make check` de geçti.
+
+**Canlı sonuç:** Üç örnekli ek çalışma henüz çalıştırılmadı; ayrı çağrı onayı bekliyor. [İlk canlı kitle ve taslak denemesi](../../README.md#gerçek-claude-ile-dene) ayrı kanıttır.
 
 ## İlk dilimin değişecek dosyaları
 

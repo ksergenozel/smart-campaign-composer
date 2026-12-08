@@ -114,6 +114,8 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 **Canlı deneme kaydı:** Claude Haiku 5.5 (`claude-haiku-5-5`, `low`) ile örnek brief için bir kitle ve bir taslak isteği doğrulandı. Beklenen segment iki sahte kullanıcı buldu. Taslakta `done` öncesi 13 `delta` görüldü ve birleştirilen metin son taslakla eşleşti: SMS 110/160, konu 47/80, gövde 163 karakter. İlk parça yaklaşık 5,7 saniye, tamamlanma 6,2 saniye sürdü. Onay ve gönderim çalıştırılmadı. Bunlar tek denemenin ölçümleridir; model karşılaştırması değildir.
 
+**Anahtarsız doğrulama:** [Üç katalog örneğinin test kaydı](docs/content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula), sahte HTTP yanıtlarıyla koşul aktarımını, PostgreSQL kaydını ve açıklama sonuçlarını doğrular. Bu ayrı, üç örnekli canlı çalışma henüz yapılmadı.
+
 ## Bilinen sınırlamalar
 
 - Anahtarsız kitle modu katalogdaki metinleri tanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.

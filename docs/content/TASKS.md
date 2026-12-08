@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] Sabit modelle üç katalog örneğinde kitle koşullarının korunduğunu doğrula ve yayımlanabilir kanıtı kaydet. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula) · [Anahtarsız test planı](PLAN.md#etkin-dilim-claude-kitle-koşullarını-anahtarsız-doğrula). Canlı çağrı ayrı onay gerektirir.
+- [ ] Sabit modelle üç katalog örneğinin canlı sonucunu doğrula ve yayımlanabilir kanıtı kaydet. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula). Canlı çağrı ayrı onay bekliyor.
 
 ## Sıradaki
 
@@ -19,6 +19,7 @@
 
 ## Tamamlananlar
 
+- [x] Üç katalog örneğinde bağdaştırıcı ve PostgreSQL davranışını anahtarsız doğrula. [Test ve olumsuz prova kaydı](PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula).
 - [x] `{{first_name}}` ve `{{last_name}}` ile oluşan son metni onayda ve gönderimde doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-ad-ve-soyadla-kişiselleştirme).
 - [x] Claude bağdaştırıcısını kitle ve akan taslak üretimine bağla. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-claude-bağdaştırıcısı).
 - [x] Kitleden içeriğe klavyeyle geç; akan taslağı, son doğrulamayı, geri dönüşü ve hata sonrası yeniden denemeyi doğrula. [Doğrulama kaydı](PLAN.md#doğrulama).
