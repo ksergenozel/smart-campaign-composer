@@ -2,6 +2,7 @@
 
 ## Sıradaki
 
+- [ ] Sabit modelle desteklenen ve reddedilmesi gereken brief’lerde filtre korumasını doğrula; mevcut canlı kanıtı yayımlanabilir kayda bağla. Canlı ek deneme ayrı onay gerektirir. [Kapanış kanıtı](../handoff/PLAN.md#teslim-öncesi-açıkları-kapatma-sırası).
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması

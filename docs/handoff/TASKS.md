@@ -2,7 +2,8 @@
 
 ## Sıradaki
 
-- [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele.
+- [ ] [Denetim açıklarını](PLAN.md#teslim-öncesi-açıkları-kapatma-sırası) alanların sırasına göre doğrula ve kapat.
+- [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele. Oturum dizininin ve karar kaydının teslim konumunu netleştir.
 - [ ] Yayımlanacak dosyaların son gizlilik kontrolünü yap. Depo hedefi ve yayın için onay al. Depo bağlantısını tüm alıcılarla paylaşmayı ayrı adımda onaylat.
 
 ## Tamamlananlar

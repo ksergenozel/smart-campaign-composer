@@ -41,6 +41,20 @@
 - Yerel belge bağlantıları doğrulandı. Özgün case içindekiler bağlantıları kaynak metni korumak için değişmedi.
 - **Sonuç:** `0b6f8c8` ürün sürümünün temiz klonunda `make test` ve `make check` geçti. `.env` olmadan `docker compose up`, 3.000 alıcı ekledi. Çalışan demoyla port çakışmaması için yalnızca host portu geçici olarak kaldırıldı. Docker Chromium klavye akışında README’deki brief `2/1/1` sayıları, akan taslak, geçersiz değişken reddi, kişiselleştirme, açık onay ve iki kabul üretti. Aynı veritabanında SMS ve e-posta konusu değiştirilince hata modu bir yeniden deneme, bir başarı ve bir kalıcı ret gösterdi. Varsayılan moda geçince üç kabul kaydı korundu. Deneme kaynakları kapatıldı; mevcut demoya ve AI oturum kayıtlarına dokunulmadı.
 
+## Teslim öncesi açıkları kapatma sırası
+
+Bu liste case denetimindeki açıkları sıralar. Her teknik dilimde önce ilgili alanın `SPEC.md` dosyasında kabul ölçütlerini, ardından `PLAN.md` dosyasında kırmızı test ve doğrulama adımlarını netleştir. Sonraki dilime yalnız önceki dilimin kanıtı kaydedilince geç.
+
+| Sıra | Açık ve sahibi | Kapanış kanıtı |
+| --- | --- | --- |
+| 1 | **Gönderim:** Kuyruğa alındıktan sonra değişen kanal izni veya iletişim bilgisi, ilk ve sonraki sağlayıcı denemelerinden önce kontrol edilmiyor. [Gönderim görevleri](../delivery/TASKS.md). | Gerçek PostgreSQL testlerinde ilk denemeden ve yeniden denemeden önce kapatılan izin sağlayıcı çağrısı üretmez. Diğer uygun kanal ve daha önce kabul edilmiş iş etkilenmez. Atlanan iş, canlı durum ve ölçümlerde görünür. |
+| 2 | **Gönderim:** `429` sonucu alındıktan sonra işçi sonucu yazamadan kapanırsa sağlayıcının istediği bekleme kaybolabilir. [Gönderim doğrulaması](../delivery/PLAN.md#tamamlanan-dilim-hız-sınırı-ve-güvenli-yeniden-deneme). | `429` sonrasında sonuç yazılmadan kesilen işçi için gerçek PostgreSQL testi. Yeni işçi sağlayıcının bekleme süresinden önce çağrı yapmaz; deneme bütçesi ve tek kabul kuralları korunur. |
+| 3 | **Altyapı:** `make test` korunur; makinesinde `make` bulunmayan değerlendirici için yalnız Docker Compose ile aynı testleri çalıştırma yolu eklenir. [Altyapı görevleri](../infra/TASKS.md). | Temiz kopyada iki yol da aynı anahtarsız Go/PostgreSQL testlerini çalıştırır. Geçici test kaynakları kapanır; demo verisi etkilenmez. Komutlar README’de bulunur. |
+| 4 | **İçerik ve kitle:** Canlı Claude kanıtı tek brief’le sınırlı. Desteklenen birden çok koşullu, belirsiz ve desteklenmeyen brief’lerde filtre kaybını ve doğrulamayı ölç. [İçerik görevleri](../content/TASKS.md). | Beklenen kurallar ve açıklama sonuçları katalogda; anahtarsız test ve sonuç kaydı depoda. Ayrı onaylı bütçeyle yalnız sentetik girdiler üzerinde sınırlı canlı kontrol. Kanıtı README’den yayımlanabilir kayda bağla; model karşılaştırmasını zorunlu kılma. |
+| 5 | **Teslim:** Ham AI oturumları, belge konumları, son gizlilik incelemesi ve public teslim. [Teslim görevleri](TASKS.md). | Kayıtların konumu teslim beklentisine göre net, ana README’den erişilebilir. Tüm araçlar ve paylaşılmayan kayıtların gerekçesi açıklanmış; hassas değerler maskelenmiş, son dışa aktarımdan sonraki değişiklikler izlenebilir. Yayımlanacak kopya ve ulaşılabilir Git geçmişi incelenmiş; açık depo ve tüm alıcılara yanıt ayrı onayla tamamlanmış. |
+
+Yedi günlük teslim süresi geçerlidir. Canlı çağrı ve yayın kendi onaylarını gerektirir. Bonusları bu liste kapanmadan başlatma.
+
 ## Yayın öncesi kontroller
 
 - [x] Git tarafından izlenen dosyaları ve yerel dallardan erişilebilen geçmişi ön taramadan geçir. `.env` kayıtlı değil. Anthropic anahtarı, GitHub belirteci, AWS erişim anahtarı, özel anahtar ve örnek dışı e-posta desenlerinde eşleşme bulunmadı. Bu sınırlı tarama, manuel gizlilik incelemesinin yerini tutmaz.

@@ -49,3 +49,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Sağlayıcı çağrısından önce ayrılan denemeyi ve en erken tekrar zamanını tek iş kaydına yaz. Geçici hatada 1 ve 2 saniye bekle; `429` daha uzun bekleme istiyorsa bu süreyi kaydet. Yeniden başlatmada önce kabul kaydına bak, sonra kalan bütçeyi kullan. Yeni işçi ilk çağrıdan önce bir saniye bekler; çağrılar tamamlandıktan sonra aynı kanalda en az 10 ms ara verir. Böylece tek işçiyle çağrı sınırı yeniden başlatmada da korunur.
 
 **Alternatif ve bedeli:** Sayacı yalnızca çağrıdan sonra artırmak, belirsiz bir kapanmada üç çağrı sınırını aşabilir. Önceden ayırmak, çağrı başlamadan kapanırsa bir hakkı tüketebilir. Kalıcı hız sayacı, birden fazla işçi için gerekli olabilir; şu an tek işçinin bir saniye beklemesi daha basit ve güvenli.
+
+## Kanal uygunluğunu her denemede yeniden denetle
+
+**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle).
+
+**Seçim ve gerekçe:** İlk çağrı ve yeniden deneme öncesinde izin ve iletişim bilgisini işçi denetlesin. Uygun olmayan işi mevcut **Atlandı** durumuyla kapat; sağlayıcı çağrısı veya yeni deneme hakkı oluşmasın. Aynı işin kalıcı kabul kaydı varsa önce onu işle, çünkü izin değişikliği önceki teslimatı geri almaz.
+
+**Alternatif ve bedeli:** Yalnız kuyruğa eklerken denetlemek daha az sorgu gerektirir ama beklerken geri çekilen izni kaçırır. İzni sahte sağlayıcı içinde denetlemek uygulamanın deneme sayısını gereksiz artırır ve kuralı sağlayıcıya taşır. Ayrı atlama nedeni veya sayaç daha ayrıntılı rapor verir; bu dilimde mevcut **Atlandı** durumu yeterli.

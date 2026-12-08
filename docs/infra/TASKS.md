@@ -1,5 +1,9 @@
 # Altyapı görevleri
 
+## Sıradaki
+
+- [ ] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [Kapanış kanıtı](../handoff/PLAN.md#teslim-öncesi-açıkları-kapatma-sırası).
+
 ## Tamamlananlar
 
 - [x] Arayüz ve sunucu için Docker tabanlı biçim, lint ve tip kontrolleri ekle. `make check` geçti; Vue şablon tipi, lint ve biçim hataları geçici kaynakla ayrıca doğrulandı. Bkz. [Kod kontrolleri](../../README.md#kod-kontrolleri).

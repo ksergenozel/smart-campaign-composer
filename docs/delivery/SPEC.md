@@ -57,3 +57,15 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 - `make test`, gerçek PostgreSQL ve sahte sağlayıcıyla hız sınırını, bekleme kurallarını, deneme sınırını ve kaybolan yanıt sonrası tek kabulü doğrular. Mevcut **İlk dilim** bölümündeki onay ve kanal izni kuralları korunur.
 
 **Kapsam dışı:** Bilinçli tekrar gönderim işlemi, gerçek sağlayıcılar, birden çok işçi, kampanya geçmişi, yeni kitle verisi ve bonuslar. Bu dilimde süreye bağlı otomatik istisna, arayüz düğmesi veya API ile tekrar gönderim seçeneği yoktur. Ölçümler ve uygulama sağlık kontrolü [takip dilimine](../tracking/SPEC.md) aittir.
+
+## Gönderim dilimi: Denemeden önce kanal iznini denetle
+
+**Durum:** İncelemeye açık.
+
+- Kuyruğa iş yazarken yapılan izin ve iletişim bilgisi denetimini koru. İlk sağlayıcı çağrısından ve her yeniden denemeden önce ilgili alıcının mevcut kanal iznini ve boş olmayan iletişim bilgisini tekrar denetle. Kayıt silinmişse veya koşullar sağlanmıyorsa sağlayıcıyı çağırma, yeni deneme hakkı tüketme.
+- Uygunluğunu kaybetmiş işi mevcut **Atlandı** durumuyla sonlandır. Canlı ekran ve kanal başına ölçümler onu başarısız ya da gönderildi saymasın. Diğer uygun kanal ilerlesin. İzin geri gelirse atlanan iş kendiliğinden yeniden açılmasın.
+- Aynı iş için sağlayıcının daha önce kabul ettiği mesaj, yanıt kaybı veya yeniden başlatma sonrasında da **Gönderildi** sayılır. Yeni çağrı yapılmaz. Depolama okunamıyorsa izin var kabul etme; mevcut toparlanma yolunu kullan.
+- Karar noktası deneme hakkının ayrıldığı andır. O noktadan önce veritabanına kaydedilen değişiklik yeni çağrıyı engeller. Başlamış bir sağlayıcı çağrısını geri alma, alıcıları yeniden segmentleme ve onaylı metni yeniden oluşturma kapsam dışıdır.
+- `make test`, gerçek PostgreSQL’de ilk deneme öncesi ve yeniden deneme beklerken izin kaybını, iletişim bilgisi yokluğunu, diğer kanalın ve mevcut kabulün korunmasını doğrular. Anahtarsız tarayıcı provası atlanan ve gönderilen işi aynı gönderimde ayırt eder.
+
+**Kapsam dışı:** Yeni durum veya izin yönetimi ekranı, yeni sağlayıcı, çoklu işçi, `429` sonrasında kaybolan bekleme süresi. Bu son konu ayrı [gönderim görevidir](TASKS.md).
