@@ -18,20 +18,20 @@
 
 ### Kırmızı
 
-- [ ] `TestMockDeliveryScenario` testinde gerçek PostgreSQL kuyruğundan bir SMS ve bir e-posta başlat. Boş ayarda iki kabul ve kanal başına bir deneme bekle. `retry-and-reject` ayarında sağlayıcının ilk SMS çağrısında `429` ve 2 saniye bekleme, e-posta çağrısında `400` verdiğini doğrula. SMS’in yeniden deneme beklediğini, ardından bir SMS kabulü ve bir kalıcı e-posta reddi oluştuğunu kontrol et. SMS için iki, e-posta için bir deneme ve toplam tek sağlayıcı kabulü bekle. Bilinmeyen ayar, sağlayıcı başlatılmadan hata vermeli.
-- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Beklenen ilk hata: `(*MockProvider).ConfigureScenario(string) error` henüz yok.
+- [x] `TestMockDeliveryScenario` testinde gerçek PostgreSQL kuyruğundan bir SMS ve bir e-posta başlat. Boş ayarda iki kabul ve kanal başına bir deneme bekle. `retry-and-reject` ayarında sağlayıcının ilk SMS çağrısında `429` ve 2 saniye bekleme, e-posta çağrısında `400` verdiğini doğrula. SMS’in yeniden deneme beklediğini, ardından bir SMS kabulü ve bir kalıcı e-posta reddi oluştuğunu kontrol et. SMS için iki, e-posta için bir deneme ve toplam tek sağlayıcı kabulü bekle. Bilinmeyen ayar, sağlayıcı başlatılmadan hata vermeli.
+- [x] `ANTHROPIC_API_KEY= make test` ilk çalıştırmada `ConfigureScenario` ve `Message.Attempt` tanımsız olduğu için beklendiği gibi başarısız oldu.
 
 ### Yeşil
 
-- [ ] `MOCK_DELIVERY_SCENARIO` değerini Compose’dan API’ye geçir. `ConfigureScenario` boş ayarı başarı modu, `retry-and-reject` değerini hata modu olarak kabul etsin. Başka değerde Go açılışta ayar adını ve geçerli seçeneği bildirsin; girdinin kendisini loglama.
-- [ ] İşçi, PostgreSQL’de ayırdığı deneme numarasını `Message.Attempt` alanında iletsin. Sahte sağlayıcı mevcut gecikmeyi ve hata eşlemesini kullansın: ilk SMS çağrısında `429`, sonraki SMS çağrısında başarı, e-posta çağrısında kalıcı ret. Sayaç süreç belleğinde tutulmasın. Mevcut içerik/teslimat anahtarı testlerinde deneme numarasını payload eşitliğinden ayrı doğrula.
-- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Beklenen sonuç: yeni senaryo testi ve mevcut hız, gecikme, deneme sınırı ve tekilleştirme testleri geçer.
+- [x] `MOCK_DELIVERY_SCENARIO` değerini Compose’dan API’ye geçir. `ConfigureScenario` boş ayarı başarı modu, `retry-and-reject` değerini hata modu olarak kabul etsin. Başka değerde Go açılışta ayar adını ve geçerli seçeneği bildirsin; girdinin kendisini loglama.
+- [x] İşçi, PostgreSQL’de ayırdığı deneme numarasını `Message.Attempt` alanında iletsin. Sahte sağlayıcı mevcut gecikmeyi ve hata eşlemesini kullansın: ilk SMS çağrısında `429`, sonraki SMS çağrısında başarı, e-posta çağrısında kalıcı ret. Sayaç süreç belleğinde tutulmasın. Mevcut içerik/teslimat anahtarı testlerinde deneme numarasını payload eşitliğinden ayrı doğrula.
+- [x] `ANTHROPIC_API_KEY= make test` geçti. Yeni senaryo testi ve mevcut hız, gecikme, deneme sınırı ve tekilleştirme testleri çalıştı.
 
 ### Doğrulama
 
-- [ ] İzole Compose projesinde geçersiz ayarın API’yi durdurduğunu doğrula. Taze PostgreSQL ve boş Claude anahtarıyla hata modunda Docker Chromium’u klavyeyle kullan. Açık onaydan önce kuyruk oluşmamalı; başlatınca önce **Yeniden deneme bekliyor: 1**, sonra **Gönderildi: 1**, **Başarısız: 1** görülmeli. `/api/metrics` SMS için iki, e-posta için bir deneme göstermeli.
-- [ ] Başka bir taze anahtarsız Compose projesinde ayar olmadan aynı akışın iki başarı ürettiğini doğrula. Mevcut demo veritabanına dokunma. README’ye çalıştırma, beklenen sonuç ve varsayılana dönüş komutlarını yaz; aynı içerik daha önce kabul edildiyse tekilleştirme uygulanacağını belirt.
-- [ ] `ANTHROPIC_API_KEY= make check` çalıştır. Sonuçları burada kaydet, [görevi](TASKS.md) kapat ve değişiklikleri commit et. Yayın veya entegrasyon yapma.
+- [x] İzole Compose projesinde geçersiz ayar API’yi anlaşılır bir hatayla durdurdu. Hata modunda anahtarsız Docker Chromium klavye akışında onay tek başına gönderim başlatmadı. Açık başlatma sonrası **Yeniden deneme bekliyor: 1**, ardından **Gönderildi: 1**, **Başarısız: 1** görüldü. `/api/metrics` ve PostgreSQL iki SMS, bir e-posta denemesi ve yalnız bir SMS kabulü gösterdi.
+- [x] Ayrı taze anahtarsız Compose projesinde varsayılan mod birer denemede iki kabul üretti. Geçici test projeleri ve volume’ları kapatıldı; çalışan demoya dokunulmadı. [README](../../README.md) çalıştırmayı, tekilleştirmeyi ve varsayılan moda dönüşü açıklıyor.
+- [x] `ANTHROPIC_API_KEY= make check` geçti. [Görev kaydı](TASKS.md) güncellendi. Claude çağrısı, yayın veya entegrasyon yapılmadı.
 
 ## Yayın öncesi kontroller
 

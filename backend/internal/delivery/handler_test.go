@@ -64,6 +64,7 @@ func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 				t.Fatalf("missing delivery key: %+v", got)
 			}
 			want.JobID = got.JobID
+			want.Attempt = 1
 			if got != want {
 				t.Fatalf("got %+v, want %+v", got, want)
 			}

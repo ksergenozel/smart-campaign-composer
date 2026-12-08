@@ -101,7 +101,11 @@ func TestQueuedPersonalizedContentStaysFixedAndDeduplicates(t *testing.T) {
 			retries = append(retries, msg)
 		}
 	}
-	if len(retries) != 2 || retries[0] != retries[1] || retries[0].Subject != "Sayın Öz" || retries[0].Body != "Hello Deniz" {
+	if len(retries) != 2 || retries[0].Attempt != 1 || retries[1].Attempt != 2 {
+		t.Fatalf("expected attempts 1 and 2, got %+v", retries)
+	}
+	retries[0].Attempt = retries[1].Attempt
+	if retries[0] != retries[1] || retries[0].Subject != "Sayın Öz" || retries[0].Body != "Hello Deniz" {
 		t.Fatal("personalized content or job key changed after queueing")
 	}
 }

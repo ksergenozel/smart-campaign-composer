@@ -37,6 +37,27 @@ func NewMockProvider(db *sql.DB) *MockProvider {
 	return &MockProvider{db: db, delay: 600 * time.Millisecond}
 }
 
+// ConfigureScenario selects the mock behavior before starting the worker.
+func (p *MockProvider) ConfigureScenario(name string) error {
+	switch name {
+	case "":
+		p.scenario = nil
+	case "retry-and-reject":
+		p.scenario = func(message Message) mockOutcome {
+			if message.Channel == "email" {
+				return mockRejected
+			}
+			if message.Channel == "sms" && message.Attempt == 1 {
+				return mockRateLimited
+			}
+			return mockSuccess
+		}
+	default:
+		return fmt.Errorf("MOCK_DELIVERY_SCENARIO must be empty or retry-and-reject")
+	}
+	return nil
+}
+
 func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	accepted, err := p.Accepted(ctx, message.JobID)
 	if err != nil {

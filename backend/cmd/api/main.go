@@ -23,6 +23,10 @@ func main() {
 		log.Fatal("database connection is unavailable")
 	}
 	defer db.Close()
+	provider := delivery.NewMockProvider(db)
+	if err := provider.ConfigureScenario(os.Getenv("MOCK_DELIVERY_SCENARIO")); err != nil {
+		log.Fatal(err)
+	}
 	if err := storage.Migrate(startup, db); err != nil {
 		log.Fatal("database schema is unavailable")
 	}
@@ -43,7 +47,7 @@ func main() {
 	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, generateSegment, time.Now))
 	approvals := approval.NewHandler(db)
 	mux.Handle("POST /api/approvals", approvals)
-	deliveries := delivery.NewHandler(db, approvals, delivery.NewMockProvider(db).Send)
+	deliveries := delivery.NewHandler(db, approvals, provider.Send)
 	deliveries.Register(mux)
 	if err := deliveries.Recover(startup); err != nil {
 		log.Fatal("delivery recovery is unavailable")

@@ -18,6 +18,16 @@ docker compose up
 
 Durdurmak için `docker compose down` çalıştır. PostgreSQL verileri `campaign-db` adlı Docker volume’da kalır. Başlangıç verisi mevcut volume’a tekrar eklenmez. `docker compose down -v` bu verileri siler.
 
+### Gönderim hatasını ve yeniden denemeyi göster
+
+```sh
+ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up --build
+```
+
+Örnek brief’le mesajları onayla ve **Gönderimi başlat**. İlk SMS denemesi `429` alır. Canlı ekranda **Yeniden deneme bekliyor: 1**, ardından **Gönderildi: 1** ve **Başarısız: 1** görünür. SMS ikinci denemede kabul edilir; e-posta kalıcı olarak reddedilir. `/api/metrics`, bu gönderim için iki SMS ve bir e-posta denemesi ekler.
+
+Daha önce aynı SMS kabul edildiyse uygulama onu **Atlandı** olarak gösterir. Senaryoyu görmek için yeni bir SMS metni onayla. Varsayılan anahtarsız başarı moduna dönmek için çalışan komutu `Ctrl+C` ile durdur ve `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO= docker compose up` çalıştır. Veritabanını silmen gerekmez.
+
 ### Claude ile çalıştırma
 
 Anahtarsız mod katalogdaki brief’leri ve sabit taslağı kullanır. Claude’u etkinleştirmek için `.env.example` dosyasını `.env` olarak kopyala ve `ANTHROPIC_API_KEY` değerini doldur. Ardından `docker compose up --build` çalıştır. `.env` Git’e eklenmez; anahtar yalnız Go servisine iletilir. Brief’e kişisel veri ekleme: Claude’a brief ile ilgili sistem yönergesi gider, alıcı kayıtları ve kanal izinleri gitmez. Gönderim yine sahtedir.

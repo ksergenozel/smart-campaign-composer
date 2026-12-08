@@ -15,6 +15,7 @@ import (
 
 type Message struct {
 	JobID                          int64
+	Attempt                        int
 	UserID, Channel, Subject, Body string
 }
 

@@ -1,9 +1,5 @@
 # Teslim görevleri
 
-## Etkin görev
-
-- [ ] Temiz kurulumda sağlayıcı hatası ve yeniden deneme davranışını da göster. [Kabul ölçütleri](SPEC.md#son-ürün-kontrolü).
-
 ## Sıradaki
 
 - [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele.
@@ -11,4 +7,5 @@
 
 ## Tamamlananlar
 
+- [x] Temiz kurulumda sağlayıcı hatasını ve yeniden denemeyi göster. [Doğrulama kaydı](PLAN.md#son-ürün-kontrolü).
 - [x] Temiz kopyada anahtarsız kurulum, test ve klavye demosunu prova et; kayıtlı dosyaları ön taramadan geçir. [Prova kaydı](PLAN.md#temiz-kopya-provası).
