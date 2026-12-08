@@ -1,5 +1,9 @@
 # Teslim görevleri
 
+## Etkin görev
+
+- [ ] Temiz kurulumda sağlayıcı hatası ve yeniden deneme davranışını da göster. [Kabul ölçütleri](SPEC.md#son-ürün-kontrolü).
+
 ## Sıradaki
 
 - [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele.

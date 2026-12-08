@@ -10,6 +10,10 @@
 
 **Sonuç:** `make test` geçti. Onay tek başına iş açmadı. Açık başlatma sonrası PostgreSQL’de bir gönderim ve iki sahte kabul kaydı oluştu; ölçümler bir SMS ve bir e-posta gösterdi. Mevcut demo durdurulmadı ve Claude çağrısı yapılmadı.
 
+## Son ürün kontrolü
+
+`e7b167c` tabanında anahtarsız `make check` geçti. Takip tamamlandığı halde açık duran gönderim görevine [takip doğrulaması](../tracking/PLAN.md) bağlandı. Mevcut sahte sağlayıcının hata yolları Go testlerinde seçilebiliyor; Compose varsayılanı yalnız başarı yolunu çalıştırıyor. [Demo hata senaryosu](SPEC.md#son-ürün-kontrolü) önerildi; uygulama planı ve kod henüz yok. Oturum dışa aktarma ve maskeleme ürün işi bittikten sonraya bırakıldı.
+
 ## Yayın öncesi kontroller
 
 - [x] Git tarafından izlenen dosyaları ve yerel dallardan erişilebilen geçmişi ön taramadan geçir. `.env` kayıtlı değil. Anthropic anahtarı, GitHub belirteci, AWS erişim anahtarı, özel anahtar ve örnek dışı e-posta desenlerinde eşleşme bulunmadı. Bu sınırlı tarama, manuel gizlilik incelemesinin yerini tutmaz.

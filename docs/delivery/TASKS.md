@@ -1,10 +1,8 @@
 # Gönderim görevleri
 
-## Sıradaki
-
-- [ ] [Takip diliminde](../tracking/TASKS.md) gönderim hatalarını, ölçümleri ve sağlık uç noktalarını doğrula.
-
 ## Tamamlananlar
+
+- [x] Gönderim hatalarını, ölçümleri ve sağlık uç noktalarını doğrula. [Takip doğrulaması](../tracking/PLAN.md).
 
 - [x] Kanal başına hız sınırını, sınırlı yeniden denemeyi ve tekilleştirmeyi sağlayıcı hatası, gecikme, `429` ve kaybolan yanıtla doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-hız-sınırı-ve-güvenli-yeniden-deneme).
 

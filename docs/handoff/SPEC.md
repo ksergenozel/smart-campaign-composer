@@ -5,4 +5,12 @@
 - Değerlendiren kişi deponun temiz bir kopyasından uygulamayı başlatabilir ve testleri çalıştırabilir.
 - README, karar notları, incelenmiş ham yapay zekâ oturum kayıtları ve okunabilir bir commit geçmişi sun. Herkese açık depo bağlantısını yedi gün içinde e-postadaki tüm alıcıları yanıtlayarak ilet. Depoyu değerlendirme sonuna kadar açık tut.
 
-**Bonus:** Yok. Gerçek Claude ile deneme isteğe bağlıdır. Denediysen kanıtını README’ye ekle.
+## Son ürün kontrolü
+
+**Durum:** İncelemeye açık.
+
+- Varsayılan `docker compose up` ve örnek brief’in sonucu değişmez: bir sahte SMS ve bir sahte e-posta başarılı olur. Başlatma onay gerektirir. Ek servis, arayüz ayarı, API rotası veya gerçek sağlayıcı eklenmez.
+- Geliştirici, yalnızca yerel Compose ayarıyla deterministik bir hata senaryosu seçebilir. Önerilen senaryoda sahte SMS sağlayıcısı ilk denemede `429` döndürür ve yeniden denemede kabul eder; sahte e-posta sağlayıcısı kalıcı ret döndürür. Mevcut sağlayıcı gecikmesi korunur. Tek örnek kampanyada bekleyen yeniden deneme ve ardından `Gönderildi: 1`, `Başarısız: 1` görülür.
+- Hatalı ayar açık hata ile reddedilir. Sağlayıcı denemeleri mevcut bütçe, hız ve tekilleştirme kurallarından geçer. README’de anahtarsız çalıştırma komutu, beklenen sayaçlar ve varsayılan moda dönüş yer alır. Go testleri ve izole Compose tarayıcı kontrolü kanıtı kaydedilir.
+
+**Kapsam dışı:** Yeni kampanya özelliği, model karşılaştırması, oturum dışa aktarma veya maskeleme, uzak depoya yayın ve teslim e-postası. Gerçek Claude denemesi isteğe bağlıdır; önceki tek çağrı çiftinin kanıtı README’de kalır.
