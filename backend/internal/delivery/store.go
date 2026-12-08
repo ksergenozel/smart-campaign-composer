@@ -152,7 +152,9 @@ func (h *Handler) reserveAttempt(ctx context.Context, id int64) (int, error) {
 func (h *Handler) finishAttempt(ctx context.Context, id int64, state string, delay time.Duration) error {
 	_, err := h.db.ExecContext(ctx, `
 		UPDATE delivery_jobs SET status = $2,
-		    next_attempt_at = clock_timestamp() + $3 * interval '1 microsecond'
+		    next_attempt_at = CASE WHEN $2 = 'queued' THEN
+		        GREATEST(next_attempt_at, clock_timestamp() + $3 * interval '1 microsecond')
+		    ELSE clock_timestamp() END
 		WHERE id = $1`, id, state, (delay + time.Microsecond - 1).Microseconds())
 	return err
 }

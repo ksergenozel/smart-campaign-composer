@@ -47,7 +47,7 @@ Normal demoyu `Ctrl+C` ile durdur. Aynı dizinde hata modunu başlat:
 ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up
 ```
 
-Aynı brief ile **SMS metnini ve e-posta konusunu değiştir**, ardından onayla ve gönder. Önceden kabul edilen birebir aynı içerik atlanır; iki kanalın da hata senaryosuna girmesi için ikisinin içeriği farklı olmalı. İlk SMS denemesi `429` alır; ikinci deneme başarılı olur. E-posta ilk denemede kalıcı olarak reddedilir. Ekran önce **Yeniden deneme bekliyor: 1**, ardından **Gönderildi: 1** ve **Başarısız: 1** gösterir. Ölçümlere iki SMS ve bir e-posta denemesi eklenir.
+Aynı brief ile **SMS metnini ve e-posta konusunu değiştir**, ardından onayla ve gönder. Önceden kabul edilen birebir aynı içerik atlanır; iki kanalın da hata senaryosuna girmesi için ikisinin içeriği farklı olmalı. İlk SMS denemesi `429` alır; ikinci deneme başarılı olur. Sahte sağlayıcı bekleme tarihini yanıt vermeden önce kaydeder. İşçi sonucu yazamadan kapanırsa yeni işçi o tarihten önce tekrar çağrı yapmaz. E-posta ilk denemede kalıcı olarak reddedilir. Ekran önce **Yeniden deneme bekliyor: 1**, ardından **Gönderildi: 1** ve **Başarısız: 1** gösterir. Ölçümlere iki SMS ve bir e-posta denemesi eklenir.
 
 Varsayılana dönmek için `Ctrl+C`, ardından `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO= docker compose up` çalıştır. Veri silmek gerekmez.
 
