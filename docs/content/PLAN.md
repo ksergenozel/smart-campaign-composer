@@ -23,7 +23,17 @@
 
 **Anahtarsız sonuç:** Gerçek Go bağdaştırıcısı, önizleme API’si ve PostgreSQL ile `case` isteği `200` döndürdü. Ters sırada gelen üç koşul hem yanıtta hem kayıtlı önizlemede korundu; referans zamanı sabit test saati, sayaçlar `2/1/1` oldu. `ambiguous` ve `or-groups`, yalnız genel açıklama içeren `422` döndürdü ve yeni kayıt bırakmadı. Geçersiz operatör `502` döndürdü ve yeni kayıt bırakmadı. Yalnız geçici klonda satın alma koşulu sağlayıcı yanıtından çıkarılınca test eksik koşul nedeniyle başarısız oldu; koşul geri gelince geçti. Anahtarsız `make check` de geçti.
 
-**Canlı sonuç:** Üç örnekli ek çalışma henüz çalıştırılmadı; ayrı çağrı onayı bekliyor. [İlk canlı kitle ve taslak denemesi](../../README.md#gerçek-claude-ile-dene) ayrı kanıttır.
+## Canlı Claude kitle doğrulaması
+
+Ayrı onayla `a845556` sürümünde, taze 3.000 sahte kullanıcılı izole Compose projesinde `claude-haiku-5-5` (`low`) çalıştırıldı. [Katalogdaki](../../backend/internal/audience/testdata/briefs.json) üç sentetik brief, Nginx üzerinden `POST /api/audience/preview` uç noktasına birer kez gönderildi. Otomatik yeniden deneme yapılmadı.
+
+| Örnek | Beklenen | Gözlenen | API süresi | Yeni önizleme |
+| --- | --- | --- | --- | --- |
+| `case` | `200`, üç koşul, toplam/SMS/e-posta `2/1/1` | `200`; İstanbul, son 30 günde sepete ekleme var ve satın alma yok. Koşulların sırası karşılaştırmayı etkilemedi; eksik, fazla veya değişmiş koşul görülmedi. Sayılar `2/1/1`; saklanan kural yanıtla aynı. | 1,72 sn | 1 |
+| `ambiguous` | `422`, yalnız açıklama isteği | `422`, yalnız açıklama isteği; segment ve sayaç yok. | 1,32 sn | 0 |
+| `or-groups` | `422`, yalnız açıklama isteği | `422`, yalnız açıklama isteği; kısmi segment ve sayaç yok. | 1,11 sn | 0 |
+
+Beklenen üç sonuç da gözlendi. Son durumda PostgreSQL’de bir önizleme; sıfır onay, gönderim, iş ve sağlayıcı kabulü vardı. Taslak isteği yapılmadı. Prova kapsayıcıları, ağı ve volume’u kaldırıldı. Bu süreler birer istek üzerinden Nginx ve Go dahil ölçüldü; genel model doğruluğunu veya gecikmesini temsil etmez. [İlk canlı kitle ve taslak denemesi](../../README.md#gerçek-claude-ile-dene) ayrı kanıttır.
 
 ## İlk dilimin değişecek dosyaları
 

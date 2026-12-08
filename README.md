@@ -114,7 +114,7 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 **Canlı deneme kaydı:** Claude Haiku 5.5 (`claude-haiku-5-5`, `low`) ile örnek brief için bir kitle ve bir taslak isteği doğrulandı. Beklenen segment iki sahte kullanıcı buldu. Taslakta `done` öncesi 13 `delta` görüldü ve birleştirilen metin son taslakla eşleşti: SMS 110/160, konu 47/80, gövde 163 karakter. İlk parça yaklaşık 5,7 saniye, tamamlanma 6,2 saniye sürdü. Onay ve gönderim çalıştırılmadı. Bunlar tek denemenin ölçümleridir; model karşılaştırması değildir.
 
-**Anahtarsız doğrulama:** [Üç katalog örneğinin test kaydı](docs/content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula), sahte HTTP yanıtlarıyla koşul aktarımını, PostgreSQL kaydını ve açıklama sonuçlarını doğrular. Bu ayrı, üç örnekli canlı çalışma henüz yapılmadı.
+**Anahtarsız doğrulama:** [Üç katalog örneğinin test kaydı](docs/content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula), sahte HTTP yanıtlarıyla koşul aktarımını, PostgreSQL kaydını ve açıklama sonuçlarını doğrular. **Ek canlı kitle doğrulaması:** [Gerçek Claude ile üç örneğin sonuçları](docs/content/PLAN.md#canlı-claude-kitle-doğrulaması): çok koşullu brief `200` ve `2/1/1`; belirsiz brief ve desteklenmeyen gruplar arası VEYA `422`. Yalnız geçerli örnekte önizleme kaydedildi. Taslak, onay veya gönderim isteği yapılmadı.
 
 ## Bilinen sınırlamalar
 
