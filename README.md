@@ -6,7 +6,7 @@ Insider One case çalışması. Pazarlamacının brief’ini hedef kitleye ve ak
 
 ## 1. Kur
 
-Docker çalışıyor olmalı ve `docker compose version` yanıt vermeli. Test komutları için `make` gerekir. Yerel Go, Node, PostgreSQL veya Claude anahtarı gerekmez.
+Docker çalışıyor olmalı ve `docker compose version` yanıt vermeli. Yerel Go, Node, PostgreSQL veya Claude anahtarı gerekmez. `make` yoksa testleri de doğrudan Compose ile çalıştırabilirsin.
 
 Depoyu klonla ve içinde `compose.yaml` bulunan kök dizinde çalıştır:
 
@@ -81,7 +81,16 @@ make check
 - `make typecheck`: `vue-tsc` ve Go derleme kontrolü.
 - `make format-check`: Prettier ve `gofmt` kontrolü. `make format` dosyaları biçimlendirir.
 
-Tarayıcı demosu ayrı bir elle doğrulama adımıdır; `make test` tarayıcı başlatmaz. [Temiz kurulum ve klavye doğrulama kaydı](docs/handoff/PLAN.md) sonuçları içerir.
+### `make` yoksa yalnız Compose ile test
+
+```sh
+docker compose -f compose.test.yaml -p scc-review-test up --build --exit-code-from test --no-attach db
+docker compose -f compose.test.yaml -p scc-review-test down --volumes
+```
+
+İlk komut mevcut Go test imajını derler, geçici PostgreSQL’i başlatır ve `make test` ile aynı süiti çalıştırır. Test kapsayıcısının çıkış kodunu verir. Veritabanı logları test çıktısına karışmaz; gerekirse temizlemeden önce `docker compose -f compose.test.yaml -p scc-review-test logs db` ile okuyabilirsin. İkinci komutu test başarısız olsa da çalıştır. `-p scc-review-test` kaynakları demodan ayırır; bu adla bir proje zaten varsa iki komutta da başka bir ad kullan.
+
+Tarayıcı demosu ayrı bir elle doğrulama adımıdır; test süiti tarayıcı başlatmaz. [Temiz kurulum ve klavye doğrulama kaydı](docs/handoff/PLAN.md) sonuçları içerir.
 
 ## Mimari ve inceleme
 

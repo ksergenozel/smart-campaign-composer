@@ -1,10 +1,8 @@
 # Altyapı görevleri
 
-## Etkin görev
-
-- [ ] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [Kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır) · [TDD planı](PLAN.md#etkin-dilim-testleri-yalnız-docker-compose-ile-çalıştır).
-
 ## Tamamlananlar
+
+- [x] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-testleri-yalnız-docker-compose-ile-çalıştır).
 
 - [x] Arayüz ve sunucu için Docker tabanlı biçim, lint ve tip kontrolleri ekle. `make check` geçti; Vue şablon tipi, lint ve biçim hataları geçici kaynakla ayrıca doğrulandı. Bkz. [Kod kontrolleri](../../README.md#kod-kontrolleri).
 

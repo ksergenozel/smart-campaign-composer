@@ -13,6 +13,9 @@ services:
       timeout: 3s
       retries: 20
   test:
+    build:
+      context: ./backend
+      target: test
     image: smart-campaign-composer-test
     depends_on:
       db:

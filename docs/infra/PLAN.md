@@ -30,7 +30,7 @@
 
 Veritabanı kararı, şema geçişleri ve tekrar çalıştırılabilir başlangıç verisi kitle diliminde ele alınır ve teslimde aynı `docker compose up` akışından çalışır. Gerçek Claude entegrasyonu ayrı çekirdek dilimdir: anahtar yoksa sahte sağlayıcı, varsa Claude. Testler her zaman sahte sağlayıcıyla çalışır. Bonuslar çekirdek akış doğrulanana kadar bekler.
 
-## Etkin dilim: Testleri yalnız Docker Compose ile çalıştır
+## Tamamlanan dilim: Testleri yalnız Docker Compose ile çalıştır
 
 **Hedef:** [Onaylanan ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır) mevcut test Dockerfile’ı ve geçici PostgreSQL servisiyle sağla. Yeni test betiği, CI, yerel çalışma zamanı veya bağımlılık yok.
 
@@ -38,15 +38,17 @@ Veritabanı kararı, şema geçişleri ve tekrar çalıştırılabilir başlang�
 
 ### Kırmızı
 
-- [ ] Temiz yerel klonda `.env` olmadığını doğrula. Geçici bir Compose ek dosyasında yalnız `test.image` için benzersiz, yerelde olmayan bir etiket seç; hiçbir mevcut imajı silme. Ayrı test proje adıyla `docker compose -f compose.test.yaml -f <geçici-dosya> -p <prova-projesi> up --build --exit-code-from test` çalıştır. Beklenen hata: günlük, test imajının bulunmadığını ve mevcut tanımın onu derleyemediğini göstermeli. Aynı dosya ve proje adıyla `down --volumes` çalıştır.
+- [x] Temiz yerel klonda `.env` olmadığını doğrula. Geçici bir Compose ek dosyasında yalnız `test.image` için benzersiz, yerelde olmayan bir etiket seç; hiçbir mevcut imajı silme. Ayrı test proje adıyla `docker compose -f compose.test.yaml -f <geçici-dosya> -p <prova-projesi> up --build --exit-code-from test` çalıştır. Beklenen hata: günlük, test imajının bulunmadığını ve mevcut tanımın onu derleyemediğini göstermeli. Aynı dosya ve proje adıyla `down --volumes` çalıştır.
 
 ### Yeşil
 
-- [ ] `compose.test.yaml` içindeki `test` servisine `build.context: ./backend` ve `build.target: test` ekle. `image`, DB sağlık bağımlılığı ve `TEST_DATABASE_URL` kalsın. Doğrudan Compose yolu imajı derler; `make test` mevcut imajı ve otomatik temizlemeyi kullanmaya devam eder.
-- [ ] Aynı temiz klona değişen Compose dosyasını kopyala ve aynı komutu çalıştır. Önceden var olmayan imaj derlenmeli, PostgreSQL sağlıklı olduktan sonra aynı Go test süiti çalışmalı ve komut `0` dönmeli. `down --volumes` sonrasında test projesi kapsayıcıları, ağı ve volume’ları bulunmamalı.
-- [ ] Yalnız geçici klona `t.Fatal("Compose exit-code probe")` çağıran bir Go testi ekle. Aynı Compose komutuyla yeniden derle ve çalıştır; Go hatası çıktıda ve Compose çıkış kodu `1` olmalı. Sonrasında yine `down --volumes` çalıştır ve test kaynaklarının kalmadığını doğrula. Kasıtlı hatayı gerçek çalışma ağacına ekleme.
+- [x] `compose.test.yaml` içindeki `test` servisine `build.context: ./backend` ve `build.target: test` ekle. `image`, DB sağlık bağımlılığı ve `TEST_DATABASE_URL` kalsın. Doğrudan Compose yolu imajı derler; `make test` mevcut imajı ve otomatik temizlemeyi kullanmaya devam eder.
+- [x] Aynı temiz klona değişen Compose dosyasını kopyala ve aynı komutu çalıştır. Önceden var olmayan imaj derlenmeli, PostgreSQL sağlıklı olduktan sonra aynı Go test süiti çalışmalı ve komut `0` dönmeli. `down --volumes` sonrasında test projesi kapsayıcıları, ağı ve volume’ları bulunmamalı.
+- [x] Yalnız geçici klona `t.Fatal("Compose exit-code probe")` çağıran bir Go testi ekle. Aynı Compose komutuyla yeniden derle ve çalıştır; Go hatası çıktıda ve Compose çıkış kodu `1` olmalı. Sonrasında yine `down --volumes` çalıştır ve test kaynaklarının kalmadığını doğrula. Kasıtlı hatayı gerçek çalışma ağacına ekleme.
 
 ### Doğrulama
 
-- [ ] Geçici klonu kasıtlı test olmadan kullanarak README’deki doğrudan komutları ek Compose dosyası olmadan çalıştır. Testi ayrı proje adıyla başlat; temizleme komutunu başarı ve hata için belgeye koy. Önce ve sonra çalışan demodaki kapsayıcı kimliklerini ve PostgreSQL volume’unu karşılaştır; demo yeniden başlamamalı, volume değişmemeli.
-- [ ] Anahtarsız `make test` ve `make check` çalıştır. `make test` ile doğrudan Compose test çıktılarında aynı Go paketleri olmalı. Sonuçları burada kaydet, [görevi](TASKS.md) kapat ve yalnız ilgili dosyaları commit et. Yayın, birleştirme veya oturum kaydı değişikliği yapma.
+- [x] Geçici klonu kasıtlı test olmadan kullanarak README’deki doğrudan komutları ek Compose dosyası olmadan çalıştır. Testi ayrı proje adıyla başlat; temizleme komutunu başarı ve hata için belgeye koy. Önce ve sonra çalışan demodaki kapsayıcı kimliklerini ve PostgreSQL volume’unu karşılaştır; demo yeniden başlamamalı, volume değişmemeli.
+- [x] Anahtarsız `make test` ve `make check` çalıştır. `make test` ile doğrudan Compose test çıktılarında aynı Go paketleri olmalı. Sonuçları burada kaydet, [görevi](TASKS.md) kapat ve yalnız ilgili dosyaları commit et. Yayın, birleştirme veya oturum kaydı değişikliği yapma.
+
+**Sonuç:** Temiz klonda bulunmayan test imajı kırmızıda derlenemedi. Compose’a derleme hedefi eklenince aynı komut imajı üretti ve süit `0` döndürdü. Yalnız geçici klondaki kasıtlı Go hatasında Compose `1` döndürdü. README’nin ek dosyasız komutu ve `make test` aynı dokuz Go paketini çalıştırdı; `make check` geçti. Beklenen veritabanı hata testlerinin logları doğrudan komutta test çıktısına karışmaz; gerekirse `logs db` ile okunur. Prova kaynakları kaldırıldı ve çalışan demonun kapsayıcı kimlikleri, başlangıç zamanları ve PostgreSQL volume’u değişmedi.
