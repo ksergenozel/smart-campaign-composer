@@ -71,7 +71,7 @@ Başka değişkenler, koşullu şablonlar, serbest şablon motoru, alıcı bazı
 
 ## Claude dilimi: Kitle koşullarının korunduğunu doğrula
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 [Mevcut katalogdan](../../backend/internal/audience/testdata/briefs.json) üç örnek kullan. Model ve ayar sabit: `claude-haiku-5-5`, `low`. Ürün davranışını, promptu veya kural dilini bu dilimde değiştirme.
 

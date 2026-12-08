@@ -12,7 +12,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Uygulama doğrulamasını model kalitesinden ayrı ölç
 
-**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula).
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula).
 
 **Seçim ve gerekçe:** Mevcut katalogdan bir geçerli, bir belirsiz ve bir desteklenmeyen örnek seç. Anahtarsız test bağdaştırıcıyı ve PostgreSQL davranışını ölçer. Ayrı onaylı canlı deneme, sabit modelin gerçek brief koşullarını koruyup korumadığını gösterir. İki sonuç ayrı kaydedilir.
 

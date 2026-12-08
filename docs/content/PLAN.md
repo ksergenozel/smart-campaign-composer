@@ -4,7 +4,24 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
-## Değişecek dosyalar
+## Etkin dilim: Claude kitle koşullarını anahtarsız doğrula
+
+**Hedef:** [Onaylanan üç katalog örneğini](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula) gerçek Go bağdaştırıcısı ve PostgreSQL üzerinden doğrula. Bu adımda gerçek Claude çağrısı yok. Ürün kodu, prompt, kural sözlüğü, seed ve model ayarları değişmez.
+
+**Dosyalar:** `backend/internal/claude/audience_test.go`, `README.md`, `docs/content/PLAN.md` ve `docs/content/TASKS.md`. Mevcut `TestClaudeAudiencePreview` tablosunu genişlet; ayrı test sistemi kurma.
+
+### Kontrol ve olumsuz prova
+
+- [ ] `backend/internal/audience/testdata/briefs.json` içinden `case`, `ambiguous` ve `or-groups` örneklerini kimlikle seç. Sabit UTC zamanda seed çalıştır. Mevcut `httptest` sunucusu her istek için brief’in katalogdaki metin olduğunu kontrol etsin ve yalnız model yanıtını değiştirsin. Geçersiz operatör için mevcut `502` kapsamı korunsun.
+- [ ] `case` için üç beklenen koşulu sırası değiştirilmiş sağlayıcı yanıtıyla gönder. `200`, dolu `preview_id` ve `2/1/1` sayılarını doğrula. API’den ve aynı kimlikle PostgreSQL’den okunan koşullar, katalogdaki koşulların sırasız karşılaştırmasıyla eşleşmeli. Test, eksik, fazla, yinelenmiş veya değiştirilmiş koşulda başarısız olmalı. Saklanan referans zamanı sabit test saatiyle aynı olmalı. `ambiguous` ve `or-groups` için sağlayıcı `clarify` dönsün; API `422` ve genel açıklama yanıtı vermeli, kitle alanı dönmemeli ve yeni kayıt oluşmamalı.
+- [ ] Bu dilim uygulama hatası düzeltmez; önce yeni testlerin mevcut doğru davranışta çalıştığını gör. Ardından yalnız geçici test kopyasında `case` sağlayıcı yanıtından satın alma koşulunu çıkar, katalog beklentisini değiştirme. Yeni test koşul karşılaştırmasında kırmızı olmalı. Koşulu geri koy ve aynı testi yeniden çalıştır. Bu prova, modelin hatasını sunucunun doğal dilden kendiliğinden saptadığı anlamına gelmez.
+
+### Doğrulama
+
+- [ ] Anahtarsız `make check` çalıştır. Üç örneğin gözlenen durumunu, koşul ve kanal sayısı kontrollerini, olumsuz provanın sonucunu bu plana kaydet. README’den kayda bağlantı ver. Belgelerde mevcut tek canlı denemenin kanıtını koru; yeni üç örneğin canlı durumunu **çalıştırılmadı** olarak ayrı göster.
+- [ ] Yalnız anahtarsız adımı doğrulanmış olarak işaretle ve commit et. Genel kanıt görevi canlı kararına kadar açık kalır. En fazla üç canlı kitle isteği için ayrı onay al; bu plan API anahtarı kullanımı, dışa aktarma düzenlemesi, birleştirme veya yayın yetkisi vermez.
+
+## İlk dilimin değişecek dosyaları
 
 - `backend/internal/draft/handler.go` ve `handler_test.go`: Mevcut `POST /api/drafts` yanıtını NDJSON akışına çevir. Mevcut brief ayrıştırmasını ve nihai taslak doğrulamasını yeniden kullan. `backend/internal/draft/mock.go`: Sahte sağlayıcı üç alanın her biri için birden çok parça üretir; demo temposu burada kalır. Sağlayıcı imzası: `func(context.Context, string, func(field, text string) error) error`.
 - `frontend/src/api/drafts.ts`: `streamDraft(brief: string, signal: AbortSignal, onDelta: (field: keyof Draft, text: string) => void): Promise<Draft>`. Mevcut `Draft` alanları `sms`, `email_subject`, `email_body` olarak kalır.

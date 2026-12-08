@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] Sabit modelle üç katalog örneğinde kitle koşullarının korunduğunu doğrula ve yayımlanabilir kanıtı kaydet. [İncelemeye açık kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula). Canlı çağrı ayrı onay gerektirir.
+- [ ] Sabit modelle üç katalog örneğinde kitle koşullarının korunduğunu doğrula ve yayımlanabilir kanıtı kaydet. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula) · [Anahtarsız test planı](PLAN.md#etkin-dilim-claude-kitle-koşullarını-anahtarsız-doğrula). Canlı çağrı ayrı onay gerektirir.
 
 ## Sıradaki
 
