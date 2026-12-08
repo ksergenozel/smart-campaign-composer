@@ -1,8 +1,8 @@
 # Altyapı görevleri
 
-## Sıradaki
+## Etkin görev
 
-- [ ] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [Kapanış kanıtı](../handoff/PLAN.md#teslim-öncesi-açıkları-kapatma-sırası).
+- [ ] `make test` yanında yalnız Docker Compose ile aynı anahtarsız testleri çalıştırma yolunu doğrula. [İncelemeye açık kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır).
 
 ## Tamamlananlar
 

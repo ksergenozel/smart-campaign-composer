@@ -33,3 +33,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Arayüzde Vue/TypeScript destekli ESLint, Prettier ve `vue-tsc`; sunucuda Go’nun yerleşik `go vet`, `gofmt` ve `go build` komutlarını kullan. Kök dizindeki `make check`, biçim kontrolü, lint, tip denetimi ve testleri yerel dil araçları olmadan çalıştırır. `vue-tsc`, önceki `tsc` kontrolünün kapsamadığı Vue şablonlarını da denetler.
 
 **Alternatif ve bedeli:** Yalnızca Vite derlemesine veya editör tanılarına güvenmek, Vue şablon tiplerini tekrarlanabilir bir komutla doğrulamaz. Go için ayrı bir linter eklemek daha fazla kural sağlar; bu dilimde yerleşik analiz yeterli.
+
+## Mevcut test imajını Compose da derleyebilsin
+
+**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#altyapı-dilimi-testleri-yalnız-docker-compose-ile-çalıştır).
+
+**Seçim ve gerekçe:** Test Compose dosyası mevcut Dockerfile’ın `test` hedefini derleyebilsin. Doğrudan çağrı, `up --build --exit-code-from test` ile süitin sonucunu iletir; ayrı proje adı ve `down --volumes` demo kaynaklarını korur. `make test` geliştirici için otomatik temizlik yolunu korur.
+
+**Alternatif ve bedeli:** Yeni bir kabuk betiği temizlik komutunu otomatikleştirir ama ikinci bir giriş noktası ve kabuk bağımlılığı ekler. İmajı elle `docker build` ile hazırlamak bir Compose ayarını azaltır; değerlendiricinin komut sayısını ve imaj etiketiyle ilgili hata olasılığını artırır.
