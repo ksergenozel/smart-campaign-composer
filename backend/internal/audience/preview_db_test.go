@@ -71,10 +71,54 @@ func TestPreviewCountsChannelEligibility(t *testing.T) {
 					t.Errorf("%s = %s, want %d", key, fields[key], want)
 				}
 			}
-			if len(fields) != 5 || len(fields["preview_id"]) == 0 || len(fields["segment"]) == 0 || strings.Contains(response.Body.String(), "Demo ") || strings.Contains(response.Body.String(), "example.invalid") || strings.Contains(response.Body.String(), "+1202555") {
+			if len(fields) != 6 || len(fields["language_counts"]) == 0 || len(fields["preview_id"]) == 0 || len(fields["segment"]) == 0 || strings.Contains(response.Body.String(), "Demo ") || strings.Contains(response.Body.String(), "example.invalid") || strings.Contains(response.Body.String(), "+1202555") {
 				t.Errorf("preview included unexpected data: %s", response.Body)
 			}
 		})
+	}
+}
+
+func TestPreviewCountsByPreferredLanguage(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO users (id,first_name,city,phone,email,sms_opt_in,email_opt_in,preferred_language) VALUES
+		('private-both','Private name','İstanbul','+12025550101','private@example.invalid',true,true,'tr'),
+		('private-sms','Demo','İstanbul','+12025550102',NULL,true,false,'fr'),
+		('private-email','Demo','İstanbul',NULL,'email@example.invalid',false,true,'it'),
+		('other-language','Demo','İstanbul','+12025550103',NULL,true,false,'es'),
+		('unknown','Demo','İstanbul',NULL,'unknown@example.invalid',false,true,NULL),
+		('opted-out','Demo','İstanbul','+12025550104',NULL,false,false,'de'),
+		('no-contact','Demo','Ankara',NULL,'   ',true,true,'en')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		brief, want string
+	}{
+		{"Ankara'daki kullanıcılara kısa bir tanıtım gönder.", `[]`},
+		{"İstanbul test grubu", `[{"language":"es","sms_eligible_count":1,"email_eligible_count":0},{"language":"fr","sms_eligible_count":1,"email_eligible_count":0},{"language":"it","sms_eligible_count":0,"email_eligible_count":1},{"language":"tr","sms_eligible_count":1,"email_eligible_count":1},{"language":null,"sms_eligible_count":0,"email_eligible_count":1}]`},
+	} {
+		generate := func(ctx context.Context, brief string) ([]byte, error) {
+			if brief == "İstanbul test grubu" {
+				return []byte(`{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}`), nil
+			}
+			return GenerateCatalogSegment(ctx, brief)
+		}
+		handler := NewPreviewHandler(db, generate, func() time.Time { return seedTime })
+		body, err := json.Marshal(map[string]string{"brief": tc.brief})
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(string(body))))
+		var fields map[string]json.RawMessage
+		if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &fields) != nil || string(fields["language_counts"]) != tc.want {
+			t.Fatalf("want language distribution %s, got %d %s", tc.want, response.Code, response.Body)
+		}
+		for _, private := range []string{"private-both", "Private name", "example.invalid", "+1202555"} {
+			if strings.Contains(response.Body.String(), private) {
+				t.Errorf("preview exposed private recipient data: %s", response.Body)
+			}
+		}
 	}
 }
 

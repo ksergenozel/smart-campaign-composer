@@ -5,6 +5,7 @@
   {"id":"purchase","brief":"İstanbul'da son 30 günde alışveriş yapanlara teşekkür et.","expected_outcome":"accepted","expected_segment":{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]},{"event":"purchase","op":"exists","window":{"type":"last_days","days":30}}]},"expected_users":["seed-case-bought"]},
   {"id":"start","brief":"İstanbul'da son bir günde sepete ürün ekleyenlere hatırlatma gönder.","expected_outcome":"accepted","expected_segment":{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":1}}]},"expected_users":["seed-case-multi"]},
   {"id":"empty","brief":"Bolu'da son 30 günde alışveriş yapanlara teşekkür et.","expected_outcome":"accepted","expected_segment":{"conditions":[{"field":"city","op":"eq","values":["Bolu"]},{"event":"purchase","op":"exists","window":{"type":"last_days","days":30}}]},"expected_users":[]},
+  {"id":"languages","brief":"Antalya'daki kullanıcılara yeni koleksiyon için kısa bir tanıtım gönder.","expected_outcome":"accepted","expected_segment":{"conditions":[{"field":"city","op":"eq","values":["Antalya"]}]},"expected_users":["seed-10","seed-2","seed-4","seed-6"]},
   {"id":"ambiguous","brief":"Uygun müşterilere bir indirim gönder.","expected_outcome":"clarify"},
   {"id":"or-groups","brief":"İstanbul'da sepete ekleyenlere veya Ankara'da alışveriş yapanlara gönder.","expected_outcome":"clarify"}
 ]

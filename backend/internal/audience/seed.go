@@ -14,21 +14,22 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
 	defer tx.Rollback()
 	// Reserve a few stable users for catalog boundary cases; never reuse demo-* IDs.
 	if _, err = tx.ExecContext(ctx, `
-  INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in)
+  INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in,preferred_language)
   SELECT 'seed-'||i, 'Kullanıcı '||i, 'Demir', 'user-'||i||'@example.invalid',
          '+1202555'||lpad((100+i%100)::text,4,'0'),
-         (ARRAY['Bursa','Adana','Konya'])[1+i%3], i%2=0, i%4>=2
+         CASE WHEN i IN (2,4,6,10) THEN 'Antalya' ELSE (ARRAY['Bursa','Adana','Konya'])[1+i%3] END,
+         i%2=0, i%4>=2, CASE i WHEN 2 THEN 'tr' WHEN 4 THEN 'fr' WHEN 6 THEN 'it' END
   FROM generate_series(1,2992) i
   ON CONFLICT (id) DO NOTHING;
-  INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in) VALUES
-   ('seed-case-edge','Deniz','Özdemir',NULL,'+12025550101','İstanbul',true,false),
-   ('seed-case-multi','Ece','Yılmaz','ece@example.invalid',NULL,'İstanbul',false,true),
-   ('seed-case-bought','Can','Demir','can@example.invalid','+12025550103','İstanbul',true,true),
-   ('seed-case-past','Ada','Demir',NULL,NULL,'İstanbul',false,false),
-   ('seed-case-no-history','Ege','Demir',NULL,NULL,'İstanbul',false,false),
-   ('seed-case-no-event','Su','Demir',NULL,NULL,'İstanbul',false,false),
-   ('seed-case-ankara','Arda','Demir',NULL,NULL,'Ankara',false,false),
-   ('seed-case-izmir','İpek','Demir',NULL,NULL,'İzmir',false,false)
+  INSERT INTO users (id,first_name,last_name,email,phone,city,sms_opt_in,email_opt_in,preferred_language) VALUES
+   ('seed-case-edge','Deniz','Özdemir',NULL,'+12025550101','İstanbul',true,false,'tr'),
+   ('seed-case-multi','Ece','Yılmaz','ece@example.invalid',NULL,'İstanbul',false,true,'tr'),
+   ('seed-case-bought','Can','Demir','can@example.invalid','+12025550103','İstanbul',true,true,'tr'),
+   ('seed-case-past','Ada','Demir',NULL,NULL,'İstanbul',false,false,NULL),
+   ('seed-case-no-history','Ege','Demir',NULL,NULL,'İstanbul',false,false,NULL),
+   ('seed-case-no-event','Su','Demir',NULL,NULL,'İstanbul',false,false,NULL),
+   ('seed-case-ankara','Arda','Demir',NULL,NULL,'Ankara',false,false,NULL),
+   ('seed-case-izmir','İpek','Demir',NULL,NULL,'İzmir',false,false,NULL)
   ON CONFLICT (id) DO NOTHING`); err != nil {
 		return err
 	}

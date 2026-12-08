@@ -24,6 +24,9 @@ var personalization string
 //go:embed migrations/005_scheduled_send.sql
 var scheduledSend string
 
+//go:embed migrations/006_recipient_language.sql
+var recipientLanguage string
+
 func Open(ctx context.Context, dsn string) (*sql.DB, error) {
 	if dsn == "" {
 		return nil, errors.New("database URL is required")
@@ -51,7 +54,7 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)`); err != nil {
 		return err
 	}
-	for i, migration := range []string{deliveryReliability, audience, personalization, scheduledSend} {
+	for i, migration := range []string{deliveryReliability, audience, personalization, scheduledSend, recipientLanguage} {
 		var version int
 		err := tx.QueryRowContext(ctx, `INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING RETURNING version`, i+2).Scan(&version)
 		if errors.Is(err, sql.ErrNoRows) {

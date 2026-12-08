@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sort"
 	"time"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
@@ -20,6 +21,55 @@ type Preview struct {
 	ID          string    `json:"preview_id"`
 	Segment     Segment   `json:"segment"`
 	ReferenceAt time.Time `json:"-"`
+}
+
+type ChannelCounts struct {
+	SMS   int `json:"sms_eligible_count"`
+	Email int `json:"email_eligible_count"`
+}
+
+type LanguageCount struct {
+	Language *string `json:"language"`
+	ChannelCounts
+}
+
+func CountByLanguage(recipients []Recipient) []LanguageCount {
+	counts := make(map[string]*LanguageCount)
+	for _, recipient := range recipients {
+		if !recipient.SMS && !recipient.Email {
+			continue
+		}
+		language := recipient.Language
+		count := counts[language]
+		if count == nil {
+			count = &LanguageCount{}
+			if language != "" {
+				count.Language = &language
+			}
+			counts[language] = count
+		}
+		if recipient.SMS {
+			count.SMS++
+		}
+		if recipient.Email {
+			count.Email++
+		}
+	}
+	keys := make([]string, 0, len(counts))
+	for language := range counts {
+		if language != "" {
+			keys = append(keys, language)
+		}
+	}
+	sort.Strings(keys)
+	result := make([]LanguageCount, 0, len(counts))
+	for _, language := range keys {
+		result = append(result, *counts[language])
+	}
+	if unknown := counts[""]; unknown != nil {
+		result = append(result, *unknown)
+	}
+	return result
 }
 
 func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time) http.Handler {
@@ -57,17 +107,14 @@ func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byt
 		}
 		result := struct {
 			Preview
-			Count      int `json:"match_count"`
-			SMSCount   int `json:"sms_eligible_count"`
-			EmailCount int `json:"email_eligible_count"`
+			Count int `json:"match_count"`
+			ChannelCounts
+			Languages []LanguageCount `json:"language_counts"`
 		}{Preview: preview, Count: len(recipients)}
-		for _, recipient := range recipients {
-			if recipient.SMS {
-				result.SMSCount++
-			}
-			if recipient.Email {
-				result.EmailCount++
-			}
+		result.Languages = CountByLanguage(recipients)
+		for _, language := range result.Languages {
+			result.SMS += language.SMS
+			result.Email += language.Email
 		}
 		campaignhttp.WriteJSON(w, http.StatusOK, result)
 	})
