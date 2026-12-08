@@ -5,7 +5,7 @@
 - Compose; Vue uygulamasını, sunucuyu, birkaç bin sahte kullanıcıdan oluşan başlangıç verisini ve sahte gönderim sağlayıcısını ek kurulum gerektirmeden başlatır.
 - Testler, makinede Go veya Node kurulu olmadan ve gerçek API anahtarı gerektirmeden Docker içinde çalışır. Gerçek Claude bağdaştırıcısı `ANTHROPIC_API_KEY` kullanır; değişkeni `.env.example` dosyasında belgele.
 
-## Etkin dilim: API anahtarı olmadan taslak oluşturma
+## İlk dilim: API anahtarı olmadan taslak oluşturma
 
 Vue uygulamasını Docker içinde derle. Sayfa ve taslak API’si tarayıcıdan aynı kaynak ve tek dış port üzerinden erişilebilir olmalı. Bu, kampanya akışının ilk kontrol noktasıdır. Sunum şekli için [altyapı kararına](DECISIONS.md) bak.
 

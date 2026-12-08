@@ -5,6 +5,11 @@
 - Değerlendiren kişi deponun temiz bir kopyasından uygulamayı başlatabilir ve testleri çalıştırabilir.
 - README, karar notları, incelenmiş ham yapay zekâ oturum kayıtları ve okunabilir bir commit geçmişi sun. Herkese açık depo bağlantısını yedi gün içinde e-postadaki tüm alıcıları yanıtlayarak ilet. Depoyu değerlendirme sonuna kadar açık tut.
 
+## Değerlendirici rehberi
+
+- Ana README, temiz kurulumdan örnek brief’e, anahtarsız testlere ve inceleme noktalarına doğrudan yol gösterir. Varsayılan akışın ve hata modunun beklenen sonuçları, geri dönüş ve veri silme uyarısı görünür.
+- [Kanıt haritası](../README.md) case gereksinimlerini test ve doğrulama kayıtlarına bağlar. Geçmiş kararlar korunur, güncel davranışla çelişen durumlar düzeltilir. AI oturum incelemesi ve yayın açık kalır.
+
 ## Son ürün kontrolü
 
 **Durum:** Kabul edildi.

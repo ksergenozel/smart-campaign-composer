@@ -33,6 +33,14 @@
 - [x] Ayrı taze anahtarsız Compose projesinde varsayılan mod birer denemede iki kabul üretti. Geçici test projeleri ve volume’ları kapatıldı; çalışan demoya dokunulmadı. [README](../../README.md) çalıştırmayı, tekilleştirmeyi ve varsayılan moda dönüşü açıklıyor.
 - [x] `ANTHROPIC_API_KEY= make check` geçti. [Görev kaydı](TASKS.md) güncellendi. Claude çağrısı, yayın veya entegrasyon yapılmadı.
 
+## Değerlendirici rehberi
+
+**Hedef:** [Kabul ölçütlerini](SPEC.md#değerlendirici-rehberi) yalnız belge değişikliğiyle karşıla.
+
+- Ana README’yi kurulum, kopyalanabilir brief, klavye demosu, test ve mimari sırasına göre düzenle. `docs/README.md` ile gereksinimleri testlere bağla; güncel olmayan karar durumlarını düzelt.
+- Yerel belge bağlantıları doğrulandı. Özgün case içindekiler bağlantıları kaynak metni korumak için değişmedi.
+- **Sonuç:** `0b6f8c8` ürün sürümünün temiz klonunda `make test` ve `make check` geçti. `.env` olmadan `docker compose up`, 3.000 alıcı ekledi. Çalışan demoyla port çakışmaması için yalnızca host portu geçici olarak kaldırıldı. Docker Chromium klavye akışında README’deki brief `2/1/1` sayıları, akan taslak, geçersiz değişken reddi, kişiselleştirme, açık onay ve iki kabul üretti. Aynı veritabanında SMS ve e-posta konusu değiştirilince hata modu bir yeniden deneme, bir başarı ve bir kalıcı ret gösterdi. Varsayılan moda geçince üç kabul kaydı korundu. Deneme kaynakları kapatıldı; mevcut demoya ve AI oturum kayıtlarına dokunulmadı.
+
 ## Yayın öncesi kontroller
 
 - [x] Git tarafından izlenen dosyaları ve yerel dallardan erişilebilen geçmişi ön taramadan geçir. `.env` kayıtlı değil. Anthropic anahtarı, GitHub belirteci, AWS erişim anahtarı, özel anahtar ve örnek dışı e-posta desenlerinde eşleşme bulunmadı. Bu sınırlı tarama, manuel gizlilik incelemesinin yerini tutmaz.

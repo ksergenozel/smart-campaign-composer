@@ -1,6 +1,6 @@
 # Altyapı planı
 
-**Durum:** Uygulandı ve Docker ile tarayıcıda doğrulandı. Bkz. [etkin görev](TASKS.md), [kabul ölçütleri](SPEC.md) ve [altyapı kararları](DECISIONS.md).
+**Durum:** Uygulandı ve Docker ile tarayıcıda doğrulandı. Bkz. [tamamlanan görevler](TASKS.md), [kabul ölçütleri](SPEC.md) ve [altyapı kararları](DECISIONS.md).
 
 **Hedef:** Tek komutla açılan Vue ekranından kampanya isteği gönder ve API anahtarı olmadan doğrulanmış SMS ve e-posta taslağını gör.
 

@@ -14,7 +14,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Durum:** Kabul edildi.
 
-**Seçim ve gerekçe:** `approvals` doğrulanmış segmenti ve onaylı metni değişmez olarak saklar. `deliveries` bir onayla başlatılan gönderimi temsil eder (`approval_id` benzersiz). `delivery_jobs` alıcı ve kanal başına bir iş saklar (`delivery_id`, `recipient_id`, `channel` birleşimi benzersiz). Gönderimi ve tüm işlerini tek işlemde yaz. Sıfır alıcılı gönderimin de kimliği kalır. Canlı sayaçları işlerden hesapla; işçi onaylanan metni okur.
+**Seçim ve gerekçe:** `approvals` doğrulanmış segmenti ve onaylı metni değişmez olarak saklar. `deliveries` bir onayla başlatılan gönderimi temsil eder (`approval_id` benzersiz). `delivery_jobs` alıcı ve kanal başına bir iş saklar (`delivery_id`, `recipient_id`, `channel` birleşimi benzersiz). Gönderimi ve tüm işlerini tek işlemde yaz. Sıfır alıcılı gönderimin de kimliği kalır. Canlı sayaçları işlerden hesapla. [Kişiselleştirme kararıyla](../DECISIONS.md#kişiselleştirilmiş-metni-iş-başlamadan-sabitle) işçi, iş kaydında sabitlenen alıcıya özel metni kullanır.
 
 **Alternatif ve bedeli:** Onay ile gönderimi aynı kayıtta tutmak bir tabloyu azaltır, ancak açık başlatma adımını ve sıfır alıcılı gönderimleri onay kaydının değişken durumuna bağlar. Ayrı `campaigns` tablosunu, taslağı yeniden açma veya onayları tek kampanya altında gruplama ihtiyacı oluşana kadar ertele. Bu dilim aynı onay altında çift iş açılmasını önler. Farklı onaylar için bkz. [mesaj tekrarını önleme kararı](#yeniden-deneme-ve-mesaj-tekrarını-ayrı-ele-al).
 
