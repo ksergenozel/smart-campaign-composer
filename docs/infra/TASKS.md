@@ -6,6 +6,8 @@
 
 ## Tamamlananlar
 
+- [x] NDJSON ve kayıt kuyruğu sınırlarını Docker’da test et. [Doğrulama](PLAN.md#ön-yüz-sınır-testleri).
+
 - [x] Kampanya çalışma alanı: kalıcı taslak, beş adım, kullanılabilir demo ve kişiselleştirme editörü. [Doğrulama kaydı](CAMPAIGN-WORKSPACE.md#doğrulama-kaydı).
 - [x] GitHub Actions workflow’unu ekle ve anahtarsız kontrol komutunu yerelde doğrula. [Doğrulama kaydı](PLAN.md#github-actions-yerel-doğrulaması).
 

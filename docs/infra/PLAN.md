@@ -6,6 +6,12 @@
 
 **Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Onaylanan sürümler: Go 1.27, Node 24, Vue 3.5.47, Vite 8.4.1, Vue eklentisi 6.1.1, TypeScript 6.0.3 ve Nginx `stable-alpine`. Ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi yok.
 
+## Ön yüz sınır testleri
+
+[Ölçüt](SPEC.md#altyapı-dilimi-ön-yüz-sınır-testleri). `frontend/src/api/drafts.test.ts` gerçek `Response` ve `ReadableStream` kullanır. `frontend/src/workspace.test.ts`, Vue yaşam döngüsünü ve kontrollü HTTP yanıtlarını kullanarak ikinci isteğin yeni sürümü beklediğini ve HTTP hatasının `error` durumuna geçtiğini doğrular. Vitest `5.1.2` Node 24 ve Vite 8 ile uyumlu; DOM paketi yok. `Makefile`, testleri var olan frontend imajında `make check` kapsamında çalıştırır.
+
+**Sonuç:** Geçici bozma denemelerinde parça birleştirme ve etkin kaydı bekleme testleri beklendiği gibi başarısız oldu. Ürün kodu geri alındı. `make check` içinde 6 Vitest testi ve Go/PostgreSQL süiti, ayrıca `make test-browser` geçti. Workflow dosyası değişmedi.
+
 ## GitHub Actions yerel doğrulaması
 
 **Hedef:** [Onaylanan CI davranışını](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama) mevcut Docker tabanlı kontrollerle sağla. Yeni test süiti, çalışma zamanı, dağıtım veya depo ayarı ekleme.

@@ -1,4 +1,4 @@
-.PHONY: test test-browser lint typecheck format format-check check frontend-tools backend-tools
+.PHONY: test test-browser test-frontend lint typecheck format format-check check frontend-tools backend-tools
 
 test: backend-tools
 	@set -eu; project="scc-test-$$$$"; \
@@ -9,6 +9,9 @@ test: backend-tools
 
 test-browser:
 	sh tests/browser/run.sh
+
+test-frontend: frontend-tools
+	docker run --rm smart-campaign-composer-frontend-tools npm test
 
 lint: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run lint
@@ -26,7 +29,7 @@ format-check: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run format:check
 	docker run --rm smart-campaign-composer-test sh -ec 'files=$$(gofmt -l .); test -z "$$files" || { printf "%s\n" "$$files"; exit 1; }'
 
-check: format-check lint typecheck test
+check: format-check lint typecheck test-frontend test
 
 frontend-tools:
 	docker build --target source --tag smart-campaign-composer-frontend-tools frontend
