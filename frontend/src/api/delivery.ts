@@ -2,6 +2,7 @@ import { personalizationError } from './approvals'
 
 export type DeliveryStatus = {
   delivery_id: string
+  scheduled_at?: string
   queued: number
   processing: number
   retrying: number
@@ -13,12 +14,21 @@ export type DeliveryStatus = {
 
 export async function startDelivery(
   approvalID: string,
+  scheduledAt?: string,
 ): Promise<DeliveryStatus> {
   const response = await fetch('/api/deliveries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ approval_id: approvalID }),
+    body: JSON.stringify({
+      approval_id: approvalID,
+      scheduled_at: scheduledAt,
+    }),
   })
+  if (response.status === 400) {
+    const result = await response.json()
+    if (result.code === 'invalid_schedule')
+      throw new Error('Gelecekte bir UTC tarih ve saat gir.')
+  }
   if (response.status === 422) {
     const result = await response.json()
     throw new Error(personalizationError(result.code))

@@ -14,9 +14,10 @@ import (
 var (
 	errFreshPreview          = errors.New("fresh audience preview required")
 	errFreshTemplateApproval = errors.New("fresh template approval required")
+	errInvalidSchedule       = errors.New("scheduled time is not in the future")
 )
 
-func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot approval.Snapshot) (Status, error) {
+func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot approval.Snapshot, due *time.Time) (Status, error) {
 	if snapshot.PreviewID == "" || (!snapshot.TemplateValidated && snapshot.Draft.UsesTemplate()) {
 		var id string
 		err := h.db.QueryRowContext(ctx, `SELECT id FROM deliveries WHERE approval_id = $1`, approvalID).Scan(&id)
@@ -41,10 +42,10 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	}
 	defer tx.Rollback()
 
-	var result Status
+	result := Status{ScheduledAt: due}
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO deliveries (id, approval_id) VALUES ($1, $2)
-		ON CONFLICT (approval_id) DO NOTHING RETURNING id`, rand.Text(), approvalID).Scan(&result.DeliveryID)
+		INSERT INTO deliveries (id, approval_id, scheduled_at) VALUES ($1, $2, $3)
+		ON CONFLICT (approval_id) DO NOTHING RETURNING id`, rand.Text(), approvalID, due).Scan(&result.DeliveryID)
 	if errors.Is(err, sql.ErrNoRows) {
 		// The conflicting transaction committed the delivery and all its jobs together.
 		if err := tx.QueryRowContext(ctx, `SELECT id FROM deliveries WHERE approval_id = $1`, approvalID).Scan(&result.DeliveryID); err != nil {
@@ -59,12 +60,23 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 		return Status{}, err
 	}
 
+	if due != nil {
+		var future bool
+		if err := tx.QueryRowContext(ctx, `SELECT $1::timestamptz > clock_timestamp()`, due).Scan(&future); err != nil {
+			return Status{}, err
+		}
+		if !future {
+			return Status{}, errInvalidSchedule
+		}
+	}
+
 	users, err := audience.MatchingUsers(ctx, tx, preview.Segment, preview.ReferenceAt)
 	if err != nil {
 		return Status{}, err
 	}
 	_, err = approval.RenderMessages(snapshot.Draft, users, func(msg approval.RenderedMessage) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body) VALUES ($1, $2, $3, $4, $5)`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body)
+		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body, next_attempt_at)
+			VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()))`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body, due)
 		if err == nil {
 			result.Queued++
 		}
@@ -81,10 +93,13 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 
 func (h *Handler) readStatus(ctx context.Context, id string) (Status, error) {
 	var result Status
-	err := h.db.QueryRowContext(ctx, `SELECT d.id, `+jobCountColumns+`
+	err := h.db.QueryRowContext(ctx, `SELECT d.id, d.scheduled_at, `+jobCountColumns+`
 		FROM deliveries d LEFT JOIN delivery_jobs j ON j.delivery_id = d.id
 		WHERE d.id = $1 GROUP BY d.id`, id).
-		Scan(append([]any{&result.DeliveryID}, result.destinations()...)...)
+		Scan(append([]any{&result.DeliveryID, &result.ScheduledAt}, result.destinations()...)...)
+	if result.ScheduledAt != nil {
+		*result.ScheduledAt = result.ScheduledAt.UTC()
+	}
 	return result, err
 }
 

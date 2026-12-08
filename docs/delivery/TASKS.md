@@ -1,10 +1,8 @@
 # Gönderim görevleri
 
-## Etkin görev
-
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre tek seferlik zamanlanmış gönderimi doğrula. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim) · [TDD planı](PLAN.md#etkin-dilim-tek-seferlik-zamanlanmış-gönderim).
-
 ## Tamamlananlar
+
+- [x] Tek seferlik UTC gönderimini mevcut PostgreSQL kuyruğuna ekle ve klavyeyle doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).
 
 - [x] `429` sonrasında işçi sonucu yazamadan kapanırsa sağlayıcının istediği beklemeyi koru. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-kapanmada-429-beklemesini-koru).
 

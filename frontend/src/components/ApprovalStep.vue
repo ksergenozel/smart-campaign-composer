@@ -18,10 +18,11 @@ defineProps<{
 const emit = defineEmits<{
   edit: [field: keyof Draft, value: string]
   approve: []
-  send: []
+  send: [scheduledAt?: string]
   back: []
 }>()
 const heading = ref<HTMLHeadingElement>()
+const schedule = ref('')
 
 onMounted(() => heading.value?.focus())
 
@@ -107,6 +108,23 @@ function edit(field: keyof Draft, event: Event) {
               : 'Gönderimi başlat'
         }}
       </button>
+      <template v-if="approved && !dispatched">
+        <label for="delivery-schedule">Gönderim tarihi ve saati (UTC)</label>
+        <input
+          id="delivery-schedule"
+          v-model="schedule"
+          type="datetime-local"
+          :readonly="startingDelivery"
+          @keydown.enter.prevent
+        />
+        <button
+          type="button"
+          :aria-disabled="startingDelivery"
+          @click="emit('send', schedule ? `${schedule}:00Z` : '')"
+        >
+          Gönderimi zamanla
+        </button>
+      </template>
       <button
         type="button"
         :aria-disabled="pending || startingDelivery"

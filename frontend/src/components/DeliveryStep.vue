@@ -20,6 +20,16 @@ const empty = computed(
       status.value.skipped ===
     0,
 )
+const plan = computed(() =>
+  status.value.scheduled_at ? new Date(status.value.scheduled_at) : undefined,
+)
+const planLabel = computed(() =>
+  plan.value?.toISOString().slice(0, 16).replace('T', ' '),
+)
+const now = ref(Date.now())
+const scheduled = computed(
+  () => pending.value > 0 && plan.value && plan.value.getTime() > now.value,
+)
 const controller = new AbortController()
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -29,6 +39,7 @@ function schedulePoll() {
 
 async function poll() {
   if (polling.value || controller.signal.aborted) return
+  now.value = Date.now()
   polling.value = true
   try {
     const current = await getDelivery(
@@ -66,7 +77,9 @@ onUnmounted(() => {
     <p>Adım 5 / 5</p>
     <h2 id="delivery-heading" ref="heading" tabindex="-1">Gönderim</h2>
     <p>Bu bir sahte gönderimdir. Gerçek mesaj gönderilmez.</p>
+    <p v-if="planLabel">Planlanan zaman: {{ planLabel }} UTC</p>
     <div role="status">
+      <p v-if="scheduled">Zamanlandı</p>
       <p>Kuyrukta: {{ status.queued }}</p>
       <p v-if="status.processing">İşleniyor: {{ status.processing }}</p>
       <p v-if="status.retrying">

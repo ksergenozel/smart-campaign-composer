@@ -164,13 +164,13 @@ async function approve() {
   }
 }
 
-async function sendApproved() {
+async function sendApproved(scheduledAt?: string) {
   const id = approvalID.value
   if (!id || approvalPending.value || deliveryPending.value) return
   deliveryPending.value = true
   approvalError.value = ''
   try {
-    deliveryStatus.value = await startDelivery(id)
+    deliveryStatus.value = await startDelivery(id, scheduledAt)
     dispatchedApprovalID.value = id
   } catch (error) {
     approvalError.value =

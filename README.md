@@ -39,6 +39,12 @@ Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kulla
 - **Tekilleştirme:** Gönderim ekranından geri dönüp **Gönderimi izle** ile aynı gönderimi açabilirsin. Yeni iş oluşmaz. Aynı son metinleri ayrı bir onayla tekrar gönderirsen daha önce kabul edilen işler **Atlandı** görünür.
 - **Kitle hatası:** Brief adımında `Uygun müşterilere bir indirim gönder.` yaz. Demo açıklama ister; önceki kitleyi kullanmaz. Başka örnekler ve beklenen sonuçlar [brief kataloğunda](backend/internal/audience/testdata/briefs.json).
 
+### Tek seferlik zamanlanmış gönderim
+
+Onaydan sonra **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; iki kabul görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
+
+Alıcılar ve kişiselleştirilmiş metin planlama anında sabitlenir. İşçi her çağrıdan önce güncel kanal uygunluğunu kontrol eder. Plan, uygulama yeniden başlasa da PostgreSQL’de kalır. Planlanan saat en erken başlama anıdır. Tek seferlik plan iptal edilemez veya yeniden zamanlanamaz. [Doğrulama kaydı](docs/delivery/PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).
+
 ### Yeniden deneme ve kalıcı ret
 
 Normal demoyu `Ctrl+C` ile durdur. Aynı dizinde hata modunu başlat:
@@ -122,4 +128,4 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 - Anahtarsız kitle modu katalogdaki metinleri tanır; serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
 - Gönderim yerel demoda tek Go işçisiyle çalışır. 100 çağrı/s bir üst sınırdır, kapasite hedefi değildir. Bilinçli tekrar gönderme, gerçek mesaj sağlayıcısı, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
-- Zamanlanmış gönderim, A/B varyantları ve alıcı diline göre içerik henüz eklenmedi. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
+- A/B varyantları ve alıcı diline göre içerik henüz eklenmedi. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.
