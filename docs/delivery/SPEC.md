@@ -24,7 +24,7 @@
 
 Bu ilk dilimde yalnızca sahte sağlayıcı ve mevcut örnek veri ile uçtan uca gönderim gösterilir. Kalıcı kuyruk, kanal başına 100 mesaj/s sınırı, sınırlı yeniden deneme, denemeler arası teslimat tekilleştirmesi ve sağlayıcının `429` senaryoları sonraki çekirdek güvenilirlik dilimine aittir. Ölçümler ve sağlık kontrolü [takip diliminde](../tracking/SPEC.md) tamamlanır.
 
-**Ertelenen bonus:** Zamanlanmış gönderim.
+**Bonus:** [Zamanlanmış gönderim](#bonus-tek-seferlik-zamanlanmış-gönderim) ayrı dilimde ele alınır.
 
 ## Kalıcılık dilimi: Onaylar ve gönderim
 
@@ -81,3 +81,16 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 - `make test` gerçek PostgreSQL’de `429` döndükten ve işçi sonucu yazmadan önce işçiyi durdurur. Yeni işçi aynı işi erken çağırmaz; doğru zamanda ve kalan bütçeyle aynı iş kimliğini kullanır. Normal `429` senaryosu ve kayıp kabul yanıtı testleri geçmeye devam eder.
 
 **Kapsam dışı:** Kanala yayılan `429` geri çekilmesi, gerçek sağlayıcı, çoklu işçi, yeni kullanıcı ayarı, arayüz veya API sözleşmesi değişikliği.
+
+## Bonus: Tek seferlik zamanlanmış gönderim
+
+**Durum:** İncelemeye açık.
+
+- Yalnız geçerli onayla, mevcut **Gönderimi başlat** akışı veya tek seferlik **Gönderimi zamanla** seçilebilir. Gelecek tarih ve saat klavyeyle girilir. İlk dilimde giriş ve gösterim **UTC** kullanır; alan etiketinde bu açıkça yazılır. API saat dilimi içeren bir zaman alır ve zaman noktasını saklar. Durum ekranında kayıtlı tarih, saat ve `UTC` görünür.
+- Zaman verilmezse mevcut hemen gönderim davranışı değişmez. Yeni bir gönderim için hatalı, saat dilimi eksik veya sunucuya göre gelecekte olmayan zaman reddedilir; gönderim ve işler oluşmaz. Kullanıcı seçtiği zamanı düzeltebilir, onay ve metin korunur.
+- **Zamanlama anında** onaylı kitle kuralını kayıtlı referans zamanı ile çalıştır; uygun alıcıları ve kişiselleştirilmiş nihai metni mevcut kurallarla seç. Gönderim zamanı ve işler tek işlemde saklanır. Daha sonra kitleye katılan alıcı eklenmez, metin yeniden üretilmez. İlk ve sonraki her çağrıdan önce [güncel kanal uygunluğu](#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle) yine kontrol edilir.
+- İşçi planlanan andan önce sağlayıcı çağırmaz veya deneme hakkı ayırmaz. Hazır başka işler ilerler. Tarih, API ve işçi yeniden başladığında korunur; süreç planlanan anda kapalıysa geri geldiğinde iş işlenebilir. Planlanan zaman en erken başlama anıdır; tam o anda teslim garantisi değildir.
+- Bir onaydan yalnız bir gönderim oluşur. Tekrarlanan veya eşzamanlı başlatma istekleri ilk kaydın kimliğini ve zamanını döndürür, yeni iş açmaz ve zamanı değiştirmez. Aynı zamanla yapılan tekrar, o saat artık geçmiş olsa da mevcut gönderimi açar. Bekleme sırasında **Zamanlandı** ve kayıtlı saat görünür; durum ekranından geri dönmek planı iptal etmez. Sıfır uygun alıcıda mevcut açıklama korunur ve çağrı yapılmaz.
+- Gerçek PostgreSQL ile erken çağrı olmadığını, yeniden başlatmayı, hazır işlerin ilerlemesini, izin değişikliğini ve aynı onayla tek plan oluştuğunu doğrula. Anahtarsız klavye provasında zamanlanmış akışı ve mevcut hemen gönderim akışını çalıştır.
+
+**Kapsam dışı:** Tekrarlayan takvim, yeniden zamanlama, iptal, yeni işçi veya zamanlayıcı servisi, gerçek gönderim ve diğer bonuslar.

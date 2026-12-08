@@ -65,3 +65,11 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 **Seçim ve gerekçe:** Aynı PostgreSQL’i kullanan sahte sağlayıcı, `429` dönmeden önce ilgili işin mevcut `next_attempt_at` alanını yalnız ileri alır. Mevcut alan işi zaten bekletir; yeni tablo, kabul kaydı veya sayaç gerekmez. İşçi normal gecikme hesabını sürdürür ve daha geç kalıcı tarihi kısaltmaz. Sağlayıcı ile işçinin aynı depoyu kullanması bu demo için bilinçli bir sınırdır.
 
 **Alternatif ve bedeli:** Sonucu yalnız işçide kaydetmek kapanma aralığını bırakır. Kurtarma sırasında her işe sabit bir süre eklemek gerçek `Retry-After` değerini korumaz ve gereksiz bekleme yaratır. Sağlayıcıya ayrı olay tablosu açmak farklı sağlayıcılar veya bağımsız günlük gerektiğinde işe yarar; tek sahte sağlayıcı için ek şema ve uzlaştırma yükü getirir.
+
+## Alıcıları zamanlama anında belirle
+
+**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).
+
+**Seçim ve gerekçe:** Planlama sırasında mevcut onaylı kural ve referans zamanı ile alıcıları seç, nihai metinleri sabitle. Gönderimin planlanan zamanını sakla ve işlerin ilk `next_attempt_at` değerinde aynı zamanı kullan. Mevcut işçi zamanı gelen işleri seçmeye ve her denemede güncel kanal uygunluğunu denetlemeye devam eder. Yeniden deneme saati değişse de ilk plan kaybolmaz.
+
+**Alternatif ve bedeli:** Alıcıları planlanan saatte seçmek o anki kitleyi yansıtır, ancak onay ve planlama sırasında gösterilenden farklı alıcılar ekleyebilir. Ayrıca iş oluşturmayı zamanlayan ayrı bir adım gerektirir. Mevcut kuyrukla ilk dilimi tamamla; dinamik segment ve yeniden planlamayı bu bonusa ekleme.

@@ -1,8 +1,8 @@
 # Gönderim görevleri
 
-## Sıradaki
+## Etkin görev
 
-- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre tek seferlik zamanlanmış gönderimi doğrula. Alıcıların ne zaman belirleneceğini ve izin kontrolünü kabul ölçütlerinde kesinleştir.
+- [ ] [Bonus sırasına](../handoff/PLAN.md#bonus-sırası) göre tek seferlik zamanlanmış gönderimi doğrula. [İncelemeye açık kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).
 
 ## Tamamlananlar
 
