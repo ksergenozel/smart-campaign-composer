@@ -89,6 +89,10 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		var result Status
 		result, err = h.enqueue(r.Context(), input.ApprovalID, snapshot, due)
+		if errors.Is(err, errCampaignChanged) {
+			campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "campaign_changed"})
+			return
+		}
 		if errors.Is(err, errInvalidSchedule) {
 			writeInvalidSchedule(w)
 			return

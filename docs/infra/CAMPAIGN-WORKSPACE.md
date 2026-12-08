@@ -1,0 +1,23 @@
+# Kampanya çalışma alanı
+
+**Kapsam:** Onaylanan ürün revizyonu. Yerel tek kullanıcı demosu; hesaplar, çok kiracılı erişim, gerçek gönderim ve canlı Claude denemesi kapsam dışı. Mevcut onay, kuyruk, yeniden deneme, tekilleştirme, A/B ve UTC zamanlama kuralları korunur.
+
+## Kampanyalar ve beş adım
+
+Kampanyalar ana sayfası yeni taslak açar ve mevcut taslağı veya gönderimi yeniden açar. Ayrı URL’leri olan **Brief → Kitle → İçerik → Önizleme ve onay → Gönderim** adımlarının üstte durumu görünür. Klavye odağı yeni adıma taşınır. Tamamlanan erişilebilir adımlar açılabilir; eksik adım ileri URL ile atlanamaz. PostgreSQL son kaydedilen adımı, başlığı, brief’i, seçimleri ve tamamlanmış/düzenlenmiş metinleri saklar. Kısmi akış kaydedilmez; yarıda kalan üretim açık eylemle devam eder. Kaydetme durumu ve çatışma ekranda görünür; eski bir sekme yeni kayıt üzerine yazamaz.
+
+Brief değişirse kitle ve devamındaki sonuçlar geçersiz olur. Dil/A/B ve içerik değişiklikleri yeniden onay gerektirir. Onay ve kampanya bağlantısı sunucuda birlikte kaydedilir. Gönderim mevcut onaydan açılır ve tekrar açıldığında aynı gönderim okunur; başlamış kampanya düzenlenemez. Geri gitmek veya yenilemek Claude çağırmaz. Onay ve gönderim güncel alıcı koşullarını denetler. Yeni canlı API isteği veya eski teslimatları yeni kampanya gibi aktarma yok.
+
+**Kırmızı → yeşil:** Yeni `internal/workspace` PostgreSQL HTTP testleriyle oluştur/listele/oku/kaydet, sürüm çatışması, geçersiz ileri adım, onay bağlantısı ve gönderim kilidini kanıtla. `009_campaign_workspace.sql`, onay ve teslim API’leri ile Vue adımlarını bağla. Yenileme, geri dönüş ve bağlı teslimatı izole Chromium’da doğrula.
+
+## Anahtarsız demo ve kitle
+
+Üst çubuk gerçek sunucu yapılandırmasını gösterir. Anahtarsız mod boş olmayan her brief’i kabul eder. Açıkça etiketlenen güvenli demo segmenti seçilir; gerçek yorum yapılmış veya tüm kullanıcılar dahil edilmiş gibi gösterilmez. Tek ve karma dil örneklerinde yüzlere yakın gerçek seed eşleşmesi, farklı kanal izinleri ve ad uzunlukları gösterilir. Küçük kenar durumları testte korunur. Segment koşulları ayrı rozetlerdir. Doğrudan dil seçenekleri yalnız kitlede bulunan desteklenen dillerdir. Yedek dil seçiminde desteklenen diğer diller de kullanılabilir; bilinmeyen alıcılar varsayılan dışarıdadır.
+
+**Kırmızı → yeşil:** Anahtarsız serbest brief, sabit sınırlı demo kuralı, seed dağılımı ve tekrar başlatma testleri. `audience` sayımı ve Vue dil alanını güncelle; tek/karma kitleyi Chromium’da doğrula.
+
+## Editör ve son doğrulama
+
+SMS, konu ve gövdede Ad/Soyad eylemleri imleçte yer tutucu ekler. Onay öncesi kontrol, sunucuda aynı render yolunu kullanarak dil/varyant başına en uzun uygun metni ve hata durumunu gösterir. Kişisel bilgi veya yeni onay kaydı üretmez. Düzenleme eski kontrolü geçersiz kılar. Worker kuralları değişmez.
+
+**Kırmızı → yeşil:** Gerçek PostgreSQL ile farklı alıcı ad uzunlukları, yedek dil, A/B, taşma ve onaysız kontrolü test et. Klavyeyle imlece ekleme ve yenileme sonrası düzenlemeyi prova et. `ANTHROPIC_API_KEY= make check`, izole Compose/Chromium ve eski şema yükseltmesi sonrası README’yi güncelle. Son ürünü yerel demo olarak başlat; `master`, push, yayın ve oturumlar ayrı kalır.

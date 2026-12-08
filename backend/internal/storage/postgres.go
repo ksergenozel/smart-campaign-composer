@@ -33,6 +33,9 @@ var languageApproval string
 //go:embed migrations/008_delivery_variant.sql
 var deliveryVariant string
 
+//go:embed migrations/009_campaign_workspace.sql
+var campaignWorkspace string
+
 func Open(ctx context.Context, dsn string) (*sql.DB, error) {
 	if dsn == "" {
 		return nil, errors.New("database URL is required")
@@ -60,7 +63,7 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)`); err != nil {
 		return err
 	}
-	for i, migration := range []string{deliveryReliability, audience, personalization, scheduledSend, recipientLanguage, languageApproval, deliveryVariant} {
+	for i, migration := range []string{deliveryReliability, audience, personalization, scheduledSend, recipientLanguage, languageApproval, deliveryVariant, campaignWorkspace} {
 		var version int
 		err := tx.QueryRowContext(ctx, `INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING RETURNING version`, i+2).Scan(&version)
 		if errors.Is(err, sql.ErrNoRows) {

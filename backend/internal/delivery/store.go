@@ -15,6 +15,7 @@ var (
 	errFreshPreview          = errors.New("fresh audience preview required")
 	errFreshLanguageApproval = errors.New("fresh language approval required")
 	errInvalidSchedule       = errors.New("scheduled time is not in the future")
+	errCampaignChanged       = errors.New("campaign approval changed")
 )
 
 func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot approval.Snapshot, due *time.Time) (Status, error) {
@@ -41,6 +42,17 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 		return Status{}, err
 	}
 	defer tx.Rollback()
+
+	if snapshot.CampaignID != "" {
+		var current string
+		err := tx.QueryRowContext(ctx, `SELECT COALESCE(approval_id,'') FROM campaigns WHERE id=$1 FOR UPDATE`, snapshot.CampaignID).Scan(&current)
+		if err != nil {
+			return Status{}, err
+		}
+		if current != approvalID {
+			return Status{}, errCampaignChanged
+		}
+	}
 
 	result := Status{ScheduledAt: due}
 	if snapshot.Content.ABTest {
@@ -90,6 +102,11 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	})
 	if err != nil {
 		return Status{}, err
+	}
+	if snapshot.CampaignID != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE campaigns SET step='delivery',version=version+1,updated_at=clock_timestamp() WHERE id=$1`, snapshot.CampaignID); err != nil {
+			return Status{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return Status{}, err

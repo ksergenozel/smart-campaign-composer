@@ -14,6 +14,7 @@ import (
 	"smart-campaign-composer/backend/internal/delivery"
 	"smart-campaign-composer/backend/internal/draft"
 	"smart-campaign-composer/backend/internal/storage"
+	"smart-campaign-composer/backend/internal/workspace"
 )
 
 func main() {
@@ -37,12 +38,14 @@ func main() {
 
 	generateSegment := audience.GenerateCatalogSegment
 	generateDraft := draft.MockGenerate
-	if key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")); key != "" {
+	key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY"))
+	if key != "" {
 		client := claude.New(key)
 		generateSegment = client.GenerateSegment
 		generateDraft = client.GenerateDraft
 	}
 	mux := http.NewServeMux()
+	workspace.Register(mux, db, key != "")
 	mux.Handle("POST /api/drafts", draft.NewHandler(generateDraft))
 	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(db, generateSegment, time.Now))
 	approvals := approval.NewHandler(db)

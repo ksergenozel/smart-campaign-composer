@@ -39,6 +39,8 @@ export async function startDelivery(
   }
   if (response.status === 409) {
     const result = await response.json()
+    if (result.code === 'campaign_changed')
+      throw new Error('Kampanya onayı değişti. Güncel kaydı aç.')
     if (result.code === 'language_routing_required')
       throw new Error(routingChanged)
     throw new Error(

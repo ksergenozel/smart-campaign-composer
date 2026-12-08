@@ -13,10 +13,120 @@
 body {
   margin: 0;
 }
-main {
-  max-width: 42rem;
-  margin: 3rem auto;
-  padding: 0 1rem;
+.app-shell {
+  max-width: 70rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+main.app-shell {
+  margin-block: 2rem 4rem;
+}
+.app-header {
+  background: #fff;
+  border-bottom: 1px solid #dce3ee;
+}
+.app-bar,
+.section-title,
+.campaign-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.app-bar {
+  min-height: 4rem;
+}
+.brand {
+  font-weight: 750;
+}
+.mode,
+.chip {
+  display: inline-block;
+  border-radius: 1rem;
+  padding: 0.2rem 0.7rem;
+  background: #e7edfa;
+  color: #183879;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.mode.live {
+  background: #e4f4e8;
+  color: #145a33;
+}
+.muted {
+  color: #4b596f;
+}
+.panel {
+  background: white;
+  border: 1px solid #dce3ee;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  margin-block: 1rem;
+}
+.campaign-list,
+.stepper ol,
+.chips {
+  list-style: none;
+  padding: 0;
+}
+.campaign-item p {
+  margin: 0.25rem 0 0;
+}
+.stepper ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.stepper button,
+button.secondary {
+  background: #e7edfa;
+  color: #183879;
+}
+.stepper button[aria-current='step'] {
+  background: var(--accent);
+  color: white;
+}
+.stepper button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.stepper span {
+  font-weight: 750;
+}
+button + button {
+  margin-inline-start: 0.5rem;
+}
+input:not([type='checkbox']),
+select {
+  font: inherit;
+  padding: 0.4rem;
+  margin: 0.35rem 0 0.75rem;
+  max-width: 100%;
+}
+fieldset {
+  border: 1px solid #dce3ee;
+  border-radius: 0.65rem;
+  margin-block: 0.75rem;
+}
+legend {
+  font-weight: 650;
+}
+table {
+  border-collapse: collapse;
+  margin-block: 0.75rem;
+  width: 100%;
+}
+th,
+td {
+  text-align: start;
+  padding: 0.5rem;
+  border-bottom: 1px solid #dce3ee;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 h1,
 h2,

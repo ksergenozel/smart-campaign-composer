@@ -1,5 +1,9 @@
 # Altyapı görevleri
 
+## Etkin görev
+
+- [ ] [Kampanya çalışma alanı](CAMPAIGN-WORKSPACE.md): kalıcı taslak, beş adım, kullanılabilir demo ve kişiselleştirme editörü.
+
 ## Sıradaki
 
 - [ ] Uzak depo onayından sonra GitHub Actions’ta ilk başarılı çalıştırmayı kaydet. [Kabul ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama).

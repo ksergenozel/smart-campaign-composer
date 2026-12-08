@@ -28,9 +28,11 @@ export async function approveDraft(
   routing: Routing,
   drafts: DraftEntry[],
   abTest: boolean,
+  campaign?: { id: string; version: number },
 ): Promise<
   RenderedLengths & {
     approval_id: string
+    campaign_version?: number
     language_routes?: LanguageRoute[]
     error?: string
   }
@@ -43,13 +45,22 @@ export async function approveDraft(
       routing,
       drafts,
       ab_test: abTest || undefined,
+      campaign_id: campaign?.id,
+      campaign_version: campaign?.version,
     }),
   })
   if (response.status === 404)
     throw new Error(
       'Kitle önizlemesi bulunamadı. Brief’e dönüp kitleyi yeniden bul.',
     )
-  if (response.status === 409) throw new Error(routingChanged)
+  if (response.status === 409) {
+    const result = await response.json()
+    throw new Error(
+      result.code === 'campaign_changed'
+        ? 'Kampanya değişti. Güncel kaydı aç.'
+        : routingChanged,
+    )
+  }
   if (response.status === 400) {
     const result = await response.json()
     if (result.code === 'identical_variants')

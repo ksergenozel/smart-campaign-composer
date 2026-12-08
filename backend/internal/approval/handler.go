@@ -14,8 +14,9 @@ import (
 )
 
 type Snapshot struct {
-	PreviewID string
-	Content   *LocalizedContent
+	PreviewID  string
+	Content    *LocalizedContent
+	CampaignID string
 }
 
 type Handler struct{ db *sql.DB }
@@ -27,7 +28,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10))
 	decoder.DisallowUnknownFields()
 	var input struct {
-		PreviewID string `json:"preview_id"`
+		PreviewID       string `json:"preview_id"`
+		CampaignID      string `json:"campaign_id"`
+		CampaignVersion int    `json:"campaign_version"`
 		LocalizedContent
 	}
 	err := decoder.Decode(&input)
@@ -88,7 +91,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := rand.Text()
-	if err := h.save(ctx, id, Snapshot{PreviewID: input.PreviewID, Content: &input.LocalizedContent}); errors.Is(err, sql.ErrNoRows) {
+	version, err := h.save(ctx, id, Snapshot{PreviewID: input.PreviewID, Content: &input.LocalizedContent, CampaignID: input.CampaignID}, input.CampaignVersion)
+	if errors.Is(err, errCampaignChanged) {
+		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "campaign_changed"})
+		return
+	}
+	if errors.Is(err, sql.ErrNoRows) {
 		campaignhttp.WriteError(w, http.StatusNotFound, "Audience preview not found.")
 		return
 	} else if err != nil {
@@ -96,8 +104,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	campaignhttp.WriteJSON(w, http.StatusCreated, struct {
-		ID     string          `json:"approval_id"`
-		Routes []LanguageRoute `json:"language_routes"`
+		ID      string          `json:"approval_id"`
+		Routes  []LanguageRoute `json:"language_routes"`
+		Version int             `json:"campaign_version,omitempty"`
 		Lengths
-	}{id, routes, lengths})
+	}{id, routes, version, lengths})
 }
