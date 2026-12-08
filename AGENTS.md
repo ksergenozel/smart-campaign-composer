@@ -11,6 +11,19 @@ Ship the shortest working demo first: brief → audience count → streamed SMS 
 - Queue sends asynchronously. Limit each channel to 100 messages/s, define bounded retries, and prevent duplicate delivery, including retries. The mock SMS/email provider must support errors, delay and 429. Never send real messages.
 - Show live delivery status and expose metrics and health checks. `docker compose up` must bootstrap seed and mock provider. `make test` must run the tests in Docker without local language runtimes or an API key.
 
+## Commands and code map
+
+| Command | Purpose |
+| --- | --- |
+| `docker compose up` | Run the seeded local demo. Leave `ANTHROPIC_API_KEY` empty for keyless mode. |
+| `make test` | Run Go tests against isolated PostgreSQL in Docker. |
+| `make check` | Check formatting, lint, typecheck/build, and run the Go tests. |
+| `make test-browser` | Run the keyless Vue-to-delivery smoke test in isolated Docker Chromium. |
+
+- `backend/cmd/api/` wires up the API, seed, and worker. `backend/internal/` owns audience rules, Claude, draft streaming, approval, delivery, storage migrations, and the campaign workspace.
+- `frontend/src/` owns the campaign editor, API clients, and step components. `tests/browser/` runs the real Compose stack without request stubs.
+- Keep `DECISIONS.md` as the reviewer summary. Record detailed decisions in the owning area under `docs/`.
+
 ## Language
 
 - Write project documentation under `docs/` in Turkish. Preserve source documents and raw session exports in their original language. Keep code, identifiers, comments, and tests in English.
