@@ -52,7 +52,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Kanal uygunluğunu her denemede yeniden denetle
 
-**Durum:** Öneri. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle).
+**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle).
 
 **Seçim ve gerekçe:** İlk çağrı ve yeniden deneme öncesinde izin ve iletişim bilgisini işçi denetlesin. Uygun olmayan işi mevcut **Atlandı** durumuyla kapat; sağlayıcı çağrısı veya yeni deneme hakkı oluşmasın. Aynı işin kalıcı kabul kaydı varsa önce onu işle, çünkü izin değişikliği önceki teslimatı geri almaz.
 

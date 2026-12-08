@@ -2,6 +2,30 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Etkin dilim: Denemeden önce kanal iznini denetle
+
+**Hedef:** [Onaylanan davranışı](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle) mevcut tek işçi, PostgreSQL ve **Atlandı** sayacıyla sağla. Yeni durum, migration, bağımlılık veya API değişikliği yok. `429` toparlanması ayrı dilimdir.
+
+**Dosyalar:** `backend/internal/delivery/{worker,store}.go`, yeni `backend/internal/delivery/consent_test.go`, kanal uygunluğunun ortak SQL ifadeleri için `backend/internal/audience/store.go`, `README.md` ve bu alanın doğrulama kaydı.
+
+### Kırmızı
+
+- [ ] `TestWorkerRechecksQueuedChannelEligibility`: SMS ve e-posta işi olan gerçek bir PostgreSQL gönderimi oluştur. İşçiyi başlatmadan SMS iznini kapat; tablolu örneklerde telefonu `NULL` veya boş yap; silinme örneği için iş yazıldıktan sonra sahte alıcının olaylarını ve ardından alıcı kaydını sil. İzin ve iletişim bilgisi testlerinde e-posta çağrısı ilerler; kaydı silinen alıcıya hiçbir çağrı gitmez. Atlanan işler sıfır ayrılmış deneme ve sıfır kabul bırakır. Aynı gönderimin durum ve `/api/metrics` yanıtları atlamayı ayrı gösterir.
+- [ ] `TestWorkerRechecksConsentBeforeRetry`: İlk SMS denemesi gerçek sahte sağlayıcıdan `429` alsın. Yeniden deneme beklerken izni kapat. İş **Atlandı** olur, SMS deneme sayısı bir ve kabul sayısı sıfır kalır; diğer kanal etkilenmez. İzni geri aç ve aynı onayı yeniden başlat; atlanan iş yeniden kuyruğa girmez. SMS işini önce sıraya koy; e-posta sağlayıcı çağrısını test kanalıyla bekletirken SMS’in `retrying` olduğunu doğrula ve izni kapat. Sonra e-posta çağrısına izin ver; yalnız uykuya güvenme.
+- [ ] `TestWorkerKeepsAcceptedDeliveryAfterConsentRevocation`: Kabul kaydı yazıldıktan sonra yanıtı kaybolan bir işte izin kapanmış olsa da kurtarma sonucu **Gönderildi** kalır. Tek kabul vardır ve ikinci sağlayıcı çağrısı yapılmaz.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. İlk iki yeni testte engellenmesi gereken sağlayıcı çağrısının yapıldığını veya **Atlandı** sonucunun oluşmadığını gör. Kabul kaydını koruyan test, mevcut davranışın değişmemesi için yazılmıştır.
+
+### Yeşil
+
+- [ ] Önizleme ve gönderimde aynı izin/iletişim bilgisi ölçütlerini kullan. `reserveAttempt(ctx, id) (int, error)` içinde işin alıcısını ve kanalını veritabanından oku. Uygunluğu deneme ayıran tek SQL ifadesinin anlık görünümünde hesapla: uygun iş `processing` olur ve deneme sayısı artar; uygun olmayan iş `skipped` olur, deneme sayısı ve tarihi değişmez. Eksik kullanıcı uygun değildir. Atlamada `0`, ayrılan çağrıda deneme numarası, SQL hatasında hata döndür; hata ve atlamayı birbirine karıştırma.
+- [ ] İşçi önce mevcut kabul/tekilleştirme kontrolünü korur; ardından `reserveAttempt` sonucu `0` ise sağlayıcı çağrısı yapmadan sıradaki işe geçer. SQL hatası mevcut toparlanma yoluna gider. Uygun işin değişmez içeriği, çağrı süresi, hız sınırı ve yeniden deneme davranışı korunur. Çağrı boyunca veritabanı işlemi veya kilit açık kalmaz.
+- [ ] `ANTHROPIC_API_KEY= make test` çalıştır. Yeni ve mevcut PostgreSQL testleri, sıfır ek kabul ve bekleyen iş bırakılmadığını doğrulasın.
+
+### Doğrulama
+
+- [ ] İzole anahtarsız Compose ve Chromium’da örnek kampanyayı klavyeyle başlat. Yalnız prova veritabanında yeni SMS işini başlangıçta ileri tarihe al; e-posta gerçek sahte sağlayıcıdan geçsin. SMS iznini kapat ve işin beklemesini kaldır. Ekranda **Atlandı: 1**, **Gönderildi: 1**; PostgreSQL ve `/api/metrics` yanıtında sıfır SMS denemesi ve tek e-posta kabulü bekle. Geçici zamanlama düzeni ürün koduna girmez. Ayrı temiz provada varsayılan başarı akışını da doğrula.
+- [ ] `ANTHROPIC_API_KEY= make check` çalıştır. README’de izin kontrolü ve sınırını açıkla; test ve tarayıcı kanıtını bu plana kaydet. Yalnız kanıtlanan [görevi](TASKS.md) kapatıp commit et. Dalı birleştirme, yayın yapma veya AI oturum kayıtlarını değiştirme.
+
 ## Tamamlanan dilim: Hız sınırı ve güvenli yeniden deneme
 
 **Hedef:** Sahte sağlayıcı hatalarından güvenli biçimde toparlan; aynı mesajın ikinci teslimatını önle ve arayüzde atlanan işleri ayırt et.

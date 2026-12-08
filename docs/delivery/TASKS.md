@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] Her sağlayıcı denemesi öncesinde kanal uygunluğunu yeniden denetle. [İncelemeye açık kabul ölçütleri](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle).
+- [ ] Her sağlayıcı denemesi öncesinde kanal uygunluğunu yeniden denetle. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-denemeden-önce-kanal-iznini-denetle) · [TDD planı](PLAN.md#etkin-dilim-denemeden-önce-kanal-iznini-denetle).
 
 ## Sıradaki
 

@@ -60,7 +60,7 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 
 ## Gönderim dilimi: Denemeden önce kanal iznini denetle
 
-**Durum:** İncelemeye açık.
+**Durum:** Kabul edildi.
 
 - Kuyruğa iş yazarken yapılan izin ve iletişim bilgisi denetimini koru. İlk sağlayıcı çağrısından ve her yeniden denemeden önce ilgili alıcının mevcut kanal iznini ve boş olmayan iletişim bilgisini tekrar denetle. Kayıt silinmişse veya koşullar sağlanmıyorsa sağlayıcıyı çağırma, yeni deneme hakkı tüketme.
 - Uygunluğunu kaybetmiş işi mevcut **Atlandı** durumuyla sonlandır. Canlı ekran ve kanal başına ölçümler onu başarısız ya da gönderildi saymasın. Diğer uygun kanal ilerlesin. İzin geri gelirse atlanan iş kendiliğinden yeniden açılmasın.
