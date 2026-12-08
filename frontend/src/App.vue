@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { approveDraft, type RenderedLengths } from './api/approvals'
-import {
-  describeSegment,
-  previewAudience,
-  type AudiencePreview,
-} from './api/audience'
+import { previewAudience, type AudiencePreview } from './api/audience'
 import { streamDraft, type Draft } from './api/drafts'
 import { startDelivery, type DeliveryStatus } from './api/delivery'
 import ApprovalStep from './components/ApprovalStep.vue'
+import AudienceSummary from './components/AudienceSummary.vue'
 import DeliveryStep from './components/DeliveryStep.vue'
 
 const brief = ref('')
@@ -256,14 +253,7 @@ async function backToContent() {
     <section v-else-if="preview" aria-labelledby="audience-heading">
       <p>Adım 2 / 5</p>
       <h2 id="audience-heading" ref="audienceHeading" tabindex="-1">Kitle</h2>
-      <dl>
-        <dt>Segment</dt>
-        <dd>
-          {{ describeSegment(preview.segment) }}
-        </dd>
-        <dt>Eşleşen kişi sayısı</dt>
-        <dd>{{ preview.match_count }}</dd>
-      </dl>
+      <AudienceSummary :audience="preview" />
       <button type="button" @click="openContent">İçeriği oluştur</button>
       <button type="button" @click="goBack">Geri</button>
     </section>

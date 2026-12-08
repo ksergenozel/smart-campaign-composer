@@ -11,6 +11,8 @@ export type AudiencePreview = {
     )[]
   }
   match_count: number
+  sms_eligible_count: number
+  email_eligible_count: number
 }
 
 export function describeSegment(segment: AudiencePreview['segment']): string {

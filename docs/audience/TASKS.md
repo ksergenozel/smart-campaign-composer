@@ -1,9 +1,5 @@
 # Kitle görevleri
 
-## Etkin görev
-
-- [ ] Toplam eşleşmeyi ve kanal bazında uygun kişi sayılarını ayrı göster. [Kabul ölçütleri](SPEC.md#kitle-dilimi-kanal-bazında-uygun-alıcı-sayıları).
-
 ## Kural sözleşmesi ve brief kataloğu
 
 **Durum:** İlk sözlük ve katalog yaklaşımı seçildi. Bu bölüm kapsamın gerekçesini ve ertelenen seçenekleri not eder; davranış için [spec’i](SPEC.md#kitle-dilimi-brief-kataloğu-kural-sözleşmesi-ve-seed) kullan.
@@ -15,5 +11,6 @@
 
 ## Tamamlananlar
 
+- [x] Toplam eşleşmeyi ve kanal bazında uygun kişi sayılarını ayrı göster. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-kanal-bazında-uygun-alıcı-sayıları).
 - [x] Kural sözleşmesini, brief kataloğunu ve PostgreSQL seed’ini bağla; önizleme ve gönderimi aynı kuralla doğrula. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-brief-kataloğu-kural-sözleşmesi-ve-seed).
 - [x] Kampanya isteğinden kitle önizlemesine klavyeyle geç. [Doğrulama kaydı](PLAN.md#doğrulama).

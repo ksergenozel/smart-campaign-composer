@@ -55,9 +55,20 @@ func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byt
 			campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Audience storage is unavailable.")
 			return
 		}
-		campaignhttp.WriteJSON(w, http.StatusOK, struct {
+		result := struct {
 			Preview
-			Count int `json:"match_count"`
-		}{preview, len(recipients)})
+			Count      int `json:"match_count"`
+			SMSCount   int `json:"sms_eligible_count"`
+			EmailCount int `json:"email_eligible_count"`
+		}{Preview: preview, Count: len(recipients)}
+		for _, recipient := range recipients {
+			if recipient.SMS {
+				result.SMSCount++
+			}
+			if recipient.Email {
+				result.EmailCount++
+			}
+		}
+		campaignhttp.WriteJSON(w, http.StatusOK, result)
 	})
 }

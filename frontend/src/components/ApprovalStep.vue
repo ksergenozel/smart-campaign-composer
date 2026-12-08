@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import type { RenderedLengths } from '../api/approvals'
-import { describeSegment, type AudiencePreview } from '../api/audience'
+import type { AudiencePreview } from '../api/audience'
 import type { Draft } from '../api/drafts'
+import AudienceSummary from './AudienceSummary.vue'
 
 defineProps<{
   audience: AudiencePreview
@@ -33,14 +34,7 @@ function edit(field: keyof Draft, event: Event) {
   <section aria-labelledby="approval-heading">
     <p>Adım 4 / 5</p>
     <h2 id="approval-heading" ref="heading" tabindex="-1">Önizleme ve onay</h2>
-    <dl>
-      <dt>Segment</dt>
-      <dd>
-        {{ describeSegment(audience.segment) }}
-      </dd>
-      <dt>Eşleşen kişi sayısı</dt>
-      <dd>{{ audience.match_count }}</dd>
-    </dl>
+    <AudienceSummary :audience="audience" />
     <p>
       Desteklenen yer tutucular: <code v-text="'{{first_name}}'"></code> ve
       <code v-text="'{{last_name}}'"></code>.
