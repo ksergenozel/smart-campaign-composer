@@ -2,7 +2,7 @@
 
 ## Etkin görev
 
-- [ ] Mevcut anahtarsız kontrolleri GitHub Actions’ta çalıştır. [İncelemeye açık kabul ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama).
+- [ ] Mevcut anahtarsız kontrolleri GitHub Actions’ta çalıştır. [Kabul ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama) · [Uygulama planı](PLAN.md#etkin-dilim-github-actions-ile-anahtarsız-doğrulama).
 
 ## Tamamlananlar
 

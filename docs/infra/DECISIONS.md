@@ -44,7 +44,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## GitHub Actions’ta mevcut kontrol komutunu kullan
 
-**Durum:** GitHub Actions seçildi; [iş akışı ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama) incelemeye açık.
+**Durum:** Kabul edildi. [İş akışı ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama).
 
 **Seçim ve gerekçe:** Tek GitHub-hosted Ubuntu işi, yerelde kullanılan Docker tabanlı `make check` komutunu çalıştırır. Yerel ve CI kontrolleri aynı kalır; ayrı test veya yayın yetkisi gerekmez. Bkz. [workflow sözdizimi](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) ve [runner imajı](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
 
