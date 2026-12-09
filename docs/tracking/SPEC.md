@@ -5,6 +5,12 @@
 - Pazarlamacı gönderim ilerlemesini canlı görür.
 - Ölçüm ve sağlık kontrolü uç noktaları uygulamanın gerçek durumunu yansıtır.
 
+## Etkin dilim: İşçi heartbeat’i
+
+- Tek API sürecinde işçinin iki kanal döngüsü de izlenir. İşçi başlangıçta ve kanal döngüleri ilerledikçe heartbeat’i yeniler. Boş kuyruk ve planlı bekleme tek başına alarm üretmez. Kanallardan biri 10 saniyeden uzun süre ilerlemezse diğer kanal bunu gizleyemez.
+- `GET /api/health` önce PostgreSQL’i sınar. Depolama hatasında mevcut `503 unavailable`, aksi halde eski heartbeat için `503 worker_stalled`, taze heartbeat için `200 ok` döner. `GET /api/deliveries/{id}` yanıtı `worker_stalled` bool alanını her zaman taşır.
+- Gönderim ekranı bekleyen iş varken `Gönderim durdu. Sunucu loglarını kontrol et.` uyarısını canlı bölgede gösterir. Sorgulama devam eder ve heartbeat düzelince uyarı temizlenir. Bu sinyal sağlayıcı kabulü veya kuyruk gecikmesi garantisi değildir. Çoklu süreç sahipliği ayrı dilimdir.
+
 ## Takip dilimi: Sağlık, ölçüm ve yeniden deneme
 
 **Durum:** Kabul edildi.

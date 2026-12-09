@@ -4,6 +4,12 @@
 
 **Yaklaşım:** Sağlık kontrolü PostgreSQL’e bakar. Ölçüm ve tek gönderim durumu, aynı SQL sayaçlarını kullanır. Tarayıcı mevcut kısa aralıklı sorgulamayı sürdürür. Yeni paket, migration, servis veya Claude çağrısı yok.
 
+## İşçi heartbeat’i
+
+- [ ] **Kırmızı:** PostgreSQL açıkken taze ve eski heartbeat ile `/api/health` ve gönderim GET’ini sına; bir kanal taze kalırken diğerinin eskimesi de `worker_stalled` dönsün. Boş kuyrukta iki değerin Run başlangıcında ve sonra ilerlediğini doğrula. Mevcut PostgreSQL kesinti testi `unavailable` dönmeye devam etsin.
+- [ ] **Yeşil:** `delivery.Handler` iki atomik kanal saati tutar. `Run` başlangıç saatlerini, dispatcher’lar kendi döngü saatini yazar. `tracking.go` ve `handler.go` ortak sağlık hesabını kullanır. `frontend/src/api/delivery.ts` ve `DeliveryStep.vue` bekleyen iş için canlı uyarıyı gösterir; tekrar sorgulamayı kesmez.
+- [ ] **Doğrulama:** `make check`, izole tarayıcı provasında işçi durunca uyarının gelmesi ve devam edince temizlenmesi; README ve karar kaydı. Çalışan 8080 demosu değişmez.
+
 ### 1. Sağlık ve ortak kuyruk sayaçları
 
 - [x] **Kırmızı:** `backend/internal/delivery/tracking_test.go` içinde `TestHealthTracksDatabaseAvailability` ve `TestMetricsCountPersistedJobs` yaz. Gerçek PostgreSQL ile sağlık `200`, erişilemeyen bağlantıda süre sınırlı `503`. Metrikler boş şemada iki kanal için sıfır verir; karışık iş durumlarında her iş tek sayaçta yer alır. Kanal başına toplam deneme doğru hesaplanır. Yeni handler aynı değerleri okur. Depolama hatası `503` verir, sayaç veya ham hata dönmez. `make test` uç noktalar yokken beklenen `404` ile kırmızı olmalı.
