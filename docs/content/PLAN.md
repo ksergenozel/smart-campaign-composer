@@ -26,6 +26,17 @@
 - [x] Anahtarsız `make check` (13 Vitest testi ve Go/PostgreSQL) ve `make test-browser` (44 sahte teslimat) geçti. İzole Nginx/Chromium ve yerel SSE sağlayıcısında B’nin geçici alanları sıfırlandı, üç geçersiz adaydan sonra A korundu ve klavyeyle yalnız B tekrar istendi. Ayrı provada ikinci B çağrısı Kitle’ye dönüşte sağlayıcıda iptal edildi; yeniden girişte A korunarak B tamamlandı.
 - Bağımsız Opus incelemesi Pi oturum dizini izni nedeniyle başlamadı. Canlı çağrı, 8080 ve `master` entegrasyonu kapsam dışı.
 
+## Canlı kitle ve taslak kurtarma sürümü provası
+
+Ayrı kullanıcı onayıyla `52e9268` sürümünde taze ve izole Compose projesi kullanıldı. Claude Haiku 5.5 (`claude-haiku-5-5`, `low`) için case’in sentetik İstanbul sepet brief’i Nginx üzerinden bir kitle ve bir Türkçe B taslak isteğinde gönderildi. Elle ikinci istek açılmadı; her istek mevcut en fazla üç çağrılık ve 45 saniyelik üretim sınırına tabiydi.
+
+| İstek | Sonuç | Tek istek ölçümü |
+| --- | --- | --- |
+| Kitle | HTTP `200`; İstanbul, son 30 günde sepet var ve aynı dönemde satın alma yok. PostgreSQL üç koşulu sakladı. `23/9/16` toplam/SMS/e-posta uygunluğu. | `2,769 sn` |
+| Türkçe B taslak | HTTP `200`; 7 `delta`, 0 `reset`, ardından `done`. Birleşen metin doğrulanmış sonuçla eşleşti: SMS 115/160, konu 47/80, gövde 207 karakter. | İlk parça `5,342 sn`, tamamlanma `5,953 sn` |
+
+PostgreSQL’de 3.000 sahte kullanıcı ve bir önizleme vardı; onay, gönderim, iş ve sağlayıcı kabulü sıfırdı. Anahtar yalnız API konteynerindeydi; değeri ve ham model metni kayda alınmadı. Geçici Compose kaynakları kaldırıldı; mevcut demo değişmedi. Canlı provada taslak düzeltmesi tetiklenmedi; kitle HTTP yanıtı ara deneme sayısını bildirmez. Hatalı çıktı, düzeltme sınırı ve iptal için kanıt, yukarıdaki anahtarsız HTTP/SSE testleridir. Bu iki gözlem genel model kalitesi, gecikme veya kurtarma başarı oranı değildir.
+
 ## Tamamlanan dilim: Geçersiz Claude kitle çıktısını düzelt
 
 **Ölçüt:** [Kitle çıktısı kurtarma](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt). **Bağlam:** `GenerateSegment` bugün sağlayıcı ve çıktı hatasını aynı hata olarak döndürür; `ParseSegment` kuralı reddeder ama nedenini belirtmez. Önizleme yalnız son geçerli adayla oluşturulur. Mevcut SDK, Vue ve Docker testleri kullanılır.

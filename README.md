@@ -141,6 +141,8 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 **Anahtarsız doğrulama:** [Üç katalog örneğinin test kaydı](docs/content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula), sahte HTTP yanıtlarıyla koşul aktarımını, PostgreSQL kaydını ve açıklama sonuçlarını doğrular. **Ek canlı kitle doğrulaması (önceki seed):** [Gerçek Claude ile üç örneğin sonuçları](docs/content/PLAN.md#canlı-claude-kitle-doğrulaması): çok koşullu brief `200` ve `2/1/1`; belirsiz brief ve desteklenmeyen gruplar arası VEYA `422`. Yalnız geçerli örnekte önizleme kaydedildi. Taslak, onay veya gönderim isteği yapılmadı.
 
+**Kurtarma sürümünde canlı prova:** [Haiku 5.5 low sonuçları](docs/content/PLAN.md#canlı-kitle-ve-taslak-kurtarma-sürümü-provası). Taze veride case brief’i `23/9/16` ve üç beklenen koşulu verdi. Türkçe B taslağı 7 parça, sıfır otomatik düzeltme ve doğrulanmış `done` ile tamamlandı; SMS 115, konu 47 karakterdi. Bu prova gerçek sağlayıcı bağlantısını doğruladı. Geçersiz çıktı kurtarması ayrı anahtarsız testlerde tetiklendi; canlı provada taslak kurtarması gerekmedi. Gönderim yapılmadı.
+
 ## Bilinen sınırlamalar
 
 - Anahtarsız üretici tam eşleşen katalog örneklerinde hazır kuralı, diğer brief’lerde Kocaeli kuralını ve sahte metni kullanır. Serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
