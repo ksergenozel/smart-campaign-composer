@@ -1,15 +1,14 @@
 # Teslim görevleri
 
-## Kalan teslim kontrolleri
+## Son yayın notu
 
-1. [ ] [AI oturum arşivinin](../../ai-sessions/README.md) kapsamını tamamla: kullanılan diğer araçların kayıtlarını ve son dışa aktarmadan sonraki çalışmanın kaydını ekle. Paylaşılamayan kayıtların nedenini arşiv rehberinde belirt.
-2. [ ] Yayımlanacak dosyaları ve erişilebilir geçmişi gizlilik açısından incele. Oturum kayıtlarındaki anahtarları, parolaları ve kişisel bilgileri konuşmayı özetlemeden maskele. Teslim commit’ini temiz klonda, API anahtarı olmadan kur ve test et.
-3. [ ] Son teslim commit’inin uzak `master`’da olduğunu, CI sonucunu ve oturum açmadan erişilebildiğini doğrula.
+Teslim listesi kapatıldı. Son yayında [AI oturum arşivinin](../../ai-sessions/README.md) kapsamı ve gizliliği, temiz klonda anahtarsız kurulum ve test, ayrıca uzak `master` commit’inin CI sonucu ve anonim erişimi kontrol edilir. Aşağıdaki kanıtlar, belirtilen sürümlere aittir.
 
 ## Tamamlananlar
 
+- [x] Belge yapısı onaylandı ve [çalışma rehberine](../WORKFLOW.md#belge-rolleri) işlendi. [Ana README](../../README.md) güncel ürünü anlatır; [inceleme rehberi](../README.md) gereksinimleri kanıta bağlar.
 - [x] [GitHub deposu](https://github.com/ksergenozel/smart-campaign-composer) public ve anonim erişime açık. Depo bağlantısı teslim e-postasına iletildi; [uzak `make check` koşusu](https://github.com/ksergenozel/smart-campaign-composer/actions/runs/48365572669) `a99e1f1` için başarılı.
-- [x] Üç ham Pi kaydı ve okunabilir Markdown kopyaları yerelde hazır. 198 mesaj çifti ham kayıtlarla karşılaştırıldı ve arşiv rehberinde bağlantılandı.
+- [x] Üç ham Pi kaydı ve okunabilir Markdown kopyaları yayımlandı. İlk arşivdeki yerel kullanıcı bilgileri ve bir bağlantının kimlik bilgileri maskelendi; 198 mesaj çifti ham kayıtlarla yeniden karşılaştırıldı. Arşiv commit’i `821c66a` uzak `master`’da oturum açmadan doğrulandı; [GitHub Actions `make check` koşusu](https://github.com/ksergenozel/smart-campaign-composer/actions/runs/48415047338) başarılı.
 - [x] Teslim belgelerinin konumu net: [README](../../README.md), [ana karar kaydı](../DECISIONS.md), [kanıt haritası](../README.md) ve kökteki `ai-sessions/`.
 
 - [x] Kalıcı, anahtarsız tarayıcı provası ekle. [Doğrulama kaydı](PLAN.md#kalıcı-tarayıcı-provası).

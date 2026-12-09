@@ -1,8 +1,18 @@
 # Smart Campaign Composer
 
-Insider One case çalışması. Pazarlamacının brief’inden hedef kitle ve SMS/e-posta taslakları üretir. Pazarlamacı metinleri düzenleyip onaylar, sonra gönderimi başlatır ve canlı durumu izler. **Alıcılar sentetiktir; gerçek SMS veya e-posta gönderilmez.**
+Insider One AI Developer case çalışması. Pazarlamacı bir kampanya brief’i yazar; uygulama hedef kitleyi önizler, SMS ve e-posta taslaklarını oluşturur, insan onayından sonra gönderimi kuyruğa alır ve sonucu canlı gösterir. **Alıcılar sentetiktir; gerçek SMS veya e-posta gönderilmez.**
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Demo](#beş-adımda-dene) · [Testler](#testler) · [Mimari](#mimari) · [Claude ve eval](#gerçek-claude-ile-dene) · [Sınırlamalar](#bilinen-sınırlamalar)
+[Hızlı başlangıç](#hızlı-başlangıç) · [Demo](#beş-adımda-dene) · [Mimari](#mimari) · [LLM modları](#llm-modları) · [Testler](#testler) · [Eval ve ölçümler](#eval-ve-ölçümler) · [Sınırlamalar](#bilinen-sınırlamalar) · [Belge rehberi](#belge-rehberi)
+
+## Case ne istiyor?
+
+[Case metni](docs/CASE.md) ürün beklentilerini, [teslim e-postası](docs/EMAIL.md) teslim biçimini ve değerlendirme ölçütlerini tanımlar. Çekirdek beklenti, Claude’un önerisini kontrollü bir gönderime dönüştürmektir:
+
+1. Brief’ten yapılandırılmış bir segment çıkar, sunucuda doğrula ve eşleşen kişi sayısını göster.
+2. SMS ve e-posta taslaklarını ekrana akıt. Düzenleme, kişiselleştirme, karakter sınırları ve açık insan onayı sağla.
+3. Yalnız izinli kanallara, tekrarları engelleyen ve kanal başına saniyede en fazla 100 çağrı başlatan bir kuyrukla sahte gönderim yap. Durumu, sağlık kontrolünü ve metrikleri göster.
+
+Çözüm Vue, Go ve Claude API kullanır. Kurulum tek Compose komutuyla açılır; testler API anahtarı olmadan çalışır. Zamanlama, dil yönlendirmesi, A/B varyantları ve CI da değerlendirmeye hazırdır.
 
 ## Hızlı başlangıç
 
@@ -18,7 +28,7 @@ Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutl
 
 ## Beş adımda dene
 
-**+ Yeni kampanya** seç. Üst çubukta **Claude devre dışı** anahtarsız modu, **Claude aktif** yapılandırılmış Claude modunu gösterir. Aktif rozeti anahtarın geçerli olduğunu doğrulamaz.
+**+ Yeni kampanya** seç ve aşağıdaki case brief’ini kullan. Üst çubuktaki **Claude devre dışı** rozeti anahtarsız demoyu, **Claude aktif** rozeti Claude için bir anahtar ayarlandığını gösterir. Rozet bir bağlantı testi değildir.
 
 > Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.
 
@@ -34,69 +44,156 @@ Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutl
 
 ### Bir de şunları dene
 
-- **Geçersiz metin:** SMS’e `{{city}}` yazıp onayla. Hata ilgili alanda görünür, gönderim açılamaz. Metni düzeltip yeniden onayla.
 - **Dil ve A/B:** Anahtarsız modda `Yeni koleksiyon için kısa bir tanıtım hazırla.` brief’i Kocaeli örneğini açar. Türkçe ve Fransızcayı seç, diğerleri için İngilizceyi yedek yap. **A/B varyantları oluştur** açıkken üç dilde toplam altı taslak oluşur. Dili bilinmeyenler ayrıca dahil edilmedikçe kapsam dışıdır.
 - **Zamanlama:** Onaydan sonra **Zaman seç** ile gelecek bir yerel saat seç ve **Gönderimi zamanla** düğmesini kullan. Durum ekranı planı UTC olarak gösterir. Plan yeniden başlatmada korunur.
-- **Retry ve kalıcı ret:** Uygulamayı durdurup `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up` ile aç. Yeni onayda SMS metnini ve e-posta konusunu değiştir ki önceki kabul kayıtlarıyla eşleşmesin. SMS `429` sonrası yeniden denenir; e-posta kalıcı olarak reddedilir. **Hatasız demo** için `MOCK_DELIVERY_SCENARIO=none` kullan. Varsayılan modda geçici hata ve gecikme vardır; küçük kampanyada hata görünmesi garanti değildir.
+- **Hata provası:** [Geçersiz metin ve sağlayıcı hatası örnekleri](#hata-senaryoları) onay ve teslimatın nasıl davrandığını gösterir.
+
+## Mimari
+
+[Docker Compose](compose.yaml) üç servis başlatır: `web` (Nginx), `api` (Go) ve `db` (PostgreSQL). Nginx, Vue uygulamasını sunar ve `/api` isteklerini Go’ya iletir. Go HTTP API’si, kuyruk işçisi ve sahte gönderim sağlayıcısı aynı süreçte çalışır. PostgreSQL hem uygulama verisini hem teslimat kuyruğunu tutar.
+
+```mermaid
+flowchart TB
+    Vue["Tarayıcı · Vue uygulaması"]
+    Web["web · Nginx"]
+    DB[("db · PostgreSQL")]
+    Claude["Harici Claude API"]
+
+    subgraph Backend [api · Go süreci]
+        API["Go HTTP API"]
+        Demo["Anahtarsız demo üreticisi"]
+        Adapter["Claude bağdaştırıcısı"]
+        Worker["Kuyruk işçisi"]
+        Mock["Sahte SMS ve e-posta sağlayıcısı"]
+    end
+
+    Vue <-->|"Arayüz ve API"| Web
+    Web <-->|"HTTP ve NDJSON taslak akışı"| API
+    API -->|"Anahtar yoksa"| Demo
+    API -->|"Anahtar varsa"| Adapter
+    Adapter <-->|"HTTPS; taslak için SSE"| Claude
+    API <-->|"Kitle, kampanya, onay ve kuyruk"| DB
+    Worker <-->|"İşleri alır ve durumu yazar"| DB
+    Worker -->|"Onaylı mesaj"| Mock
+    Mock -->|"Kabul kaydı"| DB
+```
+
+| Sınır | Nasıl çalışır? |
+| --- | --- |
+| **Kitle ve taslak** | [Kitle doğrulayıcısı](backend/internal/audience/) desteklenen kuralları parametreli PostgreSQL sorgusuna çevirir. Model çıktısı SQL olarak çalıştırılmaz. [Taslak API’si](backend/internal/draft/) içerik parçalarını NDJSON ile iletir ve yalnız doğrulanmış taslağı tamamlanmış olarak işaretler. |
+| **İnsan onayı** | [Onay](backend/internal/approval/), yer tutucuları ve kişiselleştirilmiş metin sınırlarını kontrol eder: SMS **160**, e-posta konusu **80** karakter. Kanal kitlesi önizlemeye göre büyürse yeniden önizleme gerekir. Onay gönderim başlatmaz; kullanıcı ayrıca başlatır veya zamanlar. |
+| **Kuyruk ve teslimat** | [Kuyruk](backend/internal/delivery/) alıcıya özel son metni saklar. Tek aktif işçi sağlayıcı çağrısından önce kanal iznini tekrar kontrol eder. Kanal başına sınır **32 eşzamanlı çağrı** ve kayan bir saniyede **100 çağrı başlangıcı**; iş başına en fazla **3 deneme**. Aynı iş aynı anahtarı kullanır. Daha önce kabul edilen aynı alıcı, kanal ve içerik yeniden gönderilmez. |
+| **Takip** | Vue, `/api/deliveries/{id}` adresini periyodik sorgular. `/api/health` veritabanı erişimini ve işçinin güncelliğini, `/api/metrics` kanal sayaçlarını gösterir. |
+
+## LLM modları
+
+| Davranış | Anahtarsız demo | Gerçek Claude |
+| --- | --- | --- |
+| **Seçim** | `ANTHROPIC_API_KEY` boş. Go içinde yerel üretim çalışır. | `ANTHROPIC_API_KEY` dolu. Go, Anthropic API’sine bağlanır. |
+| **Kitle** | Bilinen brief’leri katalog kurallarına eşler. Katalog dışı kitle isteği Kocaeli demo örneğine döner. Kişi sayısı yine PostgreSQL’den hesaplanır. | Brief’i desteklenen kitle koşullarına çevirir. Brief belirsiz veya kapsam dışıysa açıklama isteyebilir. Go, kuralı doğrular ve kişi sayısını PostgreSQL’den hesaplar. |
+| **SMS ve e-posta** | Brief’e göre hazır metin seçer ve parça parça iletir. | Brief, hedef dil ve varyanta göre metin üretir. Go, Claude’un SSE akışından metin parçalarını ayıklar ve tarayıcıya NDJSON olayları olarak gönderir. |
+
+İki modda da onay, kişiselleştirme, kuyruk ve teslimat kuralları aynıdır. **Her iki modda da SMS ve e-posta sağlayıcısı sahtedir.** Go entegrasyon testlerindeki yerel HTTP/SSE sunucusu ise anahtarsız demo üreticisinden ayrıdır: gerçek Claude bağdaştırıcısını dış API’ye çıkmadan sınar.
+
+### Gerçek Claude ile dene
+
+[`.env.example`](.env.example) dosyasını `.env` olarak kopyala. Kendi Claude API anahtarını yerel dosyaya gir ve `docker compose up` çalıştır. `.env` Git’e eklenmez. Örneğin:
+
+```dotenv
+ANTHROPIC_API_KEY=<kendi-api-anahtarın>
+ANTHROPIC_MODEL=claude-haiku-5-5
+ANTHROPIC_EFFORT=low
+```
+
+Varsayılan model **Haiku 5.5**, effort **`low`**. Modeli değiştirmek için `ANTHROPIC_MODEL` değerine hesabının erişebildiği bir model kimliği yaz (ör. `claude-sonnet-5-5`). `ANTHROPIC_EFFORT` için `low`, `medium` veya `high` seç ve Compose’u yeniden başlat. [Varsayılanın gerekçesi](#eval-ve-ölçümler) ölçüm sonuçlarında.
+
+**Mesaj dili ayrı bir seçimdir.** Uygulamada kitle önizlemesinden sonra **Gönderim dillerini seç** bölümünden Türkçe, İngilizce, Fransızca, İtalyanca veya Almancayı seç. Kalan grupları hariç tutabilir ya da bir yedek dile yönlendirebilirsin. Dil kampanyaya göre belirlenir; `.env` ile ayarlanmaz.
+
+Claude’a brief ve üretim yönergeleri gider; alıcı kayıtları gönderilmez. Canlı denemede sentetik brief kullan.
 
 ## Testler
 
-Yerelde Docker dışında Go veya Node kurulumu ve API anahtarı gerekmez.
+Testler Docker içinde ve API anahtarı olmadan çalışır. Aşağıdaki komutlar için `make` gerekir; yerelde Go veya Node kurulumu gerekmez.
 
 | Komut | Kapsam |
 | --- | --- |
-| `make test` | Vitest ve gerçek PostgreSQL üzerinde Go testleri. Claude yerine yerel HTTP/SSE test sunucusu kullanır. |
-| `make check` | Testlere ek olarak biçim, lint, tip ve derleme kontrolleri. |
+| `make test` | Vitest ve gerçek PostgreSQL üzerinde Go testleri. Claude entegrasyonu yerel HTTP/SSE yanıtlarıyla sınanır. |
+| `make check` | Testlere ek olarak biçim, lint, tip ve derleme kontrolleri. GitHub Actions bu komutu çalıştırır. |
 | `make test-browser` | Yalıtılmış Docker Chromium ile brief → kitle → taslak → onay → sahte gönderim. Çalışan demo verisine ve portuna dokunmaz. |
 
-CI teslimatın tamamlanmasını, tek denemeyi ve kanal limitlerini sınar. Makineye bağlı asgari hız hedefi ayrı ölçülür: `sh tests/compose/delivery-throughput.sh`.
+CI, gönderimin tamamlanmasını, hatasız yük senaryosunda işlerin tek denemede bitmesini ve kanal limitlerini sınar. Makineye bağlı asgari hız hedefi ayrı ölçülür: `sh tests/compose/delivery-throughput.sh`.
 
 [Hata yolları ve test kanıtları](docs/VERIFICATION.md) · [Case gereksinim haritası](docs/README.md) · [GitHub Actions workflow’u](.github/workflows/check.yml)
 
-<details>
-<summary>Make olmadan Go testleri ve ayrı kod kontrolleri</summary>
+### Make olmadan test
 
 ```sh
-docker compose -f compose.test.yaml -p scc-review-test up --build --exit-code-from test --no-attach db
-docker compose -f compose.test.yaml -p scc-review-test down --volumes
+# Go ve PostgreSQL
+project="scc-review-test-$$"
+docker compose -f compose.test.yaml -p "$project" up --build --exit-code-from test --no-attach db
+docker compose -f compose.test.yaml -p "$project" down --volumes
+
+# Vitest
+docker build --target source -t smart-campaign-composer-frontend-tools frontend
+docker run --rm smart-campaign-composer-frontend-tools npm test
 ```
 
-Bu yol Go/PostgreSQL süitini çalıştırır; Vitest’i içermez. İkinci komutu test başarısız olsa da çalıştır. `scc-review-test` adlı proje zaten varsa iki komutta da farklı bir ad kullan. Tarayıcı provası Make olmadan `sh tests/browser/run.sh` ile çalışır.
+Go testleri başarısız olsa da `down --volumes` komutuyla geçici test projesini temizle. Tarayıcı provası Make olmadan `sh tests/browser/run.sh` ile çalışır.
 
 ### Kod kontrolleri
 
 `make lint`, `make typecheck` ve `make format-check` kontrolleri ayrı ayrı çalıştırır. `make test-frontend` yalnız frontend birim testlerini çalıştırır.
 
-</details>
+## Eval ve ölçümler
 
-## Mimari
+### Brief kataloğu
 
-```text
-Tarayıcı → Nginx / Vue → Go API → PostgreSQL
-                            ├─ Claude veya anahtarsız üretici
-                            └─ Kuyruk işçisi → sahte SMS/e-posta sağlayıcısı
+- [Anahtarsız demo kataloğu](backend/internal/audience/testdata/briefs.json): Hazır brief’ler ve beklenen segmentler. Demo, desteklenen katalog metnini eşler ve kitleyi PostgreSQL’de hesaplar.
+- [Eval’e eklenen brief’ler](backend/cmd/eval/testdata/briefs.json): İlk kataloğa karmaşık kitle koşulları, desteklenmeyen istekler ve brief dışı teklif vakaları ekler. Eval, beklenen kitle kuralını veya açıklama isteğini ve taslak kontrollerini ölçer. Pazarlama kalitesini ölçmez.
+
+### Model karşılaştırması
+
+[26 brief’lik canlı koşuda](eval/results/2026-12-09-complex-catalog.md) her ayar için 26 kitle ve 18 taslak işlemi yapıldı:
+
+| Model | Effort | Kitle | Taslak | Token maliyeti |
+| --- | --- | ---: | ---: | ---: |
+| **Haiku 5.5** | **low** | 25/26 | 18/18 | 0,013854 USD |
+| Haiku 5.5 | medium | 25/26 | 18/18 | 0,017541 USD |
+| Sonnet 5.5 | low | 26/26 | 18/18 | 0,153554 USD |
+
+İki Haiku ayarı aynı desteklenen brief için gereksiz açıklama istedi; Sonnet beklenen kuralı çıkardı. Haiku medium bu koşuda ek doğruluk sağlamadı. **Haiku low** ölçülen en düşük maliyetle aynı Haiku skorunu verdiği için varsayılan kaldı. 132 çağrının toplam token maliyeti 0,184949 USD; bu fatura tutarı veya genel kalite garantisi değildir. [İlk koşu](eval/results/2026-12-09-catalog.md) · [Yöntem ve beklenen sonuçlar](docs/content/PLAN.md#karmaşık-brief-katalog-evali)
+
+```sh
+make eval                         # Anahtarsız plan ve maliyet tahmini
+YES=1 EVAL_MAX_USD=1 make eval     # .env anahtarıyla ücretli çağrılara izin verir
 ```
 
-| Sınır | Uygulama |
+`EVAL_MODELS` ile karşılaştırılacak model/effort çiftlerini, `EVAL_LABEL` ile sonuç etiketini seçebilirsin. Eval bütçesi çağrı öncesi tahmine dayanır; kesin fatura sınırı değildir.
+
+### Uygulama provaları
+
+| Prova | Gözlenen sonuç |
 | --- | --- |
-| **Claude çıktısı** | [Go bağdaştırıcısı](backend/internal/claude/) yapılandırılmış JSON alır. [Kitle doğrulayıcısı](backend/internal/audience/) desteklenen alanları parametreli PostgreSQL sorgusuna çevirir. Geçersiz tamamlanmış çıktıya en fazla iki düzeltme yapılır; ağ hatası, ret ve iptal bu döngüye girmez. |
-| **İnsan onayı** | [Onay](backend/internal/approval/) metni ve yer tutucuları kontrol eder. Alıcıya özel son SMS en fazla **160**, konu en fazla **80** karakter olabilir. Önizlemeye göre SMS veya e-posta kitlesi büyürse yeniden önizleme gerekir. |
-| **Teslimat** | [Kuyruk](backend/internal/delivery/) her işte son metni saklar ve sağlayıcı çağrısı öncesi kanal iznini yeniden kontrol eder. PostgreSQL kilidi tek aktif işçi sağlar. Kanal başına en fazla **32 eşzamanlı çağrı** ve kayan saniyede **100 çağrı başlangıcı**, iş başına en fazla **3 deneme**. Aynı işin denemeleri aynı anahtarı kullanır; daha önce kabul edilen aynı alıcı, kanal ve son içerik yeniden gönderilmez. |
-| **Takip** | `/api/health` PostgreSQL erişimini ve işçi heartbeat’ini, `/api/metrics` kalıcı kanal sayaçlarını gösterir. Kampanya ekranı aynı kuyruğun canlı durumunu izler. |
+| [Canlı Claude API](docs/VERIFICATION.md#canlı-claude-provaları) | İstanbul brief’i **23 kişi / 9 SMS / 16 e-posta** verdi. Türkçe taslak 7 parça ve doğrulanmış `done` ile tamamlandı. Bu provada teslimat çalıştırılmadı. |
+| [Sahte sağlayıcı yük ölçümü](docs/VERIFICATION.md#sahte-sağlayıcı-kapasite-ölçümü) | Hatasız koşuda 1.000 SMS ve 1.000 e-posta tek denemede başarıyla tamamlandı. **96,44 SMS/sn**, **97,36 e-posta/sn**, toplam **10,414 sn**. Yerel ölçüm, gerçek operatör kapasitesini temsil etmez. |
 
-[Kararlar ve alternatifler](docs/DECISIONS.md) · [Teslim kontrol listesi](docs/handoff/TASKS.md) · [AI oturum kayıtları](ai-sessions/README.md) · [Case](docs/CASE.md) · [Teslim e-postası](docs/EMAIL.md)
+## Hata senaryoları
 
-## Gerçek Claude ile dene
+| Durum | Uygulama ne yapar? |
+| --- | --- |
+| Brief belirsiz veya kitle kuralı desteklenmiyor | Gerçek mod açıklama ister veya geçersiz sonucu reddeder. Doğrulanmış kural olmadan önizleme kaydedilmez. |
+| Claude normal biçimde bitirir ama çıktı geçersizdir | En fazla iki düzeltme istenir. Ağ hatası, sağlayıcı reddi ve iptal bu döngüyü başlatmaz. Kesik akış tamamlanmış taslak sayılmaz; sağlayıcı hatasında demo moduna gizli geçiş yoktur. |
+| Düzenleme geçersizdir veya kişiselleştirme sınırı aşar | Onay durur ve ilgili alan hata gösterir. Denemek için SMS’e `{{city}}` ekle, onayla, sonra düzelt. |
+| Sağlayıcı `429` veya kalıcı ret döndürür | Geçici hata süre ve deneme bütçesiyle yeniden denenir. Kalıcı ret sonlandırılır. İşçi her denemeden önce kanal iznini yeniden denetler. |
+| Gönderim zaten açılmıştır veya önceki denemenin sonucu belirsizdir | Aynı onayı tekrar başlatmak yeni iş üretmez. İşçi kalıcı sağlayıcı kabulünü denetler; doğrulanamayan son deneme **Sonucu belirsiz** kalır. |
 
-`.env.example` dosyasını `.env` olarak kopyala, `ANTHROPIC_API_KEY` değerini doldur ve `docker compose up` çalıştır. `.env` Git’e eklenmez. Varsayılan **`claude-haiku-5-5` / `low`**; `ANTHROPIC_MODEL` ve `ANTHROPIC_EFFORT` ile değiştirilebilir. Effort için `low`, `medium` ve `high` kabul edilir. Claude’a brief ve sistem yönergeleri gider; alıcı kayıtları gitmez. Yalnız sentetik brief kullan. Gönderim bu modda da sahtedir.
+Sağlayıcı hatasını tekrarlanabilir biçimde görmek için demoyu şu komutla yeniden aç:
 
-[Canlı API provasında](docs/VERIFICATION.md#canlı-claude-provaları) İstanbul brief’i **23 / 9 / 16** verdi; Türkçe bir taslak 7 parça ve doğrulanmış `done` ile tamamlandı. Geçersiz çıktı düzeltmesi canlı provada gerekmedi; yerel HTTP/SSE testleriyle ayrı sınandı.
+```sh
+ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up
+```
 
-### Eval
-
-`make eval` API’ye bağlanmadan planı ve tahmini maliyeti gösterir. Bilinçli olarak gerçek çağrı yapmak için `.env` anahtarıyla `YES=1 EVAL_MAX_USD=1 make eval` çalıştır. `EVAL_MODELS` ile model/effort çiftlerini, `EVAL_LABEL` ile sonuç etiketini seçebilirsin.
-
-[26 brief’lik canlı sonuçta](eval/results/2026-12-09-complex-catalog.md) Haiku low ve medium **43/44**, Sonnet low **44/44** geçti. 132 çağrının token kullanımından hesaplanan toplam maliyet **$0,184949**. Haiku low en düşük maliyetli seçenek olduğu için varsayılan kaldı. Sonnet’in tek farkı, desteklenen bir brief’te gereksiz açıklama istememesiydi. [İlk koşu](eval/results/2026-12-09-catalog.md) · [Yöntem ve örnekler](docs/content/PLAN.md#karmaşık-brief-katalog-evali)
+Yeni bir onayda SMS metnini ve e-posta konusunu değiştir ki önceki kabul kayıtlarıyla eşleşmesin. SMS `429` sonrası yeniden denenir; e-posta kalıcı olarak reddedilir. Hatasız gösterim için `MOCK_DELIVERY_SCENARIO=none` kullan. Varsayılan ayar gecikme ve düşük oranlı geçici hata üretir. Daha fazla örnek için [test kanıtları](docs/VERIFICATION.md#hata-senaryoları).
 
 ## Bilinen sınırlamalar
 
@@ -104,3 +201,18 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 - **Mock teslimat:** Ölçülen hız gerçek sağlayıcı garantisi değildir. Gerçek sağlayıcı, kullanıcı hesabı ve çok kiracılı çalışma yok. `429` yanıtı alındıktan hemen sonra süreç zorla öldürülürse henüz yazılmamış bekleme süresi kaybolabilir. Sonucu öğrenilemeyen son deneme **Belirsiz** kalır.
 - **Mesaj biçimi:** SMS sınırı Unicode kod noktasıyla ölçülür; gerçek operatörün GSM-7/UCS-2 parça sayısı ve ücreti hesaplanmaz. Taslağın dilini ve pazarlama kalitesini insan kontrol eder.
 - **Bonus sınırları:** Tek bir yedek dil seçilebilir. Zamanlanmış gönderim iptal edilemez veya yeniden planlanamaz. A/B tablosu teslimat durumunu sayar; etkileşim veya kazanan ölçmez. JSON metrikleri zaman serisi veya harici uyarı üretmez.
+
+### Gelişim noktaları
+
+Öncelik, gerçek bir sağlayıcının kabul sorgusu ve tekilleştirme sözleşmesini doğrulamak, ardından yetkilendirme ve operasyonel uyarıları eklemek olur. Kitle sözlüğü, beklenen alıcıları gösteren katalog vakalarıyla genişletilebilir. Daha geniş ve tekrarlanan eval koşuları model kalitesi, ilk parça gecikmesi ve maliyet arasındaki farkı daha iyi gösterir.
+
+## Belge rehberi
+
+| Ne arıyorsun? | Nerede? |
+| --- | --- |
+| Kaynak beklentiler | [Case metni](docs/CASE.md) · [Teslim e-postası](docs/EMAIL.md) |
+| Gereksinimden karar ve teste geçiş | [Case inceleme rehberi](docs/README.md) · [Mimari kararlar ve alternatifler](docs/DECISIONS.md) |
+| Test sonuçları ve teslim durumu | [Doğrulama kanıtları](docs/VERIFICATION.md) · [Teslim kontrol listesi](docs/handoff/TASKS.md) |
+| Nasıl çalıştık? | [Pi + Herdr iş akışı](HARNESS.md) · [Retrospektif](docs/RETROSPECTIVE.md) · [AI oturum kayıtları](ai-sessions/README.md) |
+
+**Dil tercihi:** Case ve teslim e-postası Türkçe olduğu için proje anlatımını ve değerlendirici belgelerini Türkçe tuttuk. Kaynak kodda, tanımlayıcılarda, yorumlarda ve test adlarında İngilizceyi kullandık. Arayüz Türkçe; brief ve örnek mesajlar kullanım senaryosunun dilinde, ham oturum kayıtları ise özgün dilinde.
