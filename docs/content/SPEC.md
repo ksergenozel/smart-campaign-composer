@@ -95,6 +95,12 @@ Taslak düzenleme, kişiselleştirme, gerçek Claude bağdaştırıcısı, öniz
 
 Kural dilini genişletme, yeni kitle verisi, kişiselleştirme, otomatik model geçişi, ücretli canlı model karşılaştırması ve gerçek SMS/e-posta. Model kimliği ve istemci seçimi uygulama planında kesinleşir.
 
+## Etkin dilim: Claude model ve effort ayarı
+
+- `ANTHROPIC_MODEL` boşsa `claude-haiku-5-5`; `ANTHROPIC_EFFORT` boşsa `low` kullanılır. İkisi de yalnız Go servisinin başlangıç ortamından okunur, arayüze gösterilmez.
+- Effort yalnız `low`, `medium` veya `high` olabilir. Başka değer API başlamadan açık bir hatayla reddedilir. Model adı yerelde doğrulanmaz; sağlayıcı reddederse mevcut `llm_rejected` yolu kullanılır.
+- Anahtarsız demo ve testler bu değişkenlerden bağımsız kalır.
+
 ## Kişiselleştirme dilimi: Ad ve soyadla son metni doğrula
 
 **Durum:** Kabul edildi.

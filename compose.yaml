@@ -21,6 +21,8 @@ services:
     environment:
       DATABASE_URL: postgres://campaign:campaign-demo@db:5432/campaign?sslmode=disable
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      ANTHROPIC_EFFORT: ${ANTHROPIC_EFFORT:-}
       MOCK_DELIVERY_SCENARIO: ${MOCK_DELIVERY_SCENARIO:-}
   web:
     build: ./frontend

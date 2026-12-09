@@ -58,14 +58,47 @@ type Client struct {
 	sdk     anthropic.Client
 	timeout time.Duration
 	logger  *slog.Logger
+	model   string
+	effort  anthropic.OutputConfigEffort
 }
 
-func New(logger *slog.Logger, apiKey string) *Client {
-	return newClient(logger, apiKey, "https://api.anthropic.com/", 45*time.Second)
+// New reads model and effort from the environment-backed settings. Empty values use the defaults.
+func New(logger *slog.Logger, apiKey, model, effort string) (*Client, error) {
+	return newConfiguredClient(logger, apiKey, "https://api.anthropic.com/", 45*time.Second, model, effort)
+}
+
+func newConfiguredClient(logger *slog.Logger, apiKey, baseURL string, timeout time.Duration, model, effort string) (*Client, error) {
+	if model == "" {
+		model = defaultModel
+	}
+	level, err := parseEffort(effort)
+	if err != nil {
+		return nil, err
+	}
+	client := newClient(logger, apiKey, baseURL, timeout)
+	client.model = model
+	client.effort = level
+	return client, nil
+}
+
+const (
+	defaultModel  = "claude-haiku-5-5"
+	defaultEffort = anthropic.OutputConfigEffortLow
+)
+
+func parseEffort(value string) (anthropic.OutputConfigEffort, error) {
+	switch value {
+	case "":
+		return defaultEffort, nil
+	case string(anthropic.OutputConfigEffortLow), string(anthropic.OutputConfigEffortMedium), string(anthropic.OutputConfigEffortHigh):
+		return anthropic.OutputConfigEffort(value), nil
+	default:
+		return "", errors.New("ANTHROPIC_EFFORT must be low, medium, or high")
+	}
 }
 
 func newClient(logger *slog.Logger, apiKey, baseURL string, timeout time.Duration) *Client {
-	return &Client{timeout: timeout, logger: logger, sdk: anthropic.NewClient(
+	return &Client{timeout: timeout, logger: logger, model: defaultModel, effort: defaultEffort, sdk: anthropic.NewClient(
 		option.WithoutEnvironmentDefaults(),
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey(apiKey),
@@ -99,14 +132,14 @@ func callOutcome(err error) string {
 	return "invalid_output"
 }
 
-func params(brief, instruction string, schema map[string]any) anthropic.MessageNewParams {
+func (c *Client) params(brief, instruction string, schema map[string]any) anthropic.MessageNewParams {
 	return anthropic.MessageNewParams{
-		Model:     "claude-haiku-5-5",
+		Model:     anthropic.Model(c.model),
 		MaxTokens: 4096,
 		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(brief))},
 		System:    []anthropic.TextBlockParam{{Text: instruction}},
 		OutputConfig: anthropic.OutputConfigParam{
-			Effort: "low",
+			Effort: c.effort,
 			Format: anthropic.JSONOutputFormatParam{Schema: schema},
 		},
 	}

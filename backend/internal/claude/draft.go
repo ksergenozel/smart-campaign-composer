@@ -75,7 +75,7 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 }
 
 func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction string, emit func(field, text string) error) error {
-	stream := c.sdk.Messages.NewStreaming(ctx, params(brief, instruction, draftSchema))
+	stream := c.sdk.Messages.NewStreaming(ctx, c.params(brief, instruction, draftSchema))
 	defer stream.Close()
 	var chunk strings.Reader
 	var reason string

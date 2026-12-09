@@ -15,6 +15,8 @@
 
 ## Tamamlananlar
 
+- [x] Claude modelini ve effort değerini ortam değişkeninden seç; varsayılanlar `claude-haiku-5-5` ve `low` kalır. [Doğrulama](PLAN.md#etkin-dilim-claude-model-ve-effort-ayarı).
+
 - [x] Claude sağlayıcı hatalarını ret ve erişilememe olarak göster. [Doğrulama](PLAN.md#claude-sağlayıcı-hata-sınıfları).
 
 - [x] Ad yer tutucularını bağımsız kullan. [Doğrulama](PLAN.md#bağımsız-ad-yer-tutucuları).

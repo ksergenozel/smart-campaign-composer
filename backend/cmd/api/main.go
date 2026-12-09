@@ -51,7 +51,11 @@ func main() {
 	generateDraft := draft.MockGenerate
 	key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY"))
 	if key != "" {
-		client := claude.New(logger, key)
+		client, err := claude.New(logger, key, os.Getenv("ANTHROPIC_MODEL"), os.Getenv("ANTHROPIC_EFFORT"))
+		if err != nil {
+			logger.Error(err.Error())
+			os.Exit(1)
+		}
 		previewHandler = audience.NewPreviewHandler(logger, db, client.GenerateSegment, time.Now)
 		generateDraft = client.GenerateDraft
 	}

@@ -67,7 +67,7 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 }
 
 func (c *Client) generateSegmentOnce(ctx context.Context, brief, instruction string) ([]byte, error) {
-	message, err := c.sdk.Messages.New(ctx, params(brief, instruction, audienceSchema))
+	message, err := c.sdk.Messages.New(ctx, c.params(brief, instruction, audienceSchema))
 	if err != nil {
 		return nil, classifyFailure(err)
 	}

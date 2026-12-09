@@ -228,6 +228,12 @@ Beklenen üç sonuç da gözlendi. Son durumda PostgreSQL’de bir önizleme; s�
 
 **Sonuç:** `make test` mevcut tek JSON yanıtıyla önce başarısız oldu, akış eklendikten sonra geçti. Docker Chromium, Nginx üzerinden üç alanda geçici metni, klavye odağını, akış iptalini, doğrulanmış taslağın yeniden kullanımını ve brief değişince yeni üretimi gösterdi. Dış portu olmayan ayrı Compose kurulumunda Go servisi ilk parçadan sonra durduruldu. Arayüz geçici taslağı temizledi; servis yeniden çalışınca klavyeyle yeniden deneme başarılı oldu. Ana demo çalışmaya devam etti.
 
+## Etkin dilim: Claude model ve effort ayarı
+
+- [x] **Kırmızı:** `backend/internal/claude/settings_test.go` boş ve yapılandırılmış model/effort değerlerinin sağlayıcı gövdesine gittiğini sınadı. Geçersiz effort kabul edildi. Uygulamadan önce ikinci vaka `claude-haiku-5-5`/`low` yerine yapılandırılmış değerleri beklediği için kırmızı döndü.
+- [x] **Yeşil:** `claude.New` model ve effort alır; boş değerler varsayılana düşer, geçersiz effort kurucu hatasıdır. `main.go` `ANTHROPIC_MODEL` ve `ANTHROPIC_EFFORT` değişkenlerini okur. `compose.yaml` ve `.env.example` iki değişkeni boş olarak taşır.
+- [x] **Doğrulama:** Anahtarsız `make check` (17 Vitest ve Go/PostgreSQL) ve `make test-browser` (44 sahte teslimat) geçti. Canlı Claude çağrısı yapılmadı.
+
 ## Tamamlanan dilim: Claude bağdaştırıcısı
 
 **Hedef:** Aynı kitle ve taslak akışını anahtar varsa Claude, yoksa mevcut sahte üreticilerle çalıştır.
