@@ -2,6 +2,14 @@
 
 Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
+## Yalnız geçersiz model çıktısını sınırlı sayıda düzelttir
+
+**Durum:** Yaklaşım kabul edildi. [İlk dilim](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt) yalnız kitle üretimini kapsar.
+
+**Seçim ve gerekçe:** Aynı brief ve şemayla, doğrulayıcının belirlediği son nedene göre en fazla iki yeni aday iste. İlk geçerli sonucu kullan. Farklı bir model, daha gevşek kurallar veya demo segmenti ile hatayı gizleme. Kural ve içerik geçerliliği bağımsız olarak kontrol edilir; JSON’un geçmesi brief’in anlamını koruduğunu tek başına kanıtlamaz.
+
+**Alternatif ve bedeli:** İlk hatada durmak çağrı ve gecikmeyi azaltır, ancak yapısal hatayı kullanıcıya yükler. Aynı prompt’u körlemesine yeniden göndermek bilinen hata nedenini kullanmaz. Sunucuda koşul silmek veya değerleri otomatik değiştirmek hedef kitleyi sessizce genişletebilir. SDK yeniden denemeleri taşıma hatalarına yöneliktir ve bu bütçenin yerine geçmez.
+
 ## Taslak parçalarını tek HTTP yanıtında taşı
 
 **Durum:** Kabul edildi.

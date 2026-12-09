@@ -1,7 +1,12 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] Geçersiz Claude kitle çıktısını en fazla iki düzeltmeyle kurtar. [Kabul ölçütleri](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt) · [TDD planı](PLAN.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt).
+
 ## Sıradaki
 
+- [ ] Akan taslakları dil/varyant başına aynı bütçeyle düzelt. Önceki geçici parçaları temizle; doğrulanan diğer taslakları koru.
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması

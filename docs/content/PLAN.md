@@ -4,6 +4,25 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Etkin dilim: Geçersiz Claude kitle çıktısını düzelt
+
+**Ölçüt:** [Kitle çıktısı kurtarma](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt). **Bağlam:** `GenerateSegment` bugün sağlayıcı ve çıktı hatasını aynı hata olarak döndürür; `ParseSegment` kuralı reddeder ama nedenini belirtmez. Önizleme yalnız son geçerli adayla oluşturulur. Mevcut SDK, Vue ve Docker testleri kullanılır.
+
+### Kırmızı: HTTP sağlayıcı sınırı ve gerçek PostgreSQL
+
+- [ ] `backend/internal/claude/audience_test.go`: `TestClaudeAudienceRepairsInvalidOutput` yerel `httptest` sağlayıcısından sırayla 366 günlük pencere, bozuk JSON, geçerli case segmenti döndürür. Tam 3 çağrıyı, değişmeyen brief/model/şema ve ikinci/üçüncü çağrıda yalnız önceki hataya ait sabit yönergeyi doğrula. İsteklerde ve istemci hatalarında ilk iki yanıttaki işaretli ham metin bulunmaz. Önizleme tablosunda tek kayıt, üç koşul, sabit ilk referans ve `23/9/16` bekle. İlk koşuşta ilk geçersiz adayda durduğu için kırılmalı.
+- [ ] Aynı sınırda tek çağrıda başarı, bir düzeltmede başarı, üç geçersiz sonuçtan sonra `502 audience_repair_exhausted` ve sıfır kayıt, düzeltme sırasında `clarify` sonucu `422` ve sıfır kayıt. İlk veya sonraki çağrıda `429`, ret/kesilme, taşıma hatası ve iptalde ek çağrı olmamalı. İkinci çağrı sırasında isteği iptal eden test, sağlayıcı bağlamının kapandığını ve üçüncü çağrı/önizleme olmadığını doğrulasın. Üretim bütçesinin denemeler arasında sıfırlanmadığını kısa bir test bütçesi ile doğrula.
+- [ ] `backend/internal/audience/`: Mevcut geçersiz kural tablolarının üstüne, bozuk biçim, koşul sayısı, şehir operatörü/değeri ve olay penceresi için güvenli, indeksli nedenleri sına. Hatanın bilinmeyen alan adını veya değerini geri yansıtmadığını doğrula. `frontend/src/api/audience.test.ts` sabit son hata kodunun Türkçe yönlendirmeye dönüştüğünü, 422 ve genel hatanın eskisi gibi kaldığını, iptal sinyalinin `fetch`e geçtiğini doğrulasın.
+
+### Yeşil: Mevcut doğrulayıcı ve tek üretim bütçesi
+
+- [ ] `backend/internal/audience/rules.go`: Mevcut `ParseSegment` kontrollerini genişletmeden, hata sınıfı ve varsa 1 tabanlı koşul numarasını sabit metinle bildir. JSON ayrıştırıcı hatasını veya aday içeriğini döndürme. `backend/internal/claude/audience.go`: bir HTTP çağrısını tüm üretim döngüsünden ayır. Geçerli `clarify`, taşıma ve bitiş hatalarını onarılabilir doğrulama hatasından ayrı tut; yalnız ikincisinde son nedeni mevcut sistem talimatına kontrollü metin olarak ekle. `GenerateSegment` imzasını, SDK’da sıfır otomatik denemeyi ve çağrı başına limitleri koru. Döngü ilk başarılı adayda durur ve tek üst zaman sınırını kullanır.
+- [ ] `backend/internal/audience/preview.go`: bütçe üç geçersiz adayla biterse yalnız o durumu sabit API koduna dönüştür. Ref zamanı üretimden önce seçmeye devam et. Bağlam iptal edilmişse kitle sorgusu/yazımı başlatma. PostgreSQL yazımı ve anahtarsız katalog yolu normal kalır. `frontend/src/{api/audience.ts,CampaignEditor.vue}`: sabit kod için ayrı hata metni ve aynı brief ile **Tekrar dene**; isteği terk ederken iptal et, geç sonuçları uygulama. Ara denemeler için yeni akış veya yoklama ekleme.
+
+### Doğrulama
+
+- [ ] Odaklı Go/PostgreSQL ve Vitest testlerinin kırmızı/yeşil çıktısını kaydet. `ANTHROPIC_API_KEY= make check` ve `make test-browser` çalıştır; mevcut anahtarsız 144 kişilik akış ve teslimat değişmesin. Hata yollarını gerçek SDK HTTP sınırı ile doğrula. Nginx üzerinden çalışan JSON isteğinin toplam zaman sınırıyla uyumunu kontrol et. README’ye çağrı bütçesini, sınırlamaları ve hangi kanıtın anahtarsız olduğunu yaz. Canlı çağrı, taslak dilimi, 8080 güncellemesi ve master entegrasyonu bu planın dışında.
+
 ## Tamamlanan dilim: A/B varyantları
 
 **Hedef:** [Onaylanan A/B davranışını](SPEC.md#bonus-ab-varyantları) mevcut çok dilli akışta, iki kanalda ve hemen/zamanlanmış gönderimde doğrula.

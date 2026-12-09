@@ -5,6 +5,17 @@
 - SMS ve e-posta içeriği arayüzde parça parça görünür. Tamamlanan yapılandırılmış çıktı sunucuda doğrulanır.
 - SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir. Tanımlı kişiselleştirme değişkenlerini destekle ve değişkenler yerine konduktan sonra uzunlukları doğrula.
 
+## Etkin dilim: Geçersiz Claude kitle çıktısını düzelt
+
+**Hedef:** [Kitle önizlemesinde](../audience/SPEC.md) yapısal veya kural doğrulamasından geçmeyen bir Claude çıktısını sınırlı sayıda düzelttir. Pazarlamacıya güvenli ve kullanılabilir bir sonraki adım ver.
+
+- İlk istek ve en fazla iki düzeltme, tek kitle üretimi için en çok üç Claude çağrısıdır. Tümü 45 saniyelik tek üretim bütçesini paylaşır; SDK’nın otomatik yeniden denemesi kapalı kalır. Kullanıcının açıkça yeniden denemesi yeni bir bütçe başlatır.
+- Yalnız tamamlandığı bildirilen fakat geçersiz JSON, sonuç sözleşmesi veya segment kuralı döndüren yanıt düzeltilir. Sunucu özgün brief’i ve kendi doğrulamasından gelen kısa nedeni kullanır; örneğin `2. koşul: gün sayısı 1–365 olmalı`. Modelden gelen ham çıktı, sağlayıcı hata gövdesi, SQL, kişisel veri ve alıcı bilgisi geri beslenmez. Yeni aday tüm koşullarıyla tekrar doğrulanır. Uygulama koşul silmez, değer düzeltmez veya sahte kitleye geçmez.
+- Geçerli sonuç ilk fırsatta normal yoldan önizleme oluşturur. Geçersiz adaylar saklanmaz; yalnız ilk geçerli segment ve ilk istekte belirlenen referans anı kullanılır. Geçerli `clarify` hangi çağrıda gelirse gelsin durur ve mevcut `422` yolunu kullanır. Sağlayıcı reddi, kesinti, zaman aşımı, `429`, `max_tokens` veya iptal yeni düzeltme başlatmaz. Geçersiz adaylar ya da iptal önizleme oluşturmaz.
+- Üç geçersiz yanıt sonunda API `502` ile sabit `audience_repair_exhausted` kodunu döndürür. Arayüz Brief adımında kalır: **“Geçerli bir hedef kitle oluşturamadık. Kampanya isteğin korundu.”** Kullanıcı brief’i düzenleyebilir veya **Tekrar dene** ile yeni bir istek başlatabilir. Beklerken tek ve dürüst bir durum gösterilir; mevcut JSON yanıtı ara denemeleri bildirmez. Basılı düğme yeni istek başlatmaz, sayfa terk edilirse bekleyen istek iptal edilir.
+
+**Kapsam dışı:** Anlamsal doğruluğu garanti etme, desteklenen kural dilini genişletme, canlı Claude çağrısı, anahtarsız katalog davranışı, model ve bağımlılık değişikliği. Akan içerik ikinci dilimdir; her dil/varyant için ayrı üç çağrı sınırı, önceki geçici parçaları temizleme ve tamamlanmış taslakları koruma orada ele alınır.
+
 ## İlk dilim: Kitleden akan taslağa
 
 **Hedef:** [Kitle önizlemesinden](../audience/SPEC.md) sonra, API anahtarı olmadan klavyeyle **İçerik** adımına geç ve doğrulanmış bir taslak gör.
