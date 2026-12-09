@@ -2,6 +2,12 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Plan saati API kapalıyken geçerse
+
+[Zamanlama ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim). Ürün kodu ve CI değişmez. `tests/compose/scheduled-restart.sh` temiz ve anahtarsız bir Compose projesinde public API ile onay ve plan oluşturur. Yalnız bu API kapsayıcısını durdurur, PostgreSQL saati planı geçene kadar bekler ve aynı veritabanıyla yeni API süreci açar. SQL yalnız gözlem içindir. İlk durum iki kuyruk işi ve sıfır deneme; son durum aynı kimlikte bir SMS, bir e-posta kabulü ve iş başına bir denemedir. Erken kabul olmadığını doğrula. Olumsuz provada yeni test kopyasında işçi başlatmayı kapat; test beklenen tamamlanma kontrolünde hata vermeli. Sonrasında README’de yalnız doğrulanmış senaryoları komut ve test adıyla listele.
+
+**Sonuç:** `sh tests/compose/scheduled-restart.sh` geçti. API durduğunda plan gelecekteydi, süre dolduğunda iki iş sıfır denemeyle bekliyordu. Aynı PostgreSQL kapsayıcısına bağlanan yeni API süreci, aynı gönderimde iki işi birer denemeyle tamamladı; erken kabul yoktu. Yalnız geçici kopyada işçi başlatmayı kaldıran olumsuz prova, plan saati geçtikten sonra işler kuyrukta kaldığı için çıkış kodu `1` verdi. Her iki test projesi kaldırıldı; yerel demo değişmedi.
+
 ## Karma mock senaryosu
 
 [Ölçüt](SPEC.md#gönderim-dilimi-tekrarlanabilir-karma-hata-senaryosu). Ürün değişiklikleri `mock.go` ile sınırlıdır. `mock_test.go` gerçek kuyruk senaryosunu kapsar; test yardımcısı toplam bekleme bütçesine süre tanır. README ve kök karar özeti yeni seçeneği açıklar.

@@ -2,6 +2,8 @@
 
 ## Tamamlananlar
 
+- [x] Gerçek API süreci planlanan anda kapalıyken zamanlanmış gönderimin kurtarıldığını doğrula. [Kanıt](PLAN.md#plan-saati-api-kapalıyken-geçerse).
+
 - [x] İsteğe bağlı karma mock senaryosu. [Doğrulama](PLAN.md#karma-mock-senaryosu).
 
 - [x] Kök tekilleştirme özetinde geçici ve kalıcı ret davranışını açıkla. [Doğrulama](PLAN.md#belge-düzeltmesi-tekilleştirme-ve-ret).
