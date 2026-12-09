@@ -24,4 +24,4 @@ Projeyi çalıştırmak için [ana README’den](../README.md) başla. Bu sayfa,
 
 [Retrospektif](RETROSPECTIVE.md), önemli bulguları nasıl yakaladığımızı ve süreçte neyi değiştirdiğimizi gösterir. Alanların `SPEC.md`, `PLAN.md` ve `TASKS.md` dosyaları kabul ölçütlerini, test adımlarını ve iş durumunu kaydeder. Eski dilimlerdeki planlar tarihsel kayıttır; güncel kullanım için ana README’yi izle.
 
-[AI oturum dizini](../ai-sessions/README.md), ham kayıtların teslim yeridir. Güncel durumu [teslim kontrol listesinde](handoff/TASKS.md) izle.
+[AI oturum arşivi](../ai-sessions/README.md), tarih bazında ham Pi kayıtlarına ve okunabilir Markdown kopyalarına bağlantı verir. Yayımlama öncesi kalan kontroller [teslim listesinde](handoff/TASKS.md).

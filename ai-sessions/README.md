@@ -1,5 +1,9 @@
 # Yapay zekâ oturum kayıtları
 
-Pi dahil, çalışma boyunca kullanılan tüm araçların ham oturum kayıtlarını ekle. Aracı ve oturumu dosya adında veya bu dizinde belirt. Bir istemi başka bir araç yazdıysa bunu not et. Commit öncesinde anahtarları, parolaları ve kişisel bilgileri maskele; konuşmayı özetleme veya silme. Paylaşılamayan oturumların nedenini burada açıkla. Son dışa aktarmadan sonraki değişiklikler de bir oturum kaydında yer almalı.
+Bu arşiv, ham Pi kayıtlarını (JSONL) ve bunların okunabilir Markdown çıktılarını içerir. Pi kayıtlarında geçen modeller: `gpt-6.2-sol`, `claude-opus-5-5`, `claude-haiku-5-5`.
 
-Henüz oturum kaydı eklenmedi.
+| Tarih | Okunabilir kayıt | Ham Pi kaydı | Mesaj çifti |
+| --- | --- | --- | ---: |
+| 2026-12-07 | [Markdown](2026-12-07.md) | [JSONL](2026-12-07.jsonl) | 47 |
+| 2026-12-08 | [Markdown](2026-12-08.md) | [JSONL](2026-12-08.jsonl) | 71 |
+| 2026-12-09 | [Markdown](2026-12-09.md) | [JSONL](2026-12-09.jsonl) | 80 |
