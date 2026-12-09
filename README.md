@@ -173,7 +173,7 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 `make eval` anahtarsız planı ve tahmini maliyeti gösterir. `.env` içinde `ANTHROPIC_API_KEY` varken `YES=1 EVAL_MAX_USD=1 make eval` canlı koşuyu başlatır. `EVAL_MODELS` ile virgülle ayrılmış `model:effort` çiftleri, `EVAL_LABEL` ile sonuç etiketi seçilebilir. Varsayılan üçlü Haiku 5.5 low/medium ve Sonnet 5.5 low; 14 sentetik brief için 69 işlem, düzeltmeler hariç yaklaşık **$0,18**. Komut gerçek token kullanımını kaynak fiyatlarla hesaplar; bu tutar fatura garantisi değildir.
 
-Tablo ve deneme kayıtları `eval/results/<tarih>-<etiket>.md` ve `.jsonl` dosyalarına yazılır. [İlk canlı koşu tablosunda](eval/results/2026-12-09-catalog.md) üç çift de 23/23 işlemi ilk denemede geçti. Toplam ölçülen token maliyeti **$0,087834**. [Genişletilmiş koşuda](eval/results/2026-12-09-complex-catalog.md) 26 brief ve 132 işlem ölçüldü. Haiku low ve medium 43/44, Sonnet low 44/44; toplam token maliyeti **$0,184949**. [Katalog vakaları ve yöntem](docs/content/PLAN.md#karmaşık-brief-katalog-evali).
+Tablo ve deneme kayıtları `eval/results/<tarih>-<etiket>.md` ve `.jsonl` dosyalarına yazılır. [İlk canlı koşu tablosunda](eval/results/2026-12-09-catalog.md) üç çift de 23/23 işlemi ilk denemede geçti. Toplam ölçülen token maliyeti **$0,087834**. [Genişletilmiş koşuda](eval/results/2026-12-09-complex-catalog.md) 26 brief ve 132 işlem ölçüldü. Haiku low ve medium 43/44, Sonnet low 44/44; toplam token maliyeti **$0,184949**. [Katalog vakaları ve yöntem](docs/content/PLAN.md#karmaşık-brief-katalog-evali). Varsayılan **Haiku 5.5 low**; **Sonnet 5.5 low** yapılandırılabilir alternatif. [Seçimin gerekçesi](docs/DECISIONS.md#claudeu-kitle-ve-taslak-üretimine-bağla).
 
 ## Bilinen sınırlamalar
 
