@@ -62,7 +62,7 @@ func main() {
 	approvals := approval.NewHandler(logger, db)
 	mux.Handle("POST /api/approvals", approvals)
 	mux.HandleFunc("POST /api/approvals/check", approvals.Check)
-	deliveries := delivery.NewHandler(logger, db, approvals, provider.Send)
+	deliveries := delivery.NewHandler(logger, db, approvals, provider)
 	deliveries.Register(mux)
 	if err := deliveries.Recover(startup); err != nil {
 		logger.Error("delivery recovery is unavailable")

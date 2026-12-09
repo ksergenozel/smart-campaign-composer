@@ -336,6 +336,14 @@ func TestNoRecipientsAndProviderFailure(t *testing.T) {
 	waitForStatus(t, mux, Status{DeliveryID: failed.DeliveryID, JobCounts: JobCounts{Failed: 1}})
 }
 
+type testProvider struct {
+	send   func(context.Context, Message) error
+	status func(context.Context, int64) (bool, error)
+}
+
+func (p testProvider) Send(ctx context.Context, m Message) error          { return p.send(ctx, m) }
+func (p testProvider) Status(ctx context.Context, id int64) (bool, error) { return p.status(ctx, id) }
+
 func testServer(t *testing.T, db *sql.DB, users []fixtureUser, send func(context.Context, Message) error, loggers ...*slog.Logger) (*Handler, *http.ServeMux) {
 	logger := slog.New(slog.DiscardHandler)
 	if len(loggers) > 0 {
@@ -345,7 +353,7 @@ func testServer(t *testing.T, db *sql.DB, users []fixtureUser, send func(context
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/approvals", approvals)
 	seedDeliveryFixtures(t, db, users)
-	handler := NewHandler(logger, db, approvals, send)
+	handler := NewHandler(logger, db, approvals, testProvider{send: send, status: NewMockProvider(db).Status})
 	handler.Register(mux)
 	return handler, mux
 }

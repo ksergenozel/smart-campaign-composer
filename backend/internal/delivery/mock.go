@@ -65,7 +65,7 @@ func (p *MockProvider) ConfigureScenario(name string) error {
 }
 
 func (p *MockProvider) Send(ctx context.Context, message Message) error {
-	accepted, err := p.Accepted(ctx, message.JobID)
+	accepted, err := p.Status(ctx, message.JobID)
 	if err != nil {
 		return &ProviderError{Status: 503, Retryable: true}
 	}
@@ -85,29 +85,9 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	case mockRejected:
 		return &ProviderError{Status: 400}
 	case mockRateLimited:
-		const retryAfter = 2 * time.Second
-		// Persist both deadlines before returning 429, even if the worker stops before saving the result.
-		result, err := p.db.ExecContext(ctx, `
-			WITH deadline AS (SELECT clock_timestamp() + $3 * interval '1 microsecond' AS until),
-			     limited_job AS (
-			         UPDATE delivery_jobs SET next_attempt_at = GREATEST(next_attempt_at, deadline.until)
-			         FROM deadline WHERE id = $1 AND status = 'processing' AND attempts = $2
-			         RETURNING channel, deadline.until
-			     )
-			INSERT INTO delivery_channel_cooldowns (channel, blocked_until)
-			SELECT channel, until FROM limited_job
-			ON CONFLICT (channel) DO UPDATE
-			SET blocked_until = GREATEST(delivery_channel_cooldowns.blocked_until, EXCLUDED.blocked_until)`,
-			message.JobID, message.Attempt, retryAfter.Microseconds())
-		if err != nil {
-			return &ProviderError{Status: 503, Retryable: true}
-		}
-		if rows, err := result.RowsAffected(); err != nil || rows != 1 {
-			return &ProviderError{Status: 503, Retryable: true}
-		}
-		return &ProviderError{Status: 429, Retryable: true, RetryAfter: retryAfter}
+		return &ProviderError{Status: 429, Retryable: true, RetryAfter: 2 * time.Second}
 	}
-	if _, err := p.db.ExecContext(ctx, `INSERT INTO provider_receipts (job_id) VALUES ($1) ON CONFLICT DO NOTHING`, message.JobID); err != nil {
+	if _, err := p.db.ExecContext(ctx, `INSERT INTO mock_provider_acceptances (job_id) VALUES ($1) ON CONFLICT DO NOTHING`, message.JobID); err != nil {
 		return &ProviderError{Status: 503, Retryable: true}
 	}
 	if outcome == mockLostResponse {
@@ -164,9 +144,9 @@ func simulatedOutcome(hash [sha256.Size]byte, temporary, limited uint32) mockOut
 	}
 }
 
-func (p *MockProvider) Accepted(ctx context.Context, id int64) (bool, error) {
+func (p *MockProvider) Status(ctx context.Context, id int64) (bool, error) {
 	var accepted bool
-	err := p.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM provider_receipts WHERE job_id = $1)`, id).Scan(&accepted)
+	err := p.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM mock_provider_acceptances WHERE job_id = $1)`, id).Scan(&accepted)
 	return accepted, err
 }
 

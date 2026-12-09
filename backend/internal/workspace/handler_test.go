@@ -20,7 +20,7 @@ func TestCampaignRejectsSupersededApprovalAndLocksAfterDelivery(t *testing.T) {
 	workspace.Register(mux, db, false)
 	approvals := approval.NewHandler(slog.New(slog.DiscardHandler), db)
 	mux.Handle("POST /api/approvals", approvals)
-	delivery.NewHandler(slog.New(slog.DiscardHandler), db, approvals, delivery.NewMockProvider(db).Send).Register(mux)
+	delivery.NewHandler(slog.New(slog.DiscardHandler), db, approvals, delivery.NewMockProvider(db)).Register(mux)
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now()); INSERT INTO campaigns(id,step,draft) VALUES ('demo','approval','{"brief":"Demo","preview":{"preview_id":"preview"},"completed":{"tr":{}},"edited":{"tr":{}}}')`); err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestDeleteOnlyCurrentDraft(t *testing.T) {
 	workspace.Register(mux, db, false)
 	approvals := approval.NewHandler(slog.New(slog.DiscardHandler), db)
 	mux.Handle("POST /api/approvals", approvals)
-	delivery.NewHandler(slog.New(slog.DiscardHandler), db, approvals, delivery.NewMockProvider(db).Send).Register(mux)
+	delivery.NewHandler(slog.New(slog.DiscardHandler), db, approvals, delivery.NewMockProvider(db)).Register(mux)
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('delete-preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now());
  INSERT INTO campaigns(id,step,draft) VALUES ('deletable','approval','{"brief":"Demo","preview":{"preview_id":"delete-preview"},"completed":{"tr":{}},"edited":{"tr":{}}}'),('neighbor','brief','{}')`); err != nil {
 		t.Fatal(err)

@@ -49,9 +49,7 @@ func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
 						t.Errorf("first call did not return SMS 429: %+v (%v)", msg, err)
 					}
 					deadline = at.Add(2 * time.Second)
-					if mode != "final attempt" {
-						_, _, deadline = readRetryJob(t, db, msg.JobID)
-					}
+
 					if _, updateErr := db.ExecContext(ctx, `UPDATE delivery_jobs SET next_attempt_at=clock_timestamp() WHERE recipient_id='other' AND channel='sms'`); updateErr != nil {
 						t.Error(updateErr)
 					}
@@ -232,9 +230,9 @@ func TestRetryResultDoesNotShortenPersistedDeadline(t *testing.T) {
 	}
 }
 
-func TestMockRateLimitRequiresDurableDeadline(t *testing.T) {
+func TestWorkerRateLimitRequiresDurableDeadline(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	_, msg := reserveSMSForRateLimitTest(t, db)
+	worker, msg := reserveSMSForRateLimitTest(t, db)
 	_, _, deadline := readRetryJob(t, db, msg.JobID)
 	if _, err := db.ExecContext(t.Context(), `
 		CREATE FUNCTION reject_extended_deadline() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -245,13 +243,8 @@ func TestMockRateLimitRequiresDurableDeadline(t *testing.T) {
 		EXECUTE FUNCTION reject_extended_deadline();`); err != nil {
 		t.Fatal(err)
 	}
-	provider := NewMockProvider(db)
-	provider.variableDelay = false
-	provider.delay = 0
-	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
-	var unavailable *ProviderError
-	if err := provider.Send(t.Context(), msg); !errors.As(err, &unavailable) || unavailable.Status != 503 || !unavailable.Retryable || unavailable.RetryAfter != 0 {
-		t.Fatalf("expected a retryable storage error, got %v", err)
+	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second); err == nil {
+		t.Fatal("expected deadline write to fail")
 	}
 	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "processing" || attempts != 1 || !due.Equal(deadline) {
 		t.Fatalf("failed deadline write changed the job: %s, %d attempts, due %s", state, attempts, due)
@@ -259,21 +252,16 @@ func TestMockRateLimitRequiresDurableDeadline(t *testing.T) {
 	assertReceiptCount(t, db, 0)
 }
 
-func TestMockRateLimitPreservesChannelDeadline(t *testing.T) {
+func TestWorkerRateLimitPreservesChannelDeadline(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	_, msg := reserveSMSForRateLimitTest(t, db)
+	worker, msg := reserveSMSForRateLimitTest(t, db)
 	var deadline time.Time
 	if err := db.QueryRowContext(t.Context(), `INSERT INTO delivery_channel_cooldowns (channel, blocked_until)
 		VALUES ('sms', clock_timestamp()+interval '1 minute') RETURNING blocked_until`).Scan(&deadline); err != nil {
 		t.Fatal(err)
 	}
-	provider := NewMockProvider(db)
-	provider.variableDelay = false
-	provider.delay = 0
-	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
-	var limited *ProviderError
-	if err := provider.Send(t.Context(), msg); !errors.As(err, &limited) || limited.Status != 429 {
-		t.Fatalf("expected a rate limit response, got %v", err)
+	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second); err != nil {
+		t.Fatal(err)
 	}
 	var got time.Time
 	if err := db.QueryRowContext(t.Context(), `SELECT blocked_until FROM delivery_channel_cooldowns WHERE channel='sms'`).Scan(&got); err != nil || !got.Equal(deadline) {
@@ -281,20 +269,15 @@ func TestMockRateLimitPreservesChannelDeadline(t *testing.T) {
 	}
 }
 
-func TestMockRateLimitRollsBackIfChannelWriteFails(t *testing.T) {
+func TestWorkerRateLimitRollsBackIfChannelWriteFails(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	_, msg := reserveSMSForRateLimitTest(t, db)
+	worker, msg := reserveSMSForRateLimitTest(t, db)
 	_, _, deadline := readRetryJob(t, db, msg.JobID)
 	if _, err := db.ExecContext(t.Context(), `ALTER TABLE delivery_channel_cooldowns ADD CONSTRAINT reject_sms_cooldown CHECK (channel <> 'sms')`); err != nil {
 		t.Fatal(err)
 	}
-	provider := NewMockProvider(db)
-	provider.variableDelay = false
-	provider.delay = 0
-	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
-	var unavailable *ProviderError
-	if err := provider.Send(t.Context(), msg); !errors.As(err, &unavailable) || unavailable.Status != 503 || !unavailable.Retryable || unavailable.RetryAfter != 0 {
-		t.Fatalf("expected retryable storage error, got %v", err)
+	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second); err == nil {
+		t.Fatal("expected deadline write to fail")
 	}
 	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "processing" || attempts != 1 || !due.Equal(deadline) {
 		t.Fatalf("failed channel write changed the job: %s, %d attempts, due %s", state, attempts, due)

@@ -33,6 +33,7 @@ func (h *Handler) Run(ctx context.Context) {
 
 func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string, stop context.CancelFunc) {
 	var calls sync.WaitGroup
+	var admission sync.Mutex
 	defer calls.Wait()
 	slots := make(chan struct{}, channelConcurrency)
 	var next time.Time
@@ -75,6 +76,24 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 			}
 			continue
 		}
+		if message.Attempt > 0 {
+			accepted, err := h.providerStatus(dispatch, message.JobID)
+			if err != nil {
+				<-slots
+				if wait(dispatch, time.Second) != nil {
+					return
+				}
+				continue
+			}
+			if accepted {
+				<-slots
+				if !h.recordAttempt(ctx, message.JobID, "sent", 0) {
+					stop()
+					return
+				}
+				continue
+			}
+		}
 		// Smooth starts without accumulating credit; the ring enforces the sliding ceiling.
 		ready := next
 		if oldest := starts[cursor]; !oldest.IsZero() && oldest.Add(time.Second+time.Millisecond).After(ready) {
@@ -83,7 +102,11 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 		if delay := time.Until(ready); delay > 0 && wait(dispatch, delay) != nil {
 			return
 		}
+		admission.Lock()
 		attempt, err := h.reserveAttempt(dispatch, message.JobID)
+		if err != nil || attempt == 0 {
+			admission.Unlock()
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			<-slots
 			continue // A channel cooldown may have begun since selection.
@@ -108,22 +131,26 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 			callCtx, cancel := context.WithTimeout(drain, 5*time.Second)
 			// The dispatcher cannot issue the next call until this goroutine reaches the call boundary.
 			started <- time.Now()
-			sendErr := h.send(callCtx, message)
+			sendErr := h.provider.Send(callCtx, message)
 			cancel()
 			resultCtx, finish := context.WithTimeout(drain, 3*time.Second)
 			defer finish()
 			state, delay := attemptResult(attempt, sendErr)
-			if state == "failed" && sendErr != nil {
-				accepted, err := h.acceptedStatus(resultCtx, message)
-				if err != nil {
-					if ctx.Err() == nil {
-						h.logger.ErrorContext(ctx, "final delivery receipt lookup failed; recovering queue")
-					}
-					stop()
+			var providerErr *ProviderError
+			if errors.As(sendErr, &providerErr) && providerErr.Status == 429 && providerErr.RetryAfter > 0 {
+				admission.Lock()
+				saved := h.persistCooldown(resultCtx, ctx, message.JobID, providerErr.RetryAfter)
+				admission.Unlock()
+				if !saved {
 					return
 				}
-				if accepted != "" {
-					state = accepted
+			}
+			if state == "failed" && sendErr != nil && providerErr == nil {
+				accepted, err := h.providerStatus(resultCtx, message.JobID)
+				if accepted {
+					state = "sent"
+				} else if err != nil {
+					state = "uncertain"
 				}
 			}
 			if !h.recordAttempt(resultCtx, message.JobID, state, delay) {
@@ -131,10 +158,28 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 			}
 		})
 		at := <-started
+		admission.Unlock()
 		starts[cursor] = at
 		cursor = (cursor + 1) % len(starts)
 		next = at.Add(4 * time.Millisecond)
 	}
+}
+
+// Keep this channel closed while persisting the provider deadline. Other channels do not share the lock.
+func (h *Handler) persistCooldown(resultCtx, workerCtx context.Context, id int64, period time.Duration) bool {
+	if h.saveRateLimit(resultCtx, id, period) == nil {
+		return true
+	}
+	h.logger.ErrorContext(workerCtx, "delivery cooldown write failed", "job_id", id)
+	for wait(workerCtx, time.Second) == nil {
+		retryCtx, cancel := context.WithTimeout(workerCtx, 3*time.Second)
+		err := h.saveRateLimit(retryCtx, id, period)
+		cancel()
+		if err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Handler) recordAttempt(ctx context.Context, id int64, state string, delay time.Duration) bool {

@@ -166,13 +166,21 @@ func TestProviderAcceptanceIsIdempotent(t *testing.T) {
 	if err := provider.Send(t.Context(), message); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected lost response: %v", err)
 	}
+	assertReceiptCount(t, db, 0)
 	restarted := NewMockProvider(testdb.Connect(t, dsn))
 	restarted.variableDelay = false
 	restarted.delay = 0
+	if accepted, err := restarted.Status(t.Context(), message.JobID); !accepted || err != nil {
+		t.Fatalf("provider lost acceptance: %v (%v)", accepted, err)
+	}
 	if err := restarted.Send(t.Context(), message); err != nil {
 		t.Fatal(err)
 	}
-	assertReceiptCount(t, db, 1)
+	var acceptedCount int
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM mock_provider_acceptances`).Scan(&acceptedCount); err != nil || acceptedCount != 1 {
+		t.Fatalf("expected one provider acceptance, got %d (%v)", acceptedCount, err)
+	}
+	assertReceiptCount(t, db, 0)
 }
 
 func TestRetriesHonorBackoffAndLimit(t *testing.T) {

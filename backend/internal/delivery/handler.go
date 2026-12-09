@@ -29,15 +29,20 @@ type Status struct {
 	JobCounts
 }
 
+type Provider interface {
+	Send(context.Context, Message) error
+	Status(context.Context, int64) (bool, error)
+}
+
 type Handler struct {
 	db        *sql.DB
 	approvals *approval.Handler
-	send      func(context.Context, Message) error
+	provider  Provider
 	logger    *slog.Logger
 }
 
-func NewHandler(logger *slog.Logger, db *sql.DB, approvals *approval.Handler, send func(context.Context, Message) error) *Handler {
-	return &Handler{db: db, approvals: approvals, send: send, logger: logger}
+func NewHandler(logger *slog.Logger, db *sql.DB, approvals *approval.Handler, provider Provider) *Handler {
+	return &Handler{db: db, approvals: approvals, provider: provider, logger: logger}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {

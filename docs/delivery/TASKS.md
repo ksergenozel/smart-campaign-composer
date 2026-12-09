@@ -1,10 +1,8 @@
 # Gönderim görevleri
 
-## Etkin görev
-
-- [ ] Sağlayıcı idempotency kaydını uygulama makbuzundan ayır. [Plan](PLAN.md#sağlayıcı-idempotency-sınırı).
-
 ## Tamamlananlar
+
+- [x] Sağlayıcı idempotency kaydını uygulama makbuzundan ayır. [Doğrulama](PLAN.md#sağlayıcı-idempotency-sınırı).
 
 - [x] Varsayılan mock’ta düşük oranlı hata üret ve `none` ile hatasız çalıştır. [Doğrulama](PLAN.md#varsayılan-mockta-düşük-oranlı-hata).
 

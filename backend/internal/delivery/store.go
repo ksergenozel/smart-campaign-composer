@@ -169,39 +169,54 @@ func (h *Handler) acceptedStatus(ctx context.Context, msg Message) (string, erro
 	return state, err
 }
 
+func (h *Handler) providerStatus(ctx context.Context, id int64) (bool, error) {
+	var accepted bool
+	if err := h.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM provider_receipts WHERE job_id=$1)`, id).Scan(&accepted); err != nil || accepted {
+		return accepted, err
+	}
+	lookup, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	return h.provider.Status(lookup, id)
+}
+
 func (h *Handler) Recover(ctx context.Context) error {
 	// shortcut: startup assumes a single worker; use leases if workers are scaled out.
-	rows, err := h.db.QueryContext(ctx, `
-		UPDATE delivery_jobs j SET status = CASE
-		    WHEN EXISTS (SELECT 1 FROM provider_receipts r WHERE r.job_id = j.id) THEN 'sent'
-		    WHEN attempts = 0 THEN 'uncertain'
-		    WHEN attempts >= 3 THEN 'failed'
-		    ELSE 'queued' END
-		WHERE status = 'processing' RETURNING id, channel, status, attempts`)
+	rows, err := h.db.QueryContext(ctx, `SELECT id, attempts FROM delivery_jobs WHERE status = 'processing'`)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	type recoveredJob struct {
-		id              int64
-		channel, status string
-		attempts        int
+		id       int64
+		attempts int
 	}
-	var terminal []recoveredJob
+	var jobs []recoveredJob
 	for rows.Next() {
 		var job recoveredJob
-		if err := rows.Scan(&job.id, &job.channel, &job.status, &job.attempts); err != nil {
+		if err := rows.Scan(&job.id, &job.attempts); err != nil {
 			return err
 		}
-		if job.status != "queued" {
-			terminal = append(terminal, job)
-		}
+		jobs = append(jobs, job)
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for _, job := range terminal {
-		h.logJobFinished(ctx, job.id, job.channel, job.status, job.attempts)
+	for _, job := range jobs {
+		accepted, err := h.providerStatus(ctx, job.id)
+		state := "queued"
+		switch {
+		case accepted:
+			state = "sent"
+		case job.attempts == 0 || (err != nil && job.attempts >= 3):
+			state = "uncertain"
+		case err != nil:
+			return err
+		case job.attempts >= 3:
+			state = "failed"
+		}
+		if err := h.finishAttempt(ctx, job.id, state, 0); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -209,7 +224,7 @@ func (h *Handler) Recover(ctx context.Context) error {
 func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Message, error) {
 	var msg Message
 	err := h.db.QueryRowContext(ctx, `
-		SELECT j.id, j.recipient_id, j.channel, j.subject, j.body
+		SELECT j.id, j.recipient_id, j.channel, j.subject, j.body, j.attempts
 		FROM delivery_jobs j
 		WHERE j.status = 'queued' AND j.next_attempt_at <= clock_timestamp()
 		  AND (j.channel = 'sms' AND $1 OR j.channel = 'email' AND $2)
@@ -219,12 +234,13 @@ func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Messa
 		  )
 		  AND NOT EXISTS (
 		      SELECT 1 FROM delivery_jobs active
-		      WHERE active.status = 'processing' AND active.channel = j.channel
+		      WHERE (active.status = 'processing' OR (active.status = 'queued' AND active.attempts > 0 AND active.id < j.id))
+		        AND active.channel = j.channel
 		        AND active.recipient_id = j.recipient_id
 		        AND active.subject COLLATE "C" = j.subject AND active.body COLLATE "C" = j.body
 		  )
 		ORDER BY j.id LIMIT 1`, smsReady, emailReady).
-		Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body)
+		Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body, &msg.Attempt)
 	return msg, err
 }
 
@@ -263,14 +279,35 @@ func (h *Handler) finishAttempt(ctx context.Context, id int64, state string, del
 	var attempts int
 	var channel string
 	err := h.db.QueryRowContext(ctx, `
-		UPDATE delivery_jobs SET status = $2,
-		    next_attempt_at = CASE WHEN $2 = 'queued' THEN
-		        GREATEST(next_attempt_at, clock_timestamp() + $3 * interval '1 microsecond')
-		    ELSE clock_timestamp() END
-		WHERE id = $1 RETURNING channel, attempts`, id, state, (delay+time.Microsecond-1).Microseconds()).Scan(&channel, &attempts)
+		WITH finished AS (
+		    UPDATE delivery_jobs SET status = $2,
+		        next_attempt_at = CASE WHEN $2 = 'queued' THEN
+		            GREATEST(next_attempt_at, clock_timestamp() + $3 * interval '1 microsecond')
+		        ELSE clock_timestamp() END
+		    WHERE id = $1 RETURNING id, channel, attempts
+		), receipt AS (
+		    INSERT INTO provider_receipts (job_id) SELECT id FROM finished WHERE $2 = 'sent'
+		    ON CONFLICT (job_id) DO NOTHING
+		)
+		SELECT channel, attempts FROM finished`, id, state, (delay+time.Microsecond-1).Microseconds()).Scan(&channel, &attempts)
 	if err == nil && state != "queued" {
 		h.logJobFinished(ctx, id, channel, state, attempts)
 	}
+	return err
+}
+
+func (h *Handler) saveRateLimit(ctx context.Context, id int64, retryAfter time.Duration) error {
+	_, err := h.db.ExecContext(ctx, `
+		WITH deadline AS (SELECT clock_timestamp() + $2 * interval '1 microsecond' AS until),
+		     limited_job AS (
+		         UPDATE delivery_jobs SET next_attempt_at = GREATEST(next_attempt_at, deadline.until)
+		         FROM deadline WHERE id = $1 AND status = 'processing'
+		         RETURNING channel, deadline.until
+		     )
+		INSERT INTO delivery_channel_cooldowns (channel, blocked_until)
+		SELECT channel, until FROM limited_job
+		ON CONFLICT (channel) DO UPDATE
+		SET blocked_until = GREATEST(delivery_channel_cooldowns.blocked_until, EXCLUDED.blocked_until)`, id, (retryAfter + time.Microsecond - 1).Microseconds())
 	return err
 }
 

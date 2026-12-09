@@ -66,7 +66,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Sahte sağlayıcı beklemeyi yanıttan önce kaydetsin
 
-**Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
+**Durum:** [Sağlayıcı kabul sınırı](#sağlayıcı-kabulünü-uygulama-makbuzundan-ayır) bu yazım modelinin yerini aldı. [Tarihsel ölçütler](SPEC.md#gönderim-dilimi-kapanmada-429-beklemesini-koru).
 
 **Seçim ve gerekçe:** Aynı PostgreSQL’i kullanan sahte sağlayıcı, `429` dönmeden önce ilgili işin mevcut `next_attempt_at` alanını yalnız ileri alır. Mevcut alan işi zaten bekletir; yeni tablo, kabul kaydı veya sayaç gerekmez. İşçi normal gecikme hesabını sürdürür ve daha geç kalıcı tarihi kısaltmaz. Sağlayıcı ile işçinin aynı depoyu kullanması bu demo için bilinçli bir sınırdır.
 
@@ -76,9 +76,17 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Durum:** Kabul edildi ve uygulandı. [Ölçütler](SPEC.md#etkin-dilim-429-beklemesini-kanal-genelinde-uygula).
 
-**Seçim ve gerekçe:** İşin kendi yeniden deneme tarihini koru; tüm kampanyaların paylaştığı sağlayıcı beklemesini ayrıca kanal başına PostgreSQL’de tut. Aynı işlemde yazmak, sahte sağlayıcı yanıtı ile işçi sonucu arasındaki kapanma aralığında iki süreyi de korur.
+**Seçim ve gerekçe:** İşin kendi yeniden deneme tarihini koru; tüm kampanyaların paylaştığı sağlayıcı beklemesini ayrıca kanal başına PostgreSQL’de tut. İşçi, `429` yanıtından sonra iki süreyi aynı işlemde yazar. Kaydedilen süre yeniden başlatmada korunur.
 
 **Alternatif ve bedeli:** İşçiyi uyutmak diğer kanalı da durdurur. Yalnız bellekte kanal süresi tutmak yeniden başlatmada kaybolur. Tüm hazır işleri yeniden zamanlamak yeni eklenen işleri ayrıca ele almayı gerektirir ve işin kendi tarihini kanal beklemesiyle karıştırır.
+
+## Sağlayıcı kabulünü uygulama makbuzundan ayır
+
+**Durum:** Uygulandı. [Ölçütler](SPEC.md#etkin-dilim-sağlayıcı-idempotency-sınırı).
+
+**Seçim ve gerekçe:** İş kimliği sağlayıcı anahtarıdır. Mock yalnız kendi kabul tablosunu yazar; işçi doğrulanmış kabulü uygulama makbuzuyla birlikte `sent` yapar. Eski makbuzlar şema yükseltmesinde mock kabul tablosuna aktarılır. Kayıp cevap ve yeniden başlatma sonrası `Status` sorgulanır. Sorgu hatası kabul yok anlamına gelmez.
+
+**Bedel:** `429` süresini işçi yanıttan sonra kaydeder. Kaydedilmiş süre kalıcıdır; yazımdan önce zorla kapanmada yanıt süresi kaybolabilir. Gerçek sağlayıcı için idempotency anahtarı ve durum sorgusu sözleşmesi gerekir.
 
 ## Kapanırken devam eden gönderimleri tamamla
 
