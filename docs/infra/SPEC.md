@@ -5,6 +5,11 @@
 - Compose; Vue uygulamasını, sunucuyu, birkaç bin sahte kullanıcıdan oluşan başlangıç verisini ve sahte gönderim sağlayıcısını ek kurulum gerektirmeden başlatır.
 - Testler, makinede Go veya Node kurulu olmadan ve gerçek API anahtarı gerektirmeden Docker içinde çalışır. Gerçek Claude bağdaştırıcısı `ANTHROPIC_API_KEY` kullanır; değişkeni `.env.example` dosyasında belgele.
 
+## Altyapı dilimi: Yapılandırılmış API logları
+
+- API stdout’a JSON yazar ve aynı `service=api` logger’ını constructor üzerinden paylaşır. Var olan hata mesajları korunur. `preview_created`, `approval_created`, `delivery_started` ve terminal `job_finished` olayları yalnız belirtilen kimlik, sayaç, kaynak ve durum alanlarını taşır.
+- Her Claude SDK çağrısı için bir `claude_call` kaydı: işlem, deneme, sonuç sınıfı ve süre. Brief, model çıktısı, kitle verisi, anahtar, ham sağlayıcı hatası veya kişi/mesaj bilgisi yazılmaz. SDK çağrısı gerçek modele gitmeden yerel HTTP ile sınanabilir.
+
 ## Altyapı dilimi: Ön yüz sınır testleri
 
 Docker’daki `make test` ve `make check`, Vitest ile gerçek NDJSON ayrıştırıcısını ve kampanya kayıt kuyruğunu çalıştırır. Bölünmüş satır tamamlanır; eksik, bilinmeyen veya geçersiz bitiş reddedilir. İkinci kayıt ilk yanıtı ve yeni sürümü bekler; kayıt hatası arayüze iletilir. Ürün davranışı, tarayıcı testi ve CI workflow dosyası değişmez.

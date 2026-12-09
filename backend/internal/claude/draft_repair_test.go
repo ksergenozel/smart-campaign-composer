@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -90,7 +91,7 @@ func TestClaudeDraftRepairsInvalidOutput(t *testing.T) {
 				finishDraft(w, current.reason, current.reason != "eof")
 			}))
 			defer provider.Close()
-			client := newClient("test-key", provider.URL, time.Second)
+			client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, time.Second)
 			response := httptest.NewRecorder()
 			draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"fr","variant":"B"}`)))
 			if response.Code != tc.status || int(calls.Load()) != len(tc.replies) {
@@ -175,7 +176,7 @@ func TestDraftRepairStopsOnCancellationOrSharedTimeout(t *testing.T) {
 				}
 			}))
 			defer provider.Close()
-			client := newClient("test-key", provider.URL, tc.budget)
+			client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, tc.budget)
 			response := httptest.NewRecorder()
 			draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`)))
 			if calls.Load() != 2 {
@@ -207,7 +208,7 @@ func TestDraftRepairStopsOnResponseWriteFailure(t *testing.T) {
 		finishDraft(w, "end_turn", true)
 	}))
 	defer provider.Close()
-	client := newClient("test-key", provider.URL, time.Second)
+	client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, time.Second)
 	draft.NewHandler(client.GenerateDraft).ServeHTTP(failDraftWrite{httptest.NewRecorder()}, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`)))
 	if calls.Load() != 1 {
 		t.Fatalf("expected one provider call, got %d", calls.Load())

@@ -2,6 +2,7 @@ package approval
 
 import (
 	"encoding/json"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -22,7 +23,7 @@ func TestApproveLanguageRouting(t *testing.T) {
 	const tr = `{"language":"tr","draft":{"sms":"%35 indirim","email_subject":"Konu","email_body":"500 TL indirim"}}`
 	const en = `{"language":"en","draft":{"sms":"Hello {{first_name}}","email_subject":"Subject","email_body":"Body"}}`
 	body := `{"preview_id":"fixture-preview",` + route + `,"drafts":[` + tr + `,` + en + `]}`
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	for _, tc := range []struct {
 		name, body, code string
 		status           int

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -136,7 +137,7 @@ func TestDeliveryUsesApprovedReferenceAndConsent(t *testing.T) {
 		{ID: "cart-sms", City: "İstanbul", AddedToCartAt: fixtureTime.Add(-time.Hour), SMSConsent: true},
 		{ID: "cart-email", City: "İstanbul", AddedToCartAt: fixtureTime.Add(-time.Hour), EmailConsent: true},
 	}, MockSend)
-	preview := audience.NewPreviewHandler(db, audience.GenerateCatalogSegment, func() time.Time { return fixtureTime })
+	preview := audience.NewPreviewHandler(slog.New(slog.DiscardHandler), db, audience.GenerateCatalogSegment, func() time.Time { return fixtureTime })
 	raw, _ := json.Marshal(map[string]string{"brief": "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."})
 	r := request(preview, http.MethodPost, "/api/audience/preview", string(raw))
 	var result struct {
@@ -332,12 +333,16 @@ func TestNoRecipientsAndProviderFailure(t *testing.T) {
 	waitForStatus(t, mux, Status{DeliveryID: failed.DeliveryID, JobCounts: JobCounts{Failed: 1}})
 }
 
-func testServer(t *testing.T, db *sql.DB, users []fixtureUser, send func(context.Context, Message) error) (*Handler, *http.ServeMux) {
-	approvals := approval.NewHandler(db)
+func testServer(t *testing.T, db *sql.DB, users []fixtureUser, send func(context.Context, Message) error, loggers ...*slog.Logger) (*Handler, *http.ServeMux) {
+	logger := slog.New(slog.DiscardHandler)
+	if len(loggers) > 0 {
+		logger = loggers[0]
+	}
+	approvals := approval.NewHandler(logger, db)
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/approvals", approvals)
 	seedDeliveryFixtures(t, db, users)
-	handler := NewHandler(db, approvals, send)
+	handler := NewHandler(logger, db, approvals, send)
 	handler.Register(mux)
 	return handler, mux
 }

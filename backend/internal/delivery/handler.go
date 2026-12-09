@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -32,10 +33,11 @@ type Handler struct {
 	db        *sql.DB
 	approvals *approval.Handler
 	send      func(context.Context, Message) error
+	logger    *slog.Logger
 }
 
-func NewHandler(db *sql.DB, approvals *approval.Handler, send func(context.Context, Message) error) *Handler {
-	return &Handler{db: db, approvals: approvals, send: send}
+func NewHandler(logger *slog.Logger, db *sql.DB, approvals *approval.Handler, send func(context.Context, Message) error) *Handler {
+	return &Handler{db: db, approvals: approvals, send: send, logger: logger}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {

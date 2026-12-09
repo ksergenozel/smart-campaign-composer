@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -94,7 +95,7 @@ func TestGenerateSegment(t *testing.T) {
 				_, _ = io.WriteString(w, tc.body)
 			}))
 			defer server.Close()
-			client := newClient("test-key", server.URL, time.Second)
+			client := newClient(slog.New(slog.DiscardHandler), "test-key", server.URL, time.Second)
 			candidate, err := client.GenerateSegment(t.Context(), testBrief)
 			if !errors.Is(err, tc.want) || calls.Load() != 1 {
 				t.Fatalf("error: %v; want %v; calls: %d", err, tc.want, calls.Load())
@@ -234,8 +235,8 @@ func TestClaudeAudienceRepairsInvalidOutput(t *testing.T) {
 				_, _ = io.WriteString(w, tc.replies[i].body)
 			}))
 			defer server.Close()
-			client := newClient("test-key", server.URL, time.Second)
-			handler := audience.NewPreviewHandler(db, client.GenerateSegment, func() time.Time { return now })
+			client := newClient(slog.New(slog.DiscardHandler), "test-key", server.URL, time.Second)
+			handler := audience.NewPreviewHandler(slog.New(slog.DiscardHandler), db, client.GenerateSegment, func() time.Time { return now })
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/audience/preview", strings.NewReader(fmt.Sprintf(`{"brief":%q}`, brief))))
 			if response.Code != tc.status || int(calls.Load()) != len(tc.replies) {
@@ -318,8 +319,8 @@ func TestClaudeAudienceRepairStopsOnCancellationOrTimeout(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			client := newClient("test-key", server.URL, tc.budget)
-			handler := audience.NewPreviewHandler(db, client.GenerateSegment, time.Now)
+			client := newClient(slog.New(slog.DiscardHandler), "test-key", server.URL, tc.budget)
+			handler := audience.NewPreviewHandler(slog.New(slog.DiscardHandler), db, client.GenerateSegment, time.Now)
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"Demo brief"}`)))
 			if calls.Load() != 2 {

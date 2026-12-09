@@ -6,6 +6,8 @@
 
 ## Tamamlananlar
 
+- [x] API olaylarını ve Claude çağrı sonuçlarını kişisel veri olmadan JSON olarak kaydet. [Doğrulama](PLAN.md#yapılandırılmış-api-logları).
+
 - [x] Vitest ve Go süitlerini `make test` altında çalıştır. [Doğrulama](PLAN.md#ana-test-komutunda-iki-süit).
 
 - [x] NDJSON ve kayıt kuyruğu sınırlarını Docker’da test et. [Doğrulama](PLAN.md#ön-yüz-sınır-testleri).

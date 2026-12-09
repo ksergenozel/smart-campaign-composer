@@ -2,6 +2,7 @@ package audience
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestPreviewRejectsEmptyBriefBeforeGeneration(t *testing.T) {
-	handler := NewPreviewHandler(nil, func(context.Context, string) ([]byte, error) {
+	handler := NewPreviewHandler(slog.New(slog.DiscardHandler), nil, func(context.Context, string) ([]byte, error) {
 		t.Fatal("generation started for an empty brief")
 		return nil, nil
 	}, time.Now)

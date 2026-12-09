@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"time"
 
 	"smart-campaign-composer/backend/internal/draft"
 )
@@ -42,9 +43,10 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 		if err := ctx.Err(); err != nil {
 			return classifyFailure(err)
 		}
+		started := time.Now()
 		err := c.generateDraftOnce(ctx, brief, prompt, output.Emit)
 		if ctx.Err() != nil {
-			return classifyFailure(ctx.Err())
+			err = classifyFailure(ctx.Err())
 		}
 		var issue string
 		switch {
@@ -53,11 +55,14 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 		case errors.Is(err, errInvalidDraftJSON):
 			issue = errInvalidDraftJSON.Error()
 		default:
+			c.logCall(ctx, "draft", attempt+1, started, callOutcome(err))
 			return err
 		}
 		if issue == "" {
+			c.logCall(ctx, "draft", attempt+1, started, "ok")
 			return nil
 		}
+		c.logCall(ctx, "draft", attempt+1, started, "invalid_output")
 		if attempt == 2 {
 			break
 		}

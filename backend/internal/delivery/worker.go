@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log"
 	"time"
 )
 
@@ -47,7 +46,7 @@ func (h *Handler) Run(ctx context.Context) {
 			if ctx.Err() != nil {
 				return
 			}
-			log.Print("delivery job claim failed; recovering queue")
+			h.logger.ErrorContext(ctx, "delivery job claim failed; recovering queue")
 			recovering = true
 			continue
 		}
@@ -55,7 +54,7 @@ func (h *Handler) Run(ctx context.Context) {
 		state, err := h.acceptedStatus(ctx, message)
 		if err != nil {
 			if ctx.Err() == nil {
-				log.Print("delivery receipt lookup failed; recovering queue")
+				h.logger.ErrorContext(ctx, "delivery receipt lookup failed; recovering queue")
 			}
 			recovering = true
 			continue
@@ -65,7 +64,7 @@ func (h *Handler) Run(ctx context.Context) {
 			attempt, err := h.reserveAttempt(ctx, message.JobID)
 			if err != nil {
 				if ctx.Err() == nil {
-					log.Print("delivery attempt reservation failed; recovering queue")
+					h.logger.ErrorContext(ctx, "delivery attempt reservation failed; recovering queue")
 				}
 				recovering = true
 				continue
@@ -92,7 +91,7 @@ func (h *Handler) Run(ctx context.Context) {
 				accepted, err := h.acceptedStatus(ctx, message)
 				if err != nil {
 					if ctx.Err() == nil {
-						log.Print("final delivery receipt lookup failed; recovering queue")
+						h.logger.ErrorContext(ctx, "final delivery receipt lookup failed; recovering queue")
 					}
 					recovering = true
 					continue
@@ -106,7 +105,7 @@ func (h *Handler) Run(ctx context.Context) {
 			if ctx.Err() != nil {
 				return
 			}
-			log.Print("delivery result write failed; recovering queue")
+			h.logger.ErrorContext(ctx, "delivery result write failed; recovering queue")
 			recovering = true
 		}
 	}

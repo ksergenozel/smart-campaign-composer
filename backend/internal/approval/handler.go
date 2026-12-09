@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -19,9 +20,14 @@ type Snapshot struct {
 	CampaignID string
 }
 
-type Handler struct{ db *sql.DB }
+type Handler struct {
+	db     *sql.DB
+	logger *slog.Logger
+}
 
-func NewHandler(db *sql.DB) *Handler { return &Handler{db: db} }
+func NewHandler(logger *slog.Logger, db *sql.DB) *Handler {
+	return &Handler{db: db, logger: logger}
+}
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.validate(w, r, false)
@@ -132,6 +138,7 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 		campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Approval storage is unavailable.")
 		return
 	}
+	h.logger.InfoContext(ctx, "approval_created", "approval_id", id, "campaign_id", input.CampaignID, "draft_count", len(input.Drafts))
 	campaignhttp.WriteJSON(w, http.StatusCreated, struct {
 		ID      string          `json:"approval_id"`
 		Routes  []LanguageRoute `json:"language_routes"`

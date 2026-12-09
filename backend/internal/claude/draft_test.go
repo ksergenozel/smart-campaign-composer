@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -62,7 +63,7 @@ func TestClaudeDraftReceivesTargetLanguage(t *testing.T) {
 		finishDraft(w, "end_turn", true)
 	}))
 	defer provider.Close()
-	client := newClient("test-key", provider.URL, time.Second)
+	client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, time.Second)
 	response := httptest.NewRecorder()
 	draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"fr"}`)))
 	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"type":"done"`) {
@@ -84,7 +85,7 @@ func TestClaudeDraftReceivesVariant(t *testing.T) {
 		finishDraft(w, "end_turn", true)
 	}))
 	defer provider.Close()
-	client := newClient("test-key", provider.URL, time.Second)
+	client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, time.Second)
 	response := httptest.NewRecorder()
 	draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"fr","variant":"B"}`)))
 	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"type":"done"`) {
@@ -132,7 +133,7 @@ func TestGenerateDraftStream(t *testing.T) {
 		finishDraft(w, "end_turn", true)
 	}))
 	defer provider.Close()
-	client := newClient("test-key", provider.URL, 3*time.Second)
+	client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, 3*time.Second)
 	api := httptest.NewServer(draft.NewHandler(client.GenerateDraft))
 	defer api.Close()
 	response, err := (&http.Client{Timeout: 4 * time.Second}).Post(api.URL+"/api/drafts", "application/json", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`))
@@ -212,7 +213,7 @@ func TestDraftRejectsIncompleteProviderOutput(t *testing.T) {
 			if tc.end == "timeout" {
 				timeout = 150 * time.Millisecond
 			}
-			client := newClient("test-key", provider.URL, timeout)
+			client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, timeout)
 			response := httptest.NewRecorder()
 			draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`)))
 			body := response.Body.String()
@@ -238,7 +239,7 @@ func TestDraftCancellationReachesClaude(t *testing.T) {
 		close(canceled)
 	}))
 	defer provider.Close()
-	client := newClient("test-key", provider.URL, 5*time.Second)
+	client := newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, 5*time.Second)
 	api := httptest.NewServer(draft.NewHandler(client.GenerateDraft))
 	defer api.Close()
 	ctx, cancel := context.WithCancel(t.Context())

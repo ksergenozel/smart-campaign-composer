@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"sort"
 	"time"
@@ -74,15 +75,15 @@ func CountByLanguage(recipients []Recipient) []LanguageCount {
 	return result
 }
 
-func NewPreviewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time) http.Handler {
-	return previewHandler(db, generate, now, false)
+func NewPreviewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time) http.Handler {
+	return previewHandler(logger, db, generate, now, false)
 }
 
-func NewDemoPreviewHandler(db *sql.DB, now func() time.Time) http.Handler {
-	return previewHandler(db, nil, now, true)
+func NewDemoPreviewHandler(logger *slog.Logger, db *sql.DB, now func() time.Time) http.Handler {
+	return previewHandler(logger, db, nil, now, true)
 }
 
-func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time, demo bool) http.Handler {
+func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time, demo bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		brief := campaignhttp.ReadBrief(w, r)
 		if brief == "" {
@@ -150,6 +151,11 @@ func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, 
 			result.SMS += language.SMS
 			result.Email += language.Email
 		}
+		source := "claude"
+		if demo {
+			source = "demo"
+		}
+		logger.InfoContext(ctx, "preview_created", "preview_id", preview.ID, "match_count", result.Count, "source", source)
 		campaignhttp.WriteJSON(w, http.StatusOK, result)
 	})
 }

@@ -1,8 +1,10 @@
 package claude
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -42,8 +44,10 @@ func TestClaudeProviderFailureResponses(t *testing.T) {
 				if tc.upstream == 0 {
 					timeout = 100 * time.Millisecond
 				}
-				client := newClient("test-key", provider.URL, timeout)
-				handler := audience.NewPreviewHandler(nil, client.GenerateSegment, time.Now)
+				var logs bytes.Buffer
+				logger := slog.New(slog.NewJSONHandler(&logs, nil)).With("service", "api")
+				client := newClient(logger, "test-key", provider.URL, timeout)
+				handler := audience.NewPreviewHandler(slog.New(slog.DiscardHandler), nil, client.GenerateSegment, time.Now)
 				path := "/api/audience/preview"
 				body := `{"brief":"Demo"}`
 				if endpoint == "draft" {
@@ -52,6 +56,9 @@ func TestClaudeProviderFailureResponses(t *testing.T) {
 				}
 				r := httptest.NewRecorder()
 				handler.ServeHTTP(r, httptest.NewRequestWithContext(context.Background(), http.MethodPost, path, strings.NewReader(body)))
+				if strings.Count(logs.String(), `"msg":"claude_call"`) != 1 || !strings.Contains(logs.String(), `"outcome":"`+tc.code+`"`) || strings.Contains(logs.String(), "PRIVATE_PROVIDER_BODY") || strings.Contains(logs.String(), "test-key") || strings.Contains(logs.String(), "Demo") {
+					t.Fatalf("expected one safe Claude call log for %s: %s", tc.code, logs.String())
+				}
 				if r.Code != tc.status || r.Body.String() != `{"code":"`+tc.code+`"}`+"\n" {
 					t.Fatalf("want %d %s without provider details, got %d %s", tc.status, tc.code, r.Code, r.Body)
 				}
@@ -68,7 +75,7 @@ func TestClaudeSSEFailureAfterDelta(t *testing.T) {
 	}))
 	defer provider.Close()
 	r := httptest.NewRecorder()
-	draft.NewHandler(newClient("test-key", provider.URL, time.Second).GenerateDraft).ServeHTTP(r, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Demo","language":"tr"}`)))
+	draft.NewHandler(newClient(slog.New(slog.DiscardHandler), "test-key", provider.URL, time.Second).GenerateDraft).ServeHTTP(r, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Demo","language":"tr"}`)))
 	body := r.Body.String()
 	if r.Code != 200 || !strings.Contains(body, `"type":"delta"`) || !strings.HasSuffix(body, "{\"code\":\"llm_unavailable\",\"type\":\"error\"}\n") || strings.Contains(body, "PRIVATE_PROVIDER_BODY") {
 		t.Fatalf("expected partial stream and safe terminal failure: %d %s", r.Code, body)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"time"
@@ -56,14 +57,15 @@ func classifyFailure(err error) error {
 type Client struct {
 	sdk     anthropic.Client
 	timeout time.Duration
+	logger  *slog.Logger
 }
 
-func New(apiKey string) *Client {
-	return newClient(apiKey, "https://api.anthropic.com/", 45*time.Second)
+func New(logger *slog.Logger, apiKey string) *Client {
+	return newClient(logger, apiKey, "https://api.anthropic.com/", 45*time.Second)
 }
 
-func newClient(apiKey, baseURL string, timeout time.Duration) *Client {
-	return &Client{timeout: timeout, sdk: anthropic.NewClient(
+func newClient(logger *slog.Logger, apiKey, baseURL string, timeout time.Duration) *Client {
+	return &Client{timeout: timeout, logger: logger, sdk: anthropic.NewClient(
 		option.WithoutEnvironmentDefaults(),
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey(apiKey),
@@ -74,6 +76,27 @@ func newClient(apiKey, baseURL string, timeout time.Duration) *Client {
 			Transport:     cappedTransport{},
 		}),
 	)}
+}
+
+func (c *Client) logCall(ctx context.Context, operation string, attempt int, started time.Time, outcome string) {
+	level := slog.LevelInfo
+	if outcome != "ok" && outcome != "clarify" && outcome != "canceled" {
+		level = slog.LevelWarn
+	}
+	c.logger.Log(ctx, level, "claude_call", "operation", operation, "attempt", attempt, "outcome", outcome, "duration_ms", time.Since(started).Milliseconds())
+}
+
+func callOutcome(err error) string {
+	if _, code := campaignhttp.LLMFailure(err); code != "" {
+		return code
+	}
+	if errors.Is(err, context.Canceled) {
+		return "canceled"
+	}
+	if err == nil {
+		return "ok"
+	}
+	return "invalid_output"
 }
 
 func params(brief, instruction string, schema map[string]any) anthropic.MessageNewParams {

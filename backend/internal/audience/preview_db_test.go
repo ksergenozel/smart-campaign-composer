@@ -3,6 +3,7 @@ package audience
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -18,7 +19,7 @@ func TestPreviewStoresServerReference(t *testing.T) {
 	if err := Seed(t.Context(), db, seedTime); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewPreviewHandler(db, GenerateCatalogSegment, func() time.Time { return seedTime.Add(123 * time.Nanosecond) })
+	handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, GenerateCatalogSegment, func() time.Time { return seedTime.Add(123 * time.Nanosecond) })
 	body := `{"brief":"Ankara'daki kullanıcılara kısa bir tanıtım gönder."}`
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(body)))
@@ -59,7 +60,7 @@ func TestPreviewCountsChannelEligibility(t *testing.T) {
 			generate := func(context.Context, string) ([]byte, error) {
 				return []byte(`{"conditions":[{"field":"city","op":"eq","values":["` + tc.city + `"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}}]}`), nil
 			}
-			handler := NewPreviewHandler(db, generate, func() time.Time { return time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC) })
+			handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, generate, func() time.Time { return time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC) })
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"Find a synthetic audience"}`)))
 			var fields map[string]json.RawMessage
@@ -104,7 +105,7 @@ func TestPreviewCountsByPreferredLanguage(t *testing.T) {
 			}
 			return GenerateCatalogSegment(ctx, brief)
 		}
-		handler := NewPreviewHandler(db, generate, func() time.Time { return seedTime })
+		handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, generate, func() time.Time { return seedTime })
 		body, err := json.Marshal(map[string]string{"brief": tc.brief})
 		if err != nil {
 			t.Fatal(err)
@@ -143,7 +144,7 @@ func TestDemoPreviewUsesCaseCatalogSegment(t *testing.T) {
 		{seedTime.Add(23 * time.Hour), 23, ChannelCounts{SMS: 9, Email: 16}},
 	} {
 		res := httptest.NewRecorder()
-		NewDemoPreviewHandler(db, func() time.Time { return tc.at }).ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(body)))
+		NewDemoPreviewHandler(slog.New(slog.DiscardHandler), db, func() time.Time { return tc.at }).ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(body)))
 		var out struct {
 			Preview
 			Count int `json:"match_count"`
@@ -168,7 +169,7 @@ func TestDemoAcceptsFreeBriefWithBoundedAudience(t *testing.T) {
 	if err := Seed(t.Context(), db, seedTime.Add(48*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewDemoPreviewHandler(db, func() time.Time { return seedTime })
+	handler := NewDemoPreviewHandler(slog.New(slog.DiscardHandler), db, func() time.Time { return seedTime })
 	preview := func(brief string) (int, ChannelCounts) {
 		t.Helper()
 		raw, _ := json.Marshal(map[string]string{"brief": brief})
@@ -220,7 +221,7 @@ func TestPreviewDoesNotSaveInvalidCandidate(t *testing.T) {
 		{"", ErrClarify, 422},
 		{`{"conditions":[],"reference_at":"2026-01-01"}`, nil, 502},
 	} {
-		handler := NewPreviewHandler(db, func(context.Context, string) ([]byte, error) { return []byte(c.raw), c.err }, func() time.Time { return seedTime })
+		handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, func(context.Context, string) ([]byte, error) { return []byte(c.raw), c.err }, func() time.Time { return seedTime })
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"Sahte brief"}`)))
 		if response.Code != c.status || strings.Contains(response.Body.String(), "preview_id") || strings.Contains(response.Body.String(), "match_count") {

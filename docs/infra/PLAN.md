@@ -6,6 +6,12 @@
 
 **Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Onaylanan sürümler: Go 1.27, Node 24, Vue 3.5.47, Vite 8.4.1, Vue eklentisi 6.1.1, TypeScript 6.0.3 ve Nginx `stable-alpine`. Ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi yok.
 
+## Yapılandırılmış API logları
+
+- [x] Kırmızı testte dört kampanya olayı ve Claude hata kaydı eksikti. Yeşil PostgreSQL testi olay alanlarını, tekrar başlatma isteğinde yinelenmeyen teslim olayını, yeniden denemede terminal olmayan iş logunun yokluğunu ve kişisel verinin gizlendiğini doğruladı. Yerel SDK HTTP testleri çağrı başına tek kayıt ve ham hata gövdesinin gizlendiğini doğruladı.
+- [x] `main.go` stdout logger’ını kurar; kitle, onay, teslim ve Claude constructor’ları alır. Başarı olayları kalıcı yazımdan sonra, iş bitişi yalnız terminal durumda yazılır.
+- [x] Anahtarsız `make check` (17 Vitest ve Go/PostgreSQL) ve `make test-browser` geçti. İzole `docker compose logs api` çıktısı JSON olarak ayrıştırıldı; üç oluşturma olayı ve 44 terminal iş kaydı gözlendi. Gerçek Claude çağrısı yapılmadı, çalışan demo değişmedi.
+
 ## Ana test komutunda iki süit
 
 [Ölçüt](SPEC.md#teslim-dilimi-ana-test-komutunda-iki-süiti-çalıştır). `Makefile`, README ve komut haritasını değiştir. `make -n test` çıktısında Vitest yokluğu kırmızı kanıtıdır. `test-frontend` hedefini `test` altına al; `check` tek girişten çalışsın. `make test`, `make check` ve ayrı tarayıcı provasını doğrula. Geçici test ile Vitest hatasının `make test` çıkış koduna yansıdığını da göster.

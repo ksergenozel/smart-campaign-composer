@@ -3,6 +3,7 @@ package approval
 import (
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -23,7 +24,7 @@ func insertPreview(t *testing.T, db *sql.DB) {
 
 func TestApprovalUsesStoredPreview(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('stored','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +45,7 @@ func TestApprovalUsesStoredPreview(t *testing.T) {
 func TestApproveSavesIndependentCopies(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	first := approvedID(t, postApproval(handler, approvalJSON(fixturePreviewID, "Yeni SMS", "Yeni konu", "Yeni gövde")))
 	second := approvedID(t, postApproval(handler, approvalJSON(fixturePreviewID, "Diğer SMS", "Yeni konu", "Yeni gövde")))
 	if first == second {
@@ -63,9 +64,9 @@ func TestApprovalSurvivesRestart(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
 	insertPreview(t, db)
-	first := NewHandler(db)
+	first := NewHandler(slog.New(slog.DiscardHandler), db)
 	id := approvedID(t, postApproval(first, approvalJSON(fixturePreviewID, "Onaylı SMS", "Konu", "Gövde")))
-	restarted := NewHandler(testdb.Connect(t, dsn))
+	restarted := NewHandler(slog.New(slog.DiscardHandler), testdb.Connect(t, dsn))
 	got, err := restarted.Get(t.Context(), id)
 	if err != nil || got.PreviewID != fixturePreviewID ||
 		got.Content == nil || len(got.Content.Drafts) != 1 || got.Content.Drafts[0].Draft.SMS != "Onaylı SMS" || got.Content.Drafts[0].Draft.EmailSubject != "Konu" || got.Content.Drafts[0].Draft.EmailBody != "Gövde" {
@@ -76,7 +77,7 @@ func TestApprovalSurvivesRestart(t *testing.T) {
 func TestRejectInvalidApproval(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	for _, tc := range []struct {
 		name, body string
 		status     int
@@ -110,7 +111,7 @@ func TestRejectInvalidApproval(t *testing.T) {
 func TestApproveUnicodeLimits(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	response := postApproval(handler, approvalJSON(fixturePreviewID, strings.Repeat("ş", 160), strings.Repeat("📨", 80), "Body"))
 	approvedID(t, response)
 }
@@ -118,7 +119,7 @@ func TestApproveUnicodeLimits(t *testing.T) {
 func TestApprovalRejectsAttachedNamePlaceholder(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	for _, tc := range []struct{ sms, subject, body, field string }{
 		{"{{first_name}}'e", "Subject", "Body", "sms"},
 		{"SMS", "Sayın{{first_name}}", "Body", "email_subject"},
@@ -149,7 +150,7 @@ func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 		('c',repeat('ş',50),NULL,'İstanbul',NULL,NULL,true,true,'tr')`); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	sms := strings.Repeat("ş", 133) + " {{first_name}} {{last_name}}"
 	subject := strings.Repeat("ö", 68) + " {{first_name}} {{first_name}}"
 	r := postApproval(handler, approvalJSON(fixturePreviewID, sms, subject, "Hi {{last_name}}"))
@@ -183,7 +184,7 @@ func TestCheckShowsPerDraftLengthsWithoutApproval(t *testing.T) {
 	}
 	payload := strings.Replace(abApproval, "Hello, B", strings.Repeat("é", 143)+" {{first_name}} {{last_name}}", 1)
 	r := httptest.NewRecorder()
-	NewHandler(db).Check(r, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(payload)))
+	NewHandler(slog.New(slog.DiscardHandler), db).Check(r, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(payload)))
 	if r.Code != 422 || !strings.Contains(r.Body.String(), `"code":"length_limit"`) {
 		t.Fatalf("expected overflow: %d %s", r.Code, r.Body)
 	}
@@ -200,7 +201,7 @@ func TestCheckShowsPerDraftLengthsWithoutApproval(t *testing.T) {
 		t.Fatalf("wrong Turkish lengths: %s", r.Body)
 	}
 	ok := httptest.NewRecorder()
-	NewHandler(db).Check(ok, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(abApproval)))
+	NewHandler(slog.New(slog.DiscardHandler), db).Check(ok, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(abApproval)))
 	if ok.Code != 200 || strings.Contains(ok.Body.String(), "approval_id") {
 		t.Fatalf("unexpected valid check: %d %s", ok.Code, ok.Body)
 	}
@@ -216,7 +217,7 @@ func TestApprovalRejectsMissingNameOrRenderedOverflow(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,city,phone,sms_opt_in,preferred_language) VALUES ('a','Deniz','İstanbul','+12025550101',true,'tr')`); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	for _, tc := range []struct{ sms, code, max string }{
 		{"Sayın {{last_name}}", "missing_name", "null"},
 		{strings.Repeat("ş", 155) + " {{first_name}}", "length_limit", "161"},

@@ -111,6 +111,7 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	if err := tx.Commit(); err != nil {
 		return Status{}, err
 	}
+	h.logger.InfoContext(ctx, "delivery_started", "delivery_id", result.DeliveryID, "approval_id", approvalID, "queued", result.Queued, "scheduled", due != nil)
 	return result, nil
 }
 
@@ -170,14 +171,39 @@ func (h *Handler) acceptedStatus(ctx context.Context, msg Message) (string, erro
 
 func (h *Handler) Recover(ctx context.Context) error {
 	// shortcut: startup assumes a single worker; use leases if workers are scaled out.
-	_, err := h.db.ExecContext(ctx, `
+	rows, err := h.db.QueryContext(ctx, `
 		UPDATE delivery_jobs j SET status = CASE
 		    WHEN EXISTS (SELECT 1 FROM provider_receipts r WHERE r.job_id = j.id) THEN 'sent'
 		    WHEN attempts = 0 THEN 'uncertain'
 		    WHEN attempts >= 3 THEN 'failed'
 		    ELSE 'queued' END
-		WHERE status = 'processing'`)
-	return err
+		WHERE status = 'processing' RETURNING id, channel, status, attempts`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	type recoveredJob struct {
+		id              int64
+		channel, status string
+		attempts        int
+	}
+	var terminal []recoveredJob
+	for rows.Next() {
+		var job recoveredJob
+		if err := rows.Scan(&job.id, &job.channel, &job.status, &job.attempts); err != nil {
+			return err
+		}
+		if job.status != "queued" {
+			terminal = append(terminal, job)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, job := range terminal {
+		h.logJobFinished(ctx, job.id, job.channel, job.status, job.attempts)
+	}
+	return nil
 }
 
 func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Message, error) {
@@ -197,7 +223,8 @@ func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Messa
 }
 
 func (h *Handler) reserveAttempt(ctx context.Context, id int64) (int, error) {
-	var attempt int
+	var attempt, attempts int
+	var channel string
 	// Check current eligibility in the same statement that reserves the attempt.
 	err := h.db.QueryRowContext(ctx, `
 		WITH candidate AS (
@@ -215,16 +242,28 @@ func (h *Handler) reserveAttempt(ctx context.Context, id int64) (int, error) {
 		                           ELSE j.next_attempt_at END
 		FROM candidate c
 		WHERE j.id = c.id AND j.status = 'queued' AND j.attempts < 3
-		RETURNING CASE WHEN c.eligible THEN j.attempts ELSE 0 END`, id).Scan(&attempt)
+		RETURNING CASE WHEN c.eligible THEN j.attempts ELSE 0 END, j.attempts, j.channel`, id).Scan(&attempt, &attempts, &channel)
+	if err == nil && attempt == 0 {
+		h.logJobFinished(ctx, id, channel, "skipped", attempts)
+	}
 	return attempt, err
 }
 
 func (h *Handler) finishAttempt(ctx context.Context, id int64, state string, delay time.Duration) error {
-	_, err := h.db.ExecContext(ctx, `
+	var attempts int
+	var channel string
+	err := h.db.QueryRowContext(ctx, `
 		UPDATE delivery_jobs SET status = $2,
 		    next_attempt_at = CASE WHEN $2 = 'queued' THEN
 		        GREATEST(next_attempt_at, clock_timestamp() + $3 * interval '1 microsecond')
 		    ELSE clock_timestamp() END
-		WHERE id = $1`, id, state, (delay + time.Microsecond - 1).Microseconds())
+		WHERE id = $1 RETURNING channel, attempts`, id, state, (delay+time.Microsecond-1).Microseconds()).Scan(&channel, &attempts)
+	if err == nil && state != "queued" {
+		h.logJobFinished(ctx, id, channel, state, attempts)
+	}
 	return err
+}
+
+func (h *Handler) logJobFinished(ctx context.Context, id int64, channel, status string, attempts int) {
+	h.logger.InfoContext(ctx, "job_finished", "job_id", id, "channel", channel, "status", status, "attempts", attempts)
 }

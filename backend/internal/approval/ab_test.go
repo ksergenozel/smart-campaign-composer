@@ -2,6 +2,7 @@ package approval
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
@@ -19,7 +20,7 @@ func TestApproveABContent(t *testing.T) {
 		VALUES ('demo','Demo','İstanbul','+12025550101','demo@example.invalid',true,true,'it')`); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(db)
+	handler := NewHandler(slog.New(slog.DiscardHandler), db)
 	for _, tc := range []struct {
 		name, body, code string
 		status           int
@@ -50,7 +51,7 @@ func TestApproveABContent(t *testing.T) {
 	if err := json.Unmarshal(res.Body.Bytes(), &lengths); err != nil || lengths.SMS == nil || *lengths.SMS != len("Hello, A") || lengths.Subject == nil || *lengths.Subject != len("Subject B") {
 		t.Fatalf("unexpected fallback lengths: %s (%v)", res.Body, err)
 	}
-	copy := NewHandler(testdb.Connect(t, dsn))
+	copy := NewHandler(slog.New(slog.DiscardHandler), testdb.Connect(t, dsn))
 	snapshot, err := copy.Get(t.Context(), id)
 	if err != nil || snapshot.Content == nil {
 		t.Fatalf("approval not persisted: %+v (%v)", snapshot, err)

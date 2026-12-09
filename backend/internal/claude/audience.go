@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"time"
 
 	"smart-campaign-composer/backend/internal/audience"
 )
@@ -42,14 +43,20 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	instruction := audienceInstruction
-	for range 3 {
+	for attempt := range 3 {
 		if err := ctx.Err(); err != nil {
 			return nil, classifyFailure(err)
 		}
+		started := time.Now()
 		candidate, err := c.generateSegmentOnce(ctx, brief, instruction)
 		if ctx.Err() != nil {
-			return nil, classifyFailure(ctx.Err())
+			err = classifyFailure(ctx.Err())
 		}
+		outcome := callOutcome(err)
+		if errors.Is(err, audience.ErrClarify) {
+			outcome = "clarify"
+		}
+		c.logCall(ctx, "audience", attempt+1, started, outcome)
 		var invalid audienceOutputError
 		if !errors.As(err, &invalid) {
 			return candidate, err
