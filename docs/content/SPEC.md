@@ -5,6 +5,14 @@
 - SMS ve e-posta içeriği arayüzde parça parça görünür. Tamamlanan yapılandırılmış çıktı sunucuda doğrulanır.
 - SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir. Tanımlı kişiselleştirme değişkenlerini destekle ve değişkenler yerine konduktan sonra uzunlukları doğrula.
 
+## Etkin dilim: Claude katalog eval’i
+
+- Aynı sentetik brief’leri Haiku 5.5 low, Haiku 5.5 medium ve Sonnet 5.5 low ile çalıştır. Var olan 9 katalog girdisini değiştirme; 5 ek vaka yalnız eval girdisinde olsun. Önizleme kaydı, onay, alıcı verisi, gönderim ve yeni model istemi yok.
+- Kitle puanı: mevcut ayrıştırıcıdan geçen koşulları ve şehir listelerini sırasız fakat eksiksiz karşılaştır. Sadece `ErrClarify` beklenen açıklama sayılır. Sağlayıcı hatası, model reddi ve düzeltme tükenmesi ayrı sonuçlardır.
+- Her kabul beklenen brief için kitle sonucundan bağımsız tek Türkçe SMS/e-posta hedefi çalıştır. Böylece kitle hatası başka bir modelin taslak paydasını değiştirmez. İlk deneme ile düzeltme sonrası geçişi ayrı say; şablonu, ad sınırını, örnek adlarla oluşturulan 160/80 sınırını ve brief dışı teklif kontrolünü uygulamadan yeniden kullan. URL varlığını ayrı satır ölçütü olarak kaydet; bu sette URL istenmez.
+- Varsayılan bütçe 1 USD. `YES=1` yoksa planı ve tahmini yazdır, API’ye bağlanma. Her gerçek model çağrısından (düzeltmeler dahil) önce bütçe kontrolü yap; bütçe yetmezse kısmi sonuçla dur. Token kullanımı bilinmiyorsa ücreti sıfır sayma. Yalnız eval konteynerine `.env` anahtarını geçir; test takımında ağ kullanımı yerel HTTP/SSE sunucusuyla sınırlı olsun.
+- `eval/results/<tarih>-<etiket>.md` ve aynı adlı `.jsonl` dosyalarını üret. JSONL, deneme düzeyinde izinli alanları taşır (vaka kimliği, model/effort, süre, token, puan ve güvenli hata sınıfı); sağlayıcı gövdesi, taslak metni, düşünce blokları, başlıklar ve anahtar kayda girmez. Canlı sonucu commit’lemeden önce incele. Varsayılan model ancak ayrı onayla değişir.
+
 ## Etkin dilim: Claude sağlayıcı hatalarını ayır
 
 - HTTP `400/401/403/404` için `502 llm_rejected`; `429`, `5xx`, ağ hatası veya zaman aşımı için `503 llm_unavailable`. Kitle ve henüz başlamamış taslak aynı JSON kodunu döndürür. Başlamış taslak HTTP durumunu değiştirmeden kodlu terminal NDJSON hatası verir.
