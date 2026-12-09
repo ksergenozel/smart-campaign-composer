@@ -5,6 +5,13 @@
 - Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
 - Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
+## Etkin dilim: 429 beklemesini kanal genelinde uygula
+
+- Sahte sağlayıcı pozitif `Retry-After` içeren `429` döndürdüğünde, o kanalda hiçbir kampanya yeni sağlayıcı çağrısı başlatmaz. Diğer kanal bekleme sürerken hazır işlerini normal hız sınırıyla işler. Süre dolduğunda bekleyen işler normal akışa döner.
+- Kanalın bekleme bitişi PostgreSQL’de yanıt verilmeden önce işin bekleme bitişiyle aynı işlemde saklanır. Daha geç bir bitiş kısaltılmaz. API/işçi yeniden başlatıldığında bekleme korunur. Son denemede alınan `429` da kanalı bekletir; o iş için dördüncü deneme açılmaz.
+- Yazma başarısızsa işlem iki kaydı da değiştirmeden geri alınır ve mevcut geçici `503` yolu kullanılır. Henüz çağrılmayan işler beklerken deneme hakkı tüketmez. `Retry-After` içermeyen hatalar kanal beklemesi oluşturmaz.
+- Kapsam dışı: gerçek sağlayıcı, çoklu işçi, arayüz ve API değişikliği. Mevcut izin, tekilleştirme ve iş bazlı geri çekilme kuralları korunur.
+
 ## Belge ölçütü: Tekilleştirme ve ret
 
 Kök karar özeti, yalnız kabul edilmiş aynı alıcı, kanal ve nihai içeriğin sonraki gönderimi engellediğini belirtir. Geçici veya kalıcı ret tek başına kabul sayılmaz. Kod, yeniden deneme politikası ve arayüz değişmez.
@@ -88,7 +95,7 @@ Mevcut sahte kitle ve arayüz akışı korunur. Davranışsal hız sınırı, sa
 - Bekleme yazımı başarısızsa sahte sağlayıcı kaydedilmiş bir `429` bildirmez; hata mevcut geçici depolama davranışına gider. Bekleme yazımı bir kabul kaydı oluşturmaz; varsa önceki kabul normal toparlanma kuralıyla korunur. Garanti, sahte sağlayıcının döndürdüğü `429` yanıtları için geçerlidir; harici sağlayıcı desteği kapsam dışıdır.
 - `make test` gerçek PostgreSQL’de `429` döndükten ve işçi sonucu yazmadan önce işçiyi durdurur. Yeni işçi aynı işi erken çağırmaz; doğru zamanda ve kalan bütçeyle aynı iş kimliğini kullanır. Normal `429` senaryosu ve kayıp kabul yanıtı testleri geçmeye devam eder.
 
-**Kapsam dışı:** Kanala yayılan `429` geri çekilmesi, gerçek sağlayıcı, çoklu işçi, yeni kullanıcı ayarı, arayüz veya API sözleşmesi değişikliği.
+**Bu tarihsel dilimin kapsamı dışında:** Kanala yayılan `429` geri çekilmesi (bkz. [kanal beklemesi](#etkin-dilim-429-beklemesini-kanal-genelinde-uygula)), gerçek sağlayıcı, çoklu işçi, yeni kullanıcı ayarı, arayüz veya API sözleşmesi değişikliği.
 
 ## Bonus: Tek seferlik zamanlanmış gönderim
 

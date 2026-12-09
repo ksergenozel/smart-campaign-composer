@@ -2,6 +2,15 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Kanal bazlı 429 beklemesi
+
+[Ölçütler](SPEC.md#etkin-dilim-429-beklemesini-kanal-genelinde-uygula). Tek Go işçisi, gerçek PostgreSQL ve mevcut sahte sağlayıcı korunur.
+
+- [ ] **Kırmızı:** `backend/internal/delivery/retry_after_test.go` içinde `TestRetryAfterPausesOnlyAffectedChannel` ekle. İlk SMS’e belirlenebilir `429` ver; aynı kanal için farklı kampanyadan hazır SMS ve hazır e-posta bırak. PostgreSQL saatiyle çağrı başlangıçlarını kaydet. Önce e-posta bitiş tarihinden önce çağrılmalı, diğer SMS ancak bitişte veya sonrasında çağrılmalı. Mevcut kod ikinci SMS’i erken çağırmalı. İşçiyi yanıt sonrası, sonuç yazılmadan durduran ikinci koşuda aynı veritabanıyla toparlan; bekleme ve deneme bütçesi korunmalı.
+- [ ] **Kırmızı sınırlar:** Son denemedeki `429` da başka SMS’i bekletmeli fakat dördüncü deneme açmamalı. Daha uzun kayıt kısalmamalı. Kanal kaydı yazımı başarısızsa sağlayıcı `503` dönmeli ve iş kaydı yarım güncellenmemeli. Mevcut `503` ve normal başarı yolları kanal beklemesi oluşturmamalı.
+- [ ] **Yeşil:** `backend/internal/storage/postgres.go` ve `migrations/013_delivery_channel_cooldowns.sql` ile kanal anahtarlı `delivery_channel_cooldowns(channel, blocked_until)` tablosunu ekle. `backend/internal/delivery/mock.go` içinde mevcut iş güncellemesi ile kanal UPSERT’ini tek atomik yazımda birleştir; `GREATEST` ile her kaydın kendi daha geç tarihini koru. `backend/internal/delivery/store.go` içindeki `nextJob`, aktif kanal kaydı olan işleri PostgreSQL saatine göre seçmesin. `worker.go` içindeki kanal hız sınırı ve iş bazlı deneme bütçesi değişmesin.
+- [ ] **Doğrulama:** PostgreSQL odak testlerinde beklenen kırmızıyı ve yeşili kaydet. Şema 012’den 013’e yükselince mevcut iş ve kabul kayıtlarının korunduğunu doğrula. Anahtarsız `make check` ve izole `make test-browser` çalıştır. Çalışan 8080 demosuna dokunma.
+
 ## Plan saati API kapalıyken geçerse
 
 [Zamanlama ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim). Ürün kodu ve CI değişmez. `tests/compose/scheduled-restart.sh` temiz ve anahtarsız bir Compose projesinde public API ile onay ve plan oluşturur. Yalnız bu API kapsayıcısını durdurur, PostgreSQL saati planı geçene kadar bekler ve aynı veritabanıyla yeni API süreci açar. SQL yalnız gözlem içindir. İlk durum iki kuyruk işi ve sıfır deneme; son durum aynı kimlikte bir SMS, bir e-posta kabulü ve iş başına bir denemedir. Erken kabul olmadığını doğrula. Olumsuz provada yeni test kopyasında işçi başlatmayı kapat; test beklenen tamamlanma kontrolünde hata vermeli. Sonrasında README’de yalnız doğrulanmış senaryoları komut ve test adıyla listele.

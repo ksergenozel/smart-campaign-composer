@@ -66,6 +66,14 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Alternatif ve bedeli:** Sonucu yalnız işçide kaydetmek kapanma aralığını bırakır. Kurtarma sırasında her işe sabit bir süre eklemek gerçek `Retry-After` değerini korumaz ve gereksiz bekleme yaratır. Sağlayıcıya ayrı olay tablosu açmak farklı sağlayıcılar veya bağımsız günlük gerektiğinde işe yarar; tek sahte sağlayıcı için ek şema ve uzlaştırma yükü getirir.
 
+## Sağlayıcının 429 beklemesini kanal başına sakla
+
+**Durum:** Yaklaşım kabul edildi; uygulama planı incelemede. [Ölçütler](SPEC.md#etkin-dilim-429-beklemesini-kanal-genelinde-uygula).
+
+**Seçim ve gerekçe:** İşin kendi yeniden deneme tarihini koru; tüm kampanyaların paylaştığı sağlayıcı beklemesini ayrıca kanal başına PostgreSQL’de tut. Aynı işlemde yazmak, sahte sağlayıcı yanıtı ile işçi sonucu arasındaki kapanma aralığında iki süreyi de korur.
+
+**Alternatif ve bedeli:** İşçiyi uyutmak diğer kanalı da durdurur. Yalnız bellekte kanal süresi tutmak yeniden başlatmada kaybolur. Tüm hazır işleri yeniden zamanlamak yeni eklenen işleri ayrıca ele almayı gerektirir ve işin kendi tarihini kanal beklemesiyle karıştırır.
+
 ## Alıcıları zamanlama anında belirle
 
 **Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).
