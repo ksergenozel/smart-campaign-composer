@@ -5,6 +5,12 @@
 - SMS ve e-posta içeriği arayüzde parça parça görünür. Tamamlanan yapılandırılmış çıktı sunucuda doğrulanır.
 - SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir. Tanımlı kişiselleştirme değişkenlerini destekle ve değişkenler yerine konduktan sonra uzunlukları doğrula.
 
+## Üretilen taslakta teklif doğruluğu
+
+- Sunucu, SMS, e-posta konusu ve gövdesindeki rakamla yazılmış yüzde ve tutarları brief’te arar. `%30`, `30 %` ve `yüzde 30` aynı değerdir; para birimleri birbirine çevrilmez. Düz sayılar (örneğin ürün adedi) bu kontrolün dışında kalır.
+- Brief dışı değer üretilirse `done` gönderilmez. Claude’un normal biten geçersiz çıktısı mevcut `reset` ve düzeltme bütçesini kullanır. Pazarlamacının düzenlediği metni onaylarken teklif brief ile karşılaştırılmaz; şablon ve kişiselleştirilmiş uzunluk kontrolleri geçerlidir.
+- Bu kontrol teklifin anlamını, yazıyla belirtilen sayıları veya tüm yerel sayı biçimlerini doğrulamaz. Nokta ve virgül kaldırılmaz ya da birbirine çevrilmez. Pazarlamacının onayı zorunludur.
+
 ## Etkin dilim: Geçersiz Claude kitle çıktısını düzelt
 
 **Hedef:** [Kitle önizlemesinde](../audience/SPEC.md) yapısal veya kural doğrulamasından geçmeyen bir Claude çıktısını sınırlı sayıda düzelttir. Pazarlamacıya güvenli ve kullanılabilir bir sonraki adım ver.

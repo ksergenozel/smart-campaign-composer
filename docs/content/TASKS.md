@@ -15,6 +15,8 @@
 
 ## Tamamlananlar
 
+- [x] Brief dışı yüzde veya tutar içeren üretimi reddet; pazarlamacının düzenlemesini koru. [Doğrulama](PLAN.md#üretilen-taslakta-teklif-doğruluğu).
+
 - [x] Akan taslakları dil/varyant başına sınırlı düzelt. [Doğrulama](PLAN.md#tamamlanan-dilim-geçersiz-akan-claude-taslağını-düzelt).
 - [x] Geçersiz Claude kitle çıktısını en fazla iki düzeltmeyle kurtar. [Doğrulama](PLAN.md#tamamlanan-dilim-geçersiz-claude-kitle-çıktısını-düzelt).
 

@@ -19,7 +19,7 @@ func TestApproveLanguageRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	const route = `"routing":{"direct_languages":["tr"],"remaining":"fallback","fallback_language":"en","include_unknown":false}`
-	const tr = `{"language":"tr","draft":{"sms":"Merhaba","email_subject":"Konu","email_body":"Gövde"}}`
+	const tr = `{"language":"tr","draft":{"sms":"%35 indirim","email_subject":"Konu","email_body":"500 TL indirim"}}`
 	const en = `{"language":"en","draft":{"sms":"Hello {{first_name}}","email_subject":"Subject","email_body":"Body"}}`
 	body := `{"preview_id":"fixture-preview",` + route + `,"drafts":[` + tr + `,` + en + `]}`
 	handler := NewHandler(db)
@@ -47,7 +47,14 @@ func TestApproveLanguageRouting(t *testing.T) {
 		t.Fatalf("rejected approvals saved: %d (%v)", count, err)
 	}
 	response := postApproval(handler, body)
-	approvedID(t, response)
+	id := approvedID(t, response)
+	approved, err := handler.Get(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if approved.Content == nil || len(approved.Content.Drafts) != 2 || approved.Content.Drafts[0].Language != "tr" || approved.Content.Drafts[0].Draft.SMS != "%35 indirim" || approved.Content.Drafts[0].Draft.EmailBody != "500 TL indirim" {
+		t.Fatal("marketer-edited offers were not saved")
+	}
 	var result struct {
 		Delivery []struct {
 			Language *string `json:"language"`

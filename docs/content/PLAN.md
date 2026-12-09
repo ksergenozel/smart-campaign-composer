@@ -4,6 +4,12 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Üretilen taslakta teklif doğruluğu
+
+- Kırmızı: `TestGenerationRejectsOfferMissingFromBrief` brief’te `%30` varken `%35` üreten akışın `done` döndürdüğünü gösterdi. `TestGroundedClaimsRejectUnsupportedNumbers` yüzde, tutar ve dil biçimlerini sınar. İlk tam süitte Fransızca `30 %` ile `%30` eşleşmedi; normalleştirme sonrası odak testleri geçti.
+- Yeşil: `draft.NewHandler` tamamlanma öncesinde brief’i denetler ve aynı denetimi Claude kurtarmasına verir. `TestClaudeDraftRepairsInvalidOutput` yanlış teklifin ardından `reset`, düzeltilmiş sonuç veya üçüncü hatada terminal başarısızlık bekler. `TestApproveLanguageRouting` pazarlamacının yazdığı yeni yüzde ve tutarı PostgreSQL’de okur.
+- Doğrulama: Anahtarsız `make check` (13 Vitest testi ve Go/PostgreSQL) ve `make test-browser` (44 sahte teslimat) geçti. Tarayıcı provası normal akışı, yerel SSE testleri ise teklif hatası ve kurtarmayı sınar. Canlı Claude çağrısı veya 8080 güncellemesi yok.
+
 ## Tamamlanan dilim: Geçersiz akan Claude taslağını düzelt
 
 [Ölçüt](SPEC.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt). `draft.NewHandler` bugün alanları tek bir `Draft` içinde biriktirir. Claude bağdaştırıcısı JSON ayrıştırma ve SSE bitiş hatalarını ayırmaz. Vue her parçayı mevcut geçici metne ekler. Yeni servis veya paket yok.

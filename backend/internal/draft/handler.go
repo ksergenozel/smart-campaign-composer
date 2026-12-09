@@ -81,6 +81,7 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 			}
 			return nil
 		}
+		brief := strings.TrimSpace(input.Brief)
 		stream := Stream{
 			Emit: emit,
 			Reset: func() error {
@@ -94,13 +95,13 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 				}
 				return nil
 			},
-			TemplateIssue: func() string { return result.templateIssue() },
+			TemplateIssue: func() string { return result.generatedIssue(brief) },
 		}
-		err := generate(ctx, strings.TrimSpace(input.Brief), input.Language, input.Variant, stream)
+		err := generate(ctx, brief, input.Language, input.Variant, stream)
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil || !result.ValidTemplate() {
+		if err != nil || result.generatedIssue(brief) != "" {
 			if started {
 				event := map[string]string{"type": "error"}
 				if errors.Is(err, ErrRepairExhausted) {
