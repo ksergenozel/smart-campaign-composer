@@ -21,7 +21,7 @@ func TestCampaignRejectsSupersededApprovalAndLocksAfterDelivery(t *testing.T) {
 	approvals := approval.NewHandler(slog.New(slog.DiscardHandler), db)
 	mux.Handle("POST /api/approvals", approvals)
 	delivery.NewHandler(slog.New(slog.DiscardHandler), db, approvals, delivery.NewMockProvider(db)).Register(mux)
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now()); INSERT INTO campaigns(id,step,draft) VALUES ('demo','approval','{"brief":"Demo","preview":{"preview_id":"preview"},"completed":{"tr":{}},"edited":{"tr":{}}}')`); err != nil {
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES ('preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now(),0,0); INSERT INTO campaigns(id,step,draft) VALUES ('demo','approval','{"brief":"Demo","preview":{"preview_id":"preview"},"completed":{"tr":{}},"edited":{"tr":{}}}')`); err != nil {
 		t.Fatal(err)
 	}
 	call := func(method, path, body string, want int) *httptest.ResponseRecorder {
@@ -65,7 +65,7 @@ func TestDeleteOnlyCurrentDraft(t *testing.T) {
 	approvals := approval.NewHandler(slog.New(slog.DiscardHandler), db)
 	mux.Handle("POST /api/approvals", approvals)
 	delivery.NewHandler(slog.New(slog.DiscardHandler), db, approvals, delivery.NewMockProvider(db)).Register(mux)
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('delete-preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now());
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES ('delete-preview','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}',now(),0,0);
  INSERT INTO campaigns(id,step,draft) VALUES ('deletable','approval','{"brief":"Demo","preview":{"preview_id":"delete-preview"},"completed":{"tr":{}},"edited":{"tr":{}}}'),('neighbor','brief','{}')`); err != nil {
 		t.Fatal(err)
 	}

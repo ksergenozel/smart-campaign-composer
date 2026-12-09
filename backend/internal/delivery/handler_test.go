@@ -366,9 +366,9 @@ type fixtureUser struct {
 
 func seedDeliveryFixtures(t *testing.T, db *sql.DB, users []fixtureUser) {
 	t.Helper()
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews (id,segment,reference_at) VALUES
- ('istanbul','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}},{"event":"purchase","op":"not_exists","window":{"type":"last_days","days":30}}]}',$1),
- ('ankara','{"conditions":[{"field":"city","op":"eq","values":["Ankara"]}]}',$1) ON CONFLICT DO NOTHING`, fixtureTime); err != nil {
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews (id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES
+ ('istanbul','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}},{"event":"purchase","op":"not_exists","window":{"type":"last_days","days":30}}]}',$1,$2,$2),
+ ('ankara','{"conditions":[{"field":"city","op":"eq","values":["Ankara"]}]}',$1,$2,$2) ON CONFLICT DO NOTHING`, fixtureTime, len(users)); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range users {

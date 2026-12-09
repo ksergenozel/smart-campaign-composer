@@ -5,6 +5,11 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
+## Etkin dilim: Kanal kitlesi büyürse yeniden önizle
+
+- Önizlemede gösterilen SMS ve e-posta uygunluk sayılarını sunucuda sakla. Onay ve yeni gönderim başlatma aynı kural ve referansla yeniden hesaplar; herhangi bir kanal büyürse `409 audience_growth` döner. Eşit veya daha küçük sayı geçer. İzin kontrolü değişmez.
+- Sayı kaydı bulunmayan eski önizleme yeni onay veya gönderim için yeniden oluşturulur. Daha önce başlatılan gönderim aynı kimlikle açılabilir. Bu kontrol kişi kimliği değil, kanal sayısı karşılaştırır.
+
 ## Teslim dilimi: Kitle önizlemesini iptal et
 
 - Kitle isteği sürerken geçen saniyeyi ve klavyeyle erişilebilen `İptal et` düğmesini göster. 45 saniye dolduğunda isteği iptal et ve yeniden deneme seçeneği ver.

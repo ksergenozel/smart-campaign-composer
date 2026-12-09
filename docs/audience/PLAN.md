@@ -2,6 +2,12 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Kanal kitlesi büyürse yeniden önizle
+
+- Kırmızı: gerçek önizleme ve PostgreSQL ile önce SMS, sonra e-posta artışını onay ve başlatmada üret. Her artışta 409, küçülmede başarılı gönderim ve kayıtlı gönderime dönüş bekle.
+- Yeşil: 015 ile iki sayıyı sakla; onay ve gönderim zaten eşleştirdiği aynı alıcı listesini karşılaştırır. İlk başlatma işlemi hatada geri alınır. Eski sayısız önizleme yeniden alınır. Vue sabit Türkçe hata gösterir.
+- Doğrulama: `TestAudienceGrowthStopsApprovalAndEnqueue` eski davranışta büyüyen kitleye 201 döndüğünü gösterdi. Sonrasında `make check` ve `make test-browser` geçti. Yalıtılmış 2.000 iş provası tek başına 96,44 SMS/sn ve 97,36 e-posta/sn ölçtü; eşzamanlı test yüküyle ilk ölçüm hedefin altındaydı.
+
 ## Kitle önizlemesini iptal et
 
 [Kabul ölçütleri](SPEC.md#teslim-dilimi-kitle-önizlemesini-iptal-et). Dosyalar: `frontend/src/CampaignEditor.vue`, `tests/browser/smoke.cjs`, `backend/internal/claude/client_disconnect_test.go`.

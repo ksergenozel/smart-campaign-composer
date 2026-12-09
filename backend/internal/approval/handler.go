@@ -101,6 +101,10 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 		campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Approval storage is unavailable.")
 		return
 	}
+	if code := audience.ChannelCountErrorCode(preview.CheckChannelCounts(users)); code != "" {
+		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": code})
+		return
+	}
 	routes, err := input.Routing.routes(users)
 	if errors.Is(err, ErrLanguageRouting) {
 		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "language_routing_required"})

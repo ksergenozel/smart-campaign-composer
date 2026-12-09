@@ -21,9 +21,10 @@ type Segment struct {
 }
 
 type Preview struct {
-	ID          string    `json:"preview_id"`
-	Segment     Segment   `json:"segment"`
-	ReferenceAt time.Time `json:"-"`
+	ID          string         `json:"preview_id"`
+	Segment     Segment        `json:"segment"`
+	ReferenceAt time.Time      `json:"-"`
+	Baseline    *ChannelCounts `json:"-"`
 }
 
 type ChannelCounts struct {
@@ -128,14 +129,6 @@ func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Conte
 			return
 		}
 		preview := Preview{ID: rand.Text(), Segment: segment, ReferenceAt: at}
-		normalized, err := json.Marshal(segment)
-		if err == nil {
-			_, err = db.ExecContext(ctx, `INSERT INTO audience_previews(id,segment,reference_at) VALUES ($1,$2,$3)`, preview.ID, normalized, at)
-		}
-		if err != nil {
-			campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Audience storage is unavailable.")
-			return
-		}
 		result := struct {
 			Preview
 			Count int `json:"match_count"`
@@ -147,9 +140,14 @@ func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Conte
 			result.Source = "demo"
 		}
 		result.Languages = CountByLanguage(recipients)
-		for _, language := range result.Languages {
-			result.SMS += language.SMS
-			result.Email += language.Email
+		result.ChannelCounts = countChannels(recipients)
+		normalized, err := json.Marshal(segment)
+		if err == nil {
+			_, err = db.ExecContext(ctx, `INSERT INTO audience_previews(id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES ($1,$2,$3,$4,$5)`, preview.ID, normalized, at, result.SMS, result.Email)
+		}
+		if err != nil {
+			campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Audience storage is unavailable.")
+			return
 		}
 		source := "claude"
 		if demo {

@@ -28,8 +28,8 @@ query <<'SQL'
 INSERT INTO users (id,first_name,city,phone,email,sms_opt_in,email_opt_in,preferred_language)
 SELECT 'load-'||i,'Demo','Benchmark','demo-load-'||i,'load-'||i||'@example.invalid',true,true,'tr'
 FROM generate_series(1,1000) i;
-INSERT INTO audience_previews (id,segment,reference_at) VALUES
-('load-preview','{"conditions":[{"field":"city","op":"eq","values":["Benchmark"]}]}',clock_timestamp());
+INSERT INTO audience_previews (id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES
+('load-preview','{"conditions":[{"field":"city","op":"eq","values":["Benchmark"]}]}',clock_timestamp(),1000,1000);
 SQL
 
 docker run --rm -i --network "${project}_default" node:24-alpine node <<'JS'

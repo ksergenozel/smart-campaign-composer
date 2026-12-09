@@ -3,6 +3,7 @@ package audience
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,12 +11,55 @@ import (
 
 type PreviewStore struct{ DB *sql.DB }
 
+var (
+	ErrAudienceGrowth       = errors.New("channel audience grew since preview")
+	ErrPreviewCountsMissing = errors.New("preview has no saved channel counts")
+)
+
+func (p Preview) CheckChannelCounts(recipients []Recipient) error {
+	if p.Baseline == nil {
+		return ErrPreviewCountsMissing
+	}
+	current := countChannels(recipients)
+	if current.SMS > p.Baseline.SMS || current.Email > p.Baseline.Email {
+		return ErrAudienceGrowth
+	}
+	return nil
+}
+
+func ChannelCountErrorCode(err error) string {
+	switch {
+	case errors.Is(err, ErrAudienceGrowth):
+		return "audience_growth"
+	case errors.Is(err, ErrPreviewCountsMissing):
+		return "audience_refresh_required"
+	default:
+		return ""
+	}
+}
+
+func countChannels(recipients []Recipient) (counts ChannelCounts) {
+	for _, recipient := range recipients {
+		if recipient.SMS {
+			counts.SMS++
+		}
+		if recipient.Email {
+			counts.Email++
+		}
+	}
+	return counts
+}
+
 func (s PreviewStore) Get(ctx context.Context, id string) (Preview, error) {
 	var result Preview
 	var raw []byte
 	result.ID = id
-	if err := s.DB.QueryRowContext(ctx, `SELECT segment,reference_at FROM audience_previews WHERE id=$1`, id).Scan(&raw, &result.ReferenceAt); err != nil {
+	var sms, email sql.NullInt32
+	if err := s.DB.QueryRowContext(ctx, `SELECT segment,reference_at,sms_eligible_count,email_eligible_count FROM audience_previews WHERE id=$1`, id).Scan(&raw, &result.ReferenceAt, &sms, &email); err != nil {
 		return Preview{}, err
+	}
+	if sms.Valid && email.Valid {
+		result.Baseline = &ChannelCounts{SMS: int(sms.Int32), Email: int(email.Int32)}
 	}
 	segment, err := ParseSegment(raw)
 	result.Segment = segment

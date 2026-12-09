@@ -32,6 +32,13 @@ export type LanguageRoute = LanguageCount & { target_language: string | null }
 export const routingChanged =
   'Kitle dil dağılımı değişti veya eski onay dil seçimi içermiyor. Kitleyi yeniden bulup tekrar onayla.'
 
+export function audienceCountError(code: unknown): string | undefined {
+  if (code === 'audience_growth')
+    return 'SMS veya e-posta kitlesi önizlemeden beri büyüdü. Brief’e dönüp kitleyi yeniden bul.'
+  if (code === 'audience_refresh_required')
+    return 'Bu önizlemede kanal sayıları kayıtlı değil. Brief’e dönüp kitleyi yeniden bul.'
+}
+
 export type RenderedLengths = {
   max_sms_chars: number | null
   max_email_subject_chars: number | null
@@ -123,9 +130,10 @@ async function requestApproval(
   if (response.status === 409) {
     const result = await response.json()
     throw new Error(
-      result.code === 'campaign_changed'
-        ? 'Kampanya değişti. Güncel kaydı aç.'
-        : routingChanged,
+      audienceCountError(result.code) ??
+        (result.code === 'campaign_changed'
+          ? 'Kampanya değişti. Güncel kaydı aç.'
+          : routingChanged),
     )
   }
   if (response.status === 400) {

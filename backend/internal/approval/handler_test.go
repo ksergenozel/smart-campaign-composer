@@ -17,7 +17,7 @@ const fixturePreviewID = "fixture-preview"
 
 func insertPreview(t *testing.T, db *sql.DB) {
 	t.Helper()
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ($1,'{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z')`, fixturePreviewID); err != nil {
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES ($1,'{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z',10,10)`, fixturePreviewID); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -25,7 +25,7 @@ func insertPreview(t *testing.T, db *sql.DB) {
 func TestApprovalUsesStoredPreview(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	handler := NewHandler(slog.New(slog.DiscardHandler), db)
-	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at) VALUES ('stored','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z')`); err != nil {
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO audience_previews(id,segment,reference_at,sms_eligible_count,email_eligible_count) VALUES ('stored','{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}','2026-01-31T12:00:00Z',0,0)`); err != nil {
 		t.Fatal(err)
 	}
 	input := approvalJSON("stored", "Approved SMS", "Subject", "Body")

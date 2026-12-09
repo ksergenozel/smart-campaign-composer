@@ -89,6 +89,9 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	if err != nil {
 		return Status{}, err
 	}
+	if err := preview.CheckChannelCounts(users); err != nil {
+		return Status{}, err
+	}
 	_, err = snapshot.Content.RenderMessages(approvalID, users, func(msg approval.RenderedMessage) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO delivery_jobs (delivery_id, recipient_id, channel, subject, body, next_attempt_at, variant)
 			VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()), NULLIF($7, ''))`, result.DeliveryID, msg.RecipientID, msg.Channel, msg.Subject, msg.Body, due, msg.Variant)

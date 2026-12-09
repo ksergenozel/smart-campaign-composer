@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"smart-campaign-composer/backend/internal/approval"
+	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/campaignhttp"
 )
 
@@ -98,6 +99,10 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		var result Status
 		result, err = h.enqueue(r.Context(), input.ApprovalID, snapshot, due)
+		if code := audience.ChannelCountErrorCode(err); code != "" {
+			campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": code})
+			return
+		}
 		if errors.Is(err, errCampaignChanged) {
 			campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": "campaign_changed"})
 			return
