@@ -34,10 +34,60 @@ test('joins a delta split across response chunks before reading done', async () 
     (field, text) => {
       deltas.push([field, text])
     },
+    () => {},
   )
   expect(deltas).toEqual([['sms', 'Yeni koleksiyon']])
   expect(result).toEqual(draft)
 })
+
+test('resets all provisional fields before repaired deltas arrive', async () => {
+  respond([
+    '{"type":"delta","field":"sms","text":"Invalid"}\n{"type":"delta","field":"email_subject","text":"Old"}\n{"type":"re',
+    `set"}\n${Object.entries(draft)
+      .map(([field, text]) => JSON.stringify({ type: 'delta', field, text }))
+      .join('\n')}\n${JSON.stringify({ type: 'done', draft })}\n`,
+  ])
+  let shown = { sms: '', email_subject: '', email_body: '' }
+  let resets = 0
+  await expect(
+    streamDraft(
+      'Brief',
+      { language: 'fr', variant: 'B' },
+      new AbortController().signal,
+      (field, text) => {
+        shown[field] += text
+      },
+      () => {
+        expect(shown.sms).toBe('Invalid')
+        shown = { sms: '', email_subject: '', email_body: '' }
+        resets++
+      },
+    ),
+  ).resolves.toEqual(draft)
+  expect(shown).toEqual(draft)
+  expect(resets).toBe(1)
+})
+
+test.each(['stream', 'http'])(
+  'recognizes the safe repair exhaustion code from %s',
+  async (source) => {
+    if (source === 'stream')
+      respond(['{"type":"error","code":"draft_repair_exhausted"}\n'])
+    else
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ code: 'draft_repair_exhausted' }, { status: 502 }),
+      )
+    await expect(
+      streamDraft(
+        'Brief',
+        { language: 'tr' },
+        new AbortController().signal,
+        () => {},
+        () => {},
+      ),
+    ).rejects.toHaveProperty('name', 'DraftRepairExhausted')
+  },
+)
 
 test.each([
   [
@@ -58,6 +108,7 @@ test.each([
       'Brief',
       { language: 'tr' },
       new AbortController().signal,
+      () => {},
       () => {},
     ),
   ).rejects.toThrow(message)

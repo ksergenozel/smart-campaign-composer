@@ -20,7 +20,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Düzeltmede yalnız geçici hedef metnini sıfırla
 
-**Durum:** [Akan taslak dilimi](SPEC.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt) için sözleşme incelemede.
+**Durum:** [Akan taslak dilimi](SPEC.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt) için kabul edildi ve anahtarsız doğrulandı.
 
 **Seçim ve gerekçe:** Mevcut NDJSON akışında düzeltmeden önce `reset` gönder. İstemci yalnız aktif dil/varyantın geçici alanlarını temizler. Bu, kısmi akışı korur ve sonraki adayın parçalarının önceki adaya eklenmesini önler.
 

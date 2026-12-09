@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -192,7 +193,9 @@ func TestDraftRejectsIncompleteProviderOutput(t *testing.T) {
 		{"long subject", strings.Replace(validDraft, "Teklif", strings.Repeat("ş", 81), 1), "end_turn", "stop"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
 			provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
 				startDraft(w)
 				draftText(w, tc.text)
 				switch tc.end {
@@ -213,8 +216,12 @@ func TestDraftRejectsIncompleteProviderOutput(t *testing.T) {
 			response := httptest.NewRecorder()
 			draft.NewHandler(client.GenerateDraft).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(`{"brief":"Sahte brief","language":"tr"}`)))
 			body := response.Body.String()
-			if response.Code != 200 || !strings.HasSuffix(body, "{\"type\":\"error\"}\n") || strings.Contains(body, `"type":"done"`) || strings.Contains(body, "provider-only") {
-				t.Fatalf("expected provisional parts and generic error only, got %d %s", response.Code, body)
+			wantCalls, terminal := int32(1), "{\"type\":\"error\"}\n"
+			if tc.end == "stop" && tc.reason == "end_turn" {
+				wantCalls, terminal = 3, "{\"code\":\"draft_repair_exhausted\",\"type\":\"error\"}\n"
+			}
+			if response.Code != 200 || calls.Load() != wantCalls || !strings.HasSuffix(body, terminal) || strings.Contains(body, `"type":"done"`) || strings.Contains(body, "provider-only") {
+				t.Fatalf("expected %d calls and a safe terminal error, got %d calls, HTTP %d: %s", wantCalls, calls.Load(), response.Code, body)
 			}
 		})
 	}

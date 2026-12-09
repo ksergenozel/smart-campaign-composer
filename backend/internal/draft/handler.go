@@ -17,7 +17,17 @@ type Draft struct {
 	EmailBody    string `json:"email_body"`
 }
 
-func NewHandler(generate func(context.Context, string, string, string, func(field, text string) error) error) http.Handler {
+var ErrRepairExhausted = errors.New("draft repair exhausted")
+
+const repairExhaustedCode = "draft_repair_exhausted"
+
+type Stream struct {
+	Emit          func(field, text string) error
+	Reset         func() error
+	TemplateIssue func() string
+}
+
+func NewHandler(generate func(context.Context, string, string, string, Stream) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/drafts", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
@@ -71,13 +81,34 @@ func NewHandler(generate func(context.Context, string, string, string, func(fiel
 			}
 			return nil
 		}
-		err := generate(ctx, strings.TrimSpace(input.Brief), input.Language, input.Variant, emit)
+		stream := Stream{
+			Emit: emit,
+			Reset: func() error {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				result = Draft{}
+				if err := write(map[string]string{"type": "reset"}); err != nil {
+					cancel()
+					return err
+				}
+				return nil
+			},
+			TemplateIssue: func() string { return result.templateIssue() },
+		}
+		err := generate(ctx, strings.TrimSpace(input.Brief), input.Language, input.Variant, stream)
 		if ctx.Err() != nil {
 			return
 		}
 		if err != nil || !result.ValidTemplate() {
 			if started {
-				_ = write(map[string]string{"type": "error"})
+				event := map[string]string{"type": "error"}
+				if errors.Is(err, ErrRepairExhausted) {
+					event["code"] = repairExhaustedCode
+				}
+				_ = write(event)
+			} else if errors.Is(err, ErrRepairExhausted) {
+				campaignhttp.WriteJSON(w, http.StatusBadGateway, map[string]string{"code": repairExhaustedCode})
 			} else {
 				campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a valid draft.")
 			}

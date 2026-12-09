@@ -3,6 +3,7 @@ package claude
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"strings"
 
@@ -20,7 +21,9 @@ type textReader func([]byte) (int, error)
 
 func (r textReader) Read(p []byte) (int, error) { return r(p) }
 
-func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant string, emit func(field, text string) error) error {
+var errInvalidDraftJSON = errors.New("Return exactly one JSON object with sms, email_subject and email_body arrays of strings.")
+
+func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant string, output draft.Stream) error {
 	target := draft.LanguageName(language)
 	if target == "" {
 		return errProvider
@@ -32,13 +35,53 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 	case "B":
 		instruction += " Variant B: Lead with the action the reader should take. Use distinct phrasing without changing facts, terms or the offer."
 	}
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	prompt := instruction
+	for attempt := range 3 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		err := c.generateDraftOnce(ctx, brief, prompt, output.Emit)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		var issue string
+		switch {
+		case err == nil:
+			issue = output.TemplateIssue()
+		case errors.Is(err, errInvalidDraftJSON):
+			issue = errInvalidDraftJSON.Error()
+		default:
+			return err
+		}
+		if issue == "" {
+			return nil
+		}
+		if attempt == 2 {
+			break
+		}
+		if err := output.Reset(); err != nil {
+			return err
+		}
+		prompt = instruction + "\nThe previous response did not pass validation: " + issue + " Recreate all three fields from the original brief without changing its claims or offer."
+	}
+	return draft.ErrRepairExhausted
+}
+
+func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction string, emit func(field, text string) error) error {
 	stream := c.sdk.Messages.NewStreaming(ctx, params(brief, instruction, draftSchema))
 	defer stream.Close()
 	var chunk strings.Reader
 	var reason string
 	var started, closed, stopped bool
 	var textIndex int64
-	reader := textReader(func(p []byte) (int, error) {
+	var terminal error
+	reader := textReader(func(p []byte) (_ int, err error) {
+		if terminal != nil {
+			return 0, terminal
+		}
+		defer func() { terminal = err }()
 		for chunk.Len() == 0 {
 			if !stream.Next() {
 				if stream.Err() == nil && stopped && closed && reason == "end_turn" {
@@ -80,30 +123,37 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 		}
 		return chunk.Read(p)
 	})
-	return readDraft(reader, emit)
+	err := readDraft(reader, emit)
+	if errors.Is(err, errInvalidDraftJSON) {
+		// Early JSON errors are repairable only if the provider completes normally.
+		if _, drainErr := io.Copy(io.Discard, reader); drainErr != nil {
+			return drainErr
+		}
+	}
+	return err
 }
 
 func readDraft(reader io.Reader, emit func(field, text string) error) error {
 	decoder := json.NewDecoder(reader)
 	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
-		return errProvider
+		return errInvalidDraftJSON
 	}
 	seen := map[string]bool{}
 	for decoder.More() {
 		token, err := decoder.Token()
 		field, ok := token.(string)
 		if err != nil || !ok || seen[field] || (field != "sms" && field != "email_subject" && field != "email_body") {
-			return errProvider
+			return errInvalidDraftJSON
 		}
 		seen[field] = true
 		if token, err := decoder.Token(); err != nil || token != json.Delim('[') {
-			return errProvider
+			return errInvalidDraftJSON
 		}
 		for decoder.More() {
 			token, err := decoder.Token()
 			text, ok := token.(string)
 			if err != nil || !ok {
-				return errProvider
+				return errInvalidDraftJSON
 			}
 			if text != "" {
 				if err := emit(field, text); err != nil {
@@ -112,14 +162,14 @@ func readDraft(reader io.Reader, emit func(field, text string) error) error {
 			}
 		}
 		if token, err := decoder.Token(); err != nil || token != json.Delim(']') {
-			return errProvider
+			return errInvalidDraftJSON
 		}
 	}
 	if token, err := decoder.Token(); err != nil || token != json.Delim('}') || len(seen) != 3 {
-		return errProvider
+		return errInvalidDraftJSON
 	}
 	if _, err := decoder.Token(); err != io.EOF {
-		return errProvider
+		return errInvalidDraftJSON
 	}
 	return nil
 }

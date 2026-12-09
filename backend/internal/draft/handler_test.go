@@ -25,11 +25,11 @@ type receivedEvent struct {
 
 func TestDraftResponse(t *testing.T) {
 	release := make(chan struct{})
-	handler := NewHandler(func(ctx context.Context, brief, language, _ string, emit func(string, string) error) error {
+	handler := NewHandler(func(ctx context.Context, brief, language, _ string, stream Stream) error {
 		if brief != "Send a cart reminder" || language != "fr" {
 			return errors.New("brief was not forwarded")
 		}
-		if err := emit("sms", "Sepetini"); err != nil {
+		if err := stream.Emit("sms", "Sepetini"); err != nil {
 			return err
 		}
 		select {
@@ -37,7 +37,7 @@ func TestDraftResponse(t *testing.T) {
 		case <-ctx.Done():
 			return ctx.Err()
 		}
-		return emitParts(emit, " hatırla", "İndirim", "Sepetin seni bekliyor.")
+		return emitParts(stream.Emit, " hatırla", "İndirim", "Sepetin seni bekliyor.")
 	})
 	response, cancel := openDraft(t, handler)
 	defer cancel()
@@ -128,7 +128,7 @@ func TestDraftStreamsRequestedVariant(t *testing.T) {
 
 func TestRejectInvalidBrief(t *testing.T) {
 	for _, body := range []string{`{"brief":"Valid","language":"tr","variant":"C"}`, `{"brief":"Valid"}`, `{"brief":"Valid","language":""}`, `{"brief":"Valid","language":"xx"}`, `{"brief":"  ","language":"tr"}`, `{"brief":`, `{"brief":"Valid"}{}`, `{"brief":"` + strings.Repeat("a", 17<<10) + `"}`} {
-		handler := NewHandler(func(context.Context, string, string, string, func(string, string) error) error {
+		handler := NewHandler(func(context.Context, string, string, string, Stream) error {
 			t.Fatal("generation started for an invalid brief")
 			return nil
 		})
@@ -152,8 +152,8 @@ func TestValidateProviderOutput(t *testing.T) {
 		{"broken placeholder", "SMS", "Subject", "Body {{last_name}", "error"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			handler := NewHandler(func(_ context.Context, _, _, _ string, emit func(string, string) error) error {
-				return emitParts(emit, tc.sms, tc.subject, tc.body)
+			handler := NewHandler(func(_ context.Context, _, _, _ string, stream Stream) error {
+				return emitParts(stream.Emit, tc.sms, tc.subject, tc.body)
 			})
 			response := postDraft(handler, `{"brief":"Create a draft","language":"tr"}`)
 			assertTerminalEvent(t, response, tc.want)
@@ -163,9 +163,9 @@ func TestValidateProviderOutput(t *testing.T) {
 
 func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 	for _, started := range []bool{false, true} {
-		handler := NewHandler(func(_ context.Context, _, _, _ string, emit func(string, string) error) error {
+		handler := NewHandler(func(_ context.Context, _, _, _ string, stream Stream) error {
 			if started {
-				if err := emit("sms", "Partial"); err != nil {
+				if err := stream.Emit("sms", "Partial"); err != nil {
 					return err
 				}
 			}
@@ -184,11 +184,11 @@ func TestProviderFailureDoesNotExposeDetails(t *testing.T) {
 }
 
 func TestRejectUnknownProviderField(t *testing.T) {
-	handler := NewHandler(func(_ context.Context, _, _, _ string, emit func(string, string) error) error {
-		if err := emit("sms", "Partial"); err != nil {
+	handler := NewHandler(func(_ context.Context, _, _, _ string, stream Stream) error {
+		if err := stream.Emit("sms", "Partial"); err != nil {
 			return err
 		}
-		return emit("unknown", "Not part of a draft")
+		return stream.Emit("unknown", "Not part of a draft")
 	})
 	response := postDraft(handler, `{"brief":"Create a draft","language":"tr"}`)
 	assertTerminalEvent(t, response, "error")
@@ -199,8 +199,8 @@ func TestRejectUnknownProviderField(t *testing.T) {
 
 func TestCancelStopsProvider(t *testing.T) {
 	stopped := make(chan struct{})
-	handler := NewHandler(func(ctx context.Context, _, _, _ string, emit func(string, string) error) error {
-		if err := emit("sms", "Partial"); err != nil {
+	handler := NewHandler(func(ctx context.Context, _, _, _ string, stream Stream) error {
+		if err := stream.Emit("sms", "Partial"); err != nil {
 			return err
 		}
 		<-ctx.Done()

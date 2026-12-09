@@ -13,11 +13,21 @@ export function draftKey(target: DraftTarget): string {
     : target.language
 }
 
+const repairExhaustedCode = 'draft_repair_exhausted'
+
+export class DraftRepairExhausted extends Error {
+  constructor() {
+    super('Could not validate a draft after repair')
+    this.name = 'DraftRepairExhausted'
+  }
+}
+
 export async function streamDraft(
   brief: string,
   target: DraftTarget,
   signal: AbortSignal,
   onDelta: (field: keyof Draft, text: string) => void,
+  onReset: () => void,
 ): Promise<Draft> {
   const response = await fetch('/api/drafts', {
     method: 'POST',
@@ -25,6 +35,10 @@ export async function streamDraft(
     body: JSON.stringify({ brief, ...target }),
     signal,
   })
+  if (response.status === 502) {
+    const failure = await response.json().catch(() => null)
+    if (failure?.code === repairExhaustedCode) throw new DraftRepairExhausted()
+  }
   if (!response.ok || !response.body) throw new Error('Draft request failed')
 
   const reader = response.body
@@ -45,6 +59,13 @@ export async function streamDraft(
           typeof event.text === 'string'
         ) {
           onDelta(event.field, event.text)
+        } else if (event?.type === 'reset') {
+          onReset()
+        } else if (
+          event?.type === 'error' &&
+          event.code === repairExhaustedCode
+        ) {
+          throw new DraftRepairExhausted()
         } else if (event?.type === 'done' && isDraft(event.draft)) {
           return event.draft
         } else {

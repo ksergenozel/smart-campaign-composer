@@ -2,6 +2,7 @@ package draft
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -19,20 +20,25 @@ var (
 	errTemplate    = errors.New("invalid message template")
 )
 
-func (d Draft) ValidTemplate() bool {
+func (d Draft) ValidTemplate() bool { return d.templateIssue() == "" }
+
+func (d Draft) templateIssue() string {
 	for _, f := range []struct {
-		text  string
-		limit int
-	}{{d.SMS, SMSLimit}, {d.EmailSubject, SubjectLimit}, {d.EmailBody, 0}} {
+		field, text string
+		limit       int
+	}{{"sms", d.SMS, SMSLimit}, {"email_subject", d.EmailSubject, SubjectLimit}, {"email_body", d.EmailBody, 0}} {
 		if strings.TrimSpace(f.text) == "" || !utf8.ValidString(f.text) || strings.ContainsRune(f.text, 0) {
-			return false
+			return f.field + ": provide nonblank text without NUL characters."
 		}
 		literal, err := render(f.text, "", "", false)
-		if err != nil || (f.limit > 0 && utf8.RuneCountInString(literal) > f.limit) {
-			return false
+		if err != nil {
+			return f.field + ": use only {{first_name}} and {{last_name}} as placeholders."
+		}
+		if f.limit > 0 && utf8.RuneCountInString(literal) > f.limit {
+			return fmt.Sprintf("%s: shorten the template to %d characters or fewer.", f.field, f.limit)
 		}
 	}
-	return true
+	return ""
 }
 
 func (d Draft) RenderSMS(first, last string) (string, error) {

@@ -36,7 +36,7 @@ var mockCallsToAction = map[string]string{
 	"it": "Dai un’occhiata ora.", "de": "Schau jetzt vorbei.",
 }
 
-func MockGenerate(ctx context.Context, brief, language, variant string, emit func(field, text string) error) error {
+func MockGenerate(ctx context.Context, brief, language, variant string, stream Stream) error {
 	drafts := mockGeneral
 	lower := strings.ToLower(brief)
 	switch {
@@ -74,7 +74,7 @@ func MockGenerate(ctx context.Context, brief, language, variant string, emit fun
 			case <-timer.C:
 			}
 		}
-		if err := emit(part[0], part[1]); err != nil {
+		if err := stream.Emit(part[0], part[1]); err != nil {
 			return err
 		}
 	}

@@ -10,6 +10,7 @@ import {
 import { previewAudience, type AudiencePreview } from './api/audience'
 import {
   draftKey,
+  DraftRepairExhausted,
   streamDraft,
   type Draft,
   type DraftEntry,
@@ -47,6 +48,7 @@ let audienceRequest: AbortController | undefined
 const contentHeading = ref<HTMLHeadingElement>()
 const contentError = ref('')
 const partialDraft = ref<DraftEntry>()
+const repairingDraft = ref(false)
 const completedDrafts = ref<Record<string, Draft>>(
   props.initial.draft.completed ?? {},
 )
@@ -181,6 +183,7 @@ function stopStream() {
   activeStream?.abort()
   activeStream = undefined
   partialDraft.value = undefined
+  repairingDraft.value = false
   contentError.value = ''
 }
 
@@ -364,6 +367,7 @@ async function generateContent() {
     for (const target of targets.value) {
       const key = draftKey(target)
       if (completedDrafts.value[key]) continue
+      repairingDraft.value = false
       partialDraft.value = {
         ...target,
         draft: { sms: '', email_subject: '', email_body: '' },
@@ -376,18 +380,33 @@ async function generateContent() {
           if (activeStream === request && partialDraft.value)
             partialDraft.value.draft[field] += text
         },
+        () => {
+          if (activeStream !== request || !partialDraft.value) return
+          partialDraft.value.draft = {
+            sms: '',
+            email_subject: '',
+            email_body: '',
+          }
+          repairingDraft.value = true
+        },
       )
       if (activeStream !== request) return
       completedDrafts.value[key] = result
       queueSave()
     }
-  } catch {
-    if (activeStream === request && partialDraft.value)
-      contentError.value = draftLabel(partialDraft.value)
+  } catch (cause) {
+    if (activeStream === request && partialDraft.value) {
+      const label = draftLabel(partialDraft.value)
+      contentError.value =
+        cause instanceof DraftRepairExhausted
+          ? `${label} taslağını doğrulayamadık. Tamamlanan taslaklar korundu.`
+          : `${label} taslağı tamamlanamadı. Tekrar dene.`
+    }
   } finally {
     if (activeStream === request) {
       activeStream = undefined
       partialDraft.value = undefined
+      repairingDraft.value = false
       if (contentError.value) {
         await nextTick()
         if (step.value === 'content' && contentError.value)
@@ -622,12 +641,14 @@ async function backToContent() {
           allDraftsReady
             ? 'Taslaklar doğrulandı.'
             : partialDraft
-              ? `${draftLabel(partialDraft)} taslak oluşturuluyor. Metin geçici.`
+              ? repairingDraft
+                ? `${draftLabel(partialDraft)}: Taslak doğrulanamadı, yeniden hazırlanıyor…`
+                : `${draftLabel(partialDraft)} taslak oluşturuluyor. Metin geçici.`
               : ''
         }}
       </p>
       <p v-if="contentError" role="alert">
-        {{ contentError }} taslak tamamlanamadı. Tekrar dene.
+        {{ contentError }}
       </p>
       <template v-for="target in targets" :key="draftKey(target)">
         <section v-if="shownDraft(target)" :lang="target.language">
@@ -650,10 +671,10 @@ async function backToContent() {
         type="button"
         @click="generateContent"
       >
-        {{ contentError ? 'Tekrar dene' : 'Üretime devam et' }}
+        {{ contentError ? 'Bu taslağı tekrar dene' : 'Üretime devam et' }}
       </button>
       <button type="button" class="secondary" @click="backToAudience">
-        Geri
+        {{ contentError ? 'Kitleye dön' : 'Geri' }}
       </button>
     </section>
     <section
