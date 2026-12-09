@@ -75,7 +75,7 @@ func TestDryPlanDoesNotContactProviderOrWriteResults(t *testing.T) {
 	env := map[string]string{"ANTHROPIC_API_KEY": "fixture-key", "YES": "0"}
 	err := run(t.Context(), &out, func(name string) string { return env[name] }, provider.URL, dir)
 	files, readErr := os.ReadDir(dir)
-	if err != nil || readErr != nil || len(files) != 0 || called.Load() != 0 || !strings.Contains(out.String(), "69 işlem") {
+	if err != nil || readErr != nil || len(files) != 0 || called.Load() != 0 || !strings.Contains(out.String(), "132 işlem") {
 		t.Fatalf("dry run: err=%v, readErr=%v, files=%v, calls=%d, out=%s", err, readErr, files, called.Load(), out.String())
 	}
 }

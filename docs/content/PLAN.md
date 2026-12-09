@@ -4,6 +4,12 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Karmaşık brief katalog eval’i
+
+- Önceki koşunun 14 vakasını olduğu gibi koru. Yalnız eval kataloğuna 12 vaka ekle: dokuz kabul, üç açıklama. Desteklenen vakalarda en az üç koşulu birleştir; şehir listeleri, farklı olay pencereleri, olumsuz koşullar ve brief’teki sayısal teklifleri ayır. Desteklenmeyen bir koşul varsa kalan filtrelerle kitleyi genişletme.
+- Aynı üç model/effort, mevcut puanlama ve 1 USD sınırıyla `complex-catalog` etiketini kullan. Tam katalog 26 kitle ve 18 taslak işlemi/model, üç modelde 132 işlem. Önce anahtarsız sayımı ve katalog şemasını doğrula, sonra canlı koşuyu ayrı sonuçlara kaydet. Yeni 12 vakanın skorunu eski vakalardan ayrı da raporla.
+- Katalogdan çıkarılabilecek tanımlı kuralları ölç; yeni operatör, istem veya dil desteği ekleme. Taslak testleri belirtilen teklifin metinde mutlaka yer almasını veya pazarlama kalitesini ölçmez.
+
 ## Claude katalog eval’i
 
 [Kabul ölçütleri](SPEC.md#etkin-dilim-claude-katalog-evali). Dal: `test/content/catalog-eval`. Var olan Go SDK, Docker test imajı ve standart kütüphane yeterli.
