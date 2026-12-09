@@ -12,9 +12,62 @@ import (
 	"smart-campaign-composer/backend/internal/testdb"
 )
 
+func TestHealthAndDeliveryExposeStalledChannel(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	h, mux := testServer(t, db, reliabilityUsers(), MockSend)
+	id := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted).DeliveryID
+	for _, stale := range []bool{true, false} {
+		now := time.Now()
+		h.smsHeartbeat.Store(now.UnixNano())
+		if stale {
+			now = now.Add(-11 * time.Second)
+		}
+		h.emailHeartbeat.Store(now.UnixNano())
+		wantStatus, wantBody := http.StatusOK, `{"status":"ok"}`
+		if stale {
+			wantStatus, wantBody = http.StatusServiceUnavailable, `{"status":"worker_stalled"}`
+		}
+		if r := request(mux, http.MethodGet, "/api/health", ""); r.Code != wantStatus || strings.TrimSpace(r.Body.String()) != wantBody {
+			t.Errorf("stale=%t: health got %d %s", stale, r.Code, r.Body)
+		}
+		r := request(mux, http.MethodGet, "/api/deliveries/"+id, "")
+		var status struct {
+			Stalled *bool `json:"worker_stalled"`
+		}
+		if err := json.Unmarshal(r.Body.Bytes(), &status); err != nil || r.Code != http.StatusOK || status.Stalled == nil || *status.Stalled != stale {
+			t.Errorf("stale=%t: delivery got %d %s (%v)", stale, r.Code, r.Body, err)
+		}
+	}
+}
+
+func TestIdleWorkerRefreshesBothHeartbeats(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	h, _ := testServer(t, db, nil, MockSend)
+	h.smsHeartbeat.Store(1)
+	h.emailHeartbeat.Store(1)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { defer close(done); h.Run(ctx) }()
+	defer func() { cancel(); <-done }()
+	sms, email := int64(1), int64(1)
+	for _, timeout := range []time.Duration{500 * time.Millisecond, 2 * time.Second} {
+		deadline := time.Now().Add(timeout)
+		for h.smsHeartbeat.Load() <= sms || h.emailHeartbeat.Load() <= email {
+			if time.Now().After(deadline) {
+				t.Fatal("idle worker did not refresh both heartbeats")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		sms, email = h.smsHeartbeat.Load(), h.emailHeartbeat.Load()
+	}
+}
+
 func TestHealthTracksDatabaseAvailability(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
-	_, mux := testServer(t, db, nil, MockSend)
+	h, mux := testServer(t, db, nil, MockSend)
+	now := time.Now().UnixNano()
+	h.smsHeartbeat.Store(now)
+	h.emailHeartbeat.Store(now)
 	r := request(mux, http.MethodGet, "/api/health", "")
 	if r.Code != 200 || strings.TrimSpace(r.Body.String()) != `{"status":"ok"}` || r.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("healthy response: %d %s", r.Code, r.Body)
@@ -125,6 +178,7 @@ func TestTrackingShowsRetryThenTerminalOutcomes(t *testing.T) {
 				t.Fatalf("bad status: %d %s", r.Code, r.Body)
 			}
 			delete(raw, "delivery_id")
+			delete(raw, "worker_stalled")
 			data, _ := json.Marshal(raw)
 			if json.Unmarshal(data, &got) != nil || json.Unmarshal([]byte(want), &expected) != nil {
 				t.Fatal("invalid counts")

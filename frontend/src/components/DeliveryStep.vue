@@ -120,6 +120,11 @@ onUnmounted(() => {
       </table>
       <p v-if="empty">Bu kampanya için gönderime uygun alıcı yok.</p>
     </div>
+    <p aria-live="polite">
+      <template v-if="pending > 0 && status.worker_stalled">
+        Gönderim durdu. Sunucu loglarını kontrol et.
+      </template>
+    </p>
     <p v-if="error" role="alert">
       Gönderim durumu güncellenemedi. Son bilinen sayaçlar gösteriliyor.
     </p>

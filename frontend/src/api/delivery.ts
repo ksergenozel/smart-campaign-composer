@@ -12,6 +12,7 @@ export type JobCounts = {
 
 export type DeliveryStatus = JobCounts & {
   delivery_id: string
+  worker_stalled?: boolean
   scheduled_at?: string
   variant_counts?: Record<'A' | 'B', JobCounts>
 }

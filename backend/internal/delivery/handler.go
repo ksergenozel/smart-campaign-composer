@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"smart-campaign-composer/backend/internal/approval"
@@ -35,10 +36,11 @@ type Provider interface {
 }
 
 type Handler struct {
-	db        *sql.DB
-	approvals *approval.Handler
-	provider  Provider
-	logger    *slog.Logger
+	db                           *sql.DB
+	approvals                    *approval.Handler
+	provider                     Provider
+	logger                       *slog.Logger
+	smsHeartbeat, emailHeartbeat atomic.Int64
 }
 
 func NewHandler(logger *slog.Logger, db *sql.DB, approvals *approval.Handler, provider Provider) *Handler {
@@ -141,5 +143,8 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	campaignhttp.WriteJSON(w, http.StatusOK, result)
+	campaignhttp.WriteJSON(w, http.StatusOK, struct {
+		Status
+		WorkerStalled bool `json:"worker_stalled"`
+	}{result, h.workerStalled()})
 }

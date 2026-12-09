@@ -6,9 +6,9 @@
 
 ## İşçi heartbeat’i
 
-- [ ] **Kırmızı:** PostgreSQL açıkken taze ve eski heartbeat ile `/api/health` ve gönderim GET’ini sına; bir kanal taze kalırken diğerinin eskimesi de `worker_stalled` dönsün. Boş kuyrukta iki değerin Run başlangıcında ve sonra ilerlediğini doğrula. Mevcut PostgreSQL kesinti testi `unavailable` dönmeye devam etsin.
-- [ ] **Yeşil:** `delivery.Handler` iki atomik kanal saati tutar. `Run` başlangıç saatlerini, dispatcher’lar kendi döngü saatini yazar. `tracking.go` ve `handler.go` ortak sağlık hesabını kullanır. `frontend/src/api/delivery.ts` ve `DeliveryStep.vue` bekleyen iş için canlı uyarıyı gösterir; tekrar sorgulamayı kesmez.
-- [ ] **Doğrulama:** `make check`, izole tarayıcı provasında işçi durunca uyarının gelmesi ve devam edince temizlenmesi; README ve karar kaydı. Çalışan 8080 demosu değişmez.
+- [x] **Kırmızı:** PostgreSQL açıkken taze ve eski heartbeat ile `/api/health` ve gönderim GET’ini sına; bir kanal taze kalırken diğerinin eskimesi de `worker_stalled` dönsün. Boş kuyrukta iki değerin Run başlangıcında ve sonra ilerlediğini doğrula. Mevcut PostgreSQL kesinti testi `unavailable` dönmeye devam etsin.
+- [x] **Yeşil:** `delivery.Handler` iki atomik kanal saati tutar. `Run` başlangıç saatlerini, dispatcher’lar kendi döngü saatini yazar. `tracking.go` ve `handler.go` ortak sağlık hesabını kullanır. `frontend/src/api/delivery.ts` ve `DeliveryStep.vue` bekleyen iş için canlı uyarıyı gösterir; tekrar sorgulamayı kesmez.
+- [x] **Doğrulama:** Eski kod, eski heartbeat ile `200` döndürdü ve GET alanı eksikti. Yeşilde PostgreSQL regresyonları ve anahtarsız `make check` geçti. İzole Chromium/Compose provasındaki geçici kullanıcı tablosu kilidi dispatcher’ları durdurdu; sağlık `503 worker_stalled` döndü ve uyarı göründü. Kilit bırakılınca uyarı temizlendi ve 44 iş tamamlandı. 8080 demosu değişmedi.
 
 ### 1. Sağlık ve ortak kuyruk sayaçları
 

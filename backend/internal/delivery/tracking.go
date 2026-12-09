@@ -58,12 +58,21 @@ type channelMetrics struct {
 	ReservedAttempts int64 `json:"reserved_attempts"`
 }
 
+func (h *Handler) workerStalled() bool {
+	cutoff := time.Now().Add(-10 * time.Second).UnixNano()
+	return h.smsHeartbeat.Load() < cutoff || h.emailHeartbeat.Load() < cutoff
+}
+
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 	defer cancel()
 	if err := h.db.PingContext(ctx); err != nil {
 		writeUnavailable(w)
+		return
+	}
+	if h.workerStalled() {
+		campaignhttp.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "worker_stalled"})
 		return
 	}
 	campaignhttp.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})

@@ -11,6 +11,9 @@ import (
 const channelConcurrency = 32
 
 func (h *Handler) Run(ctx context.Context) {
+	now := time.Now().UnixNano()
+	h.smsHeartbeat.Store(now)
+	h.emailHeartbeat.Store(now)
 	for wait(ctx, time.Second) == nil {
 		dispatch, stop := context.WithCancel(ctx)
 		var channels sync.WaitGroup
@@ -32,6 +35,10 @@ func (h *Handler) Run(ctx context.Context) {
 }
 
 func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string, stop context.CancelFunc) {
+	heartbeat := &h.smsHeartbeat
+	if channel == "email" {
+		heartbeat = &h.emailHeartbeat
+	}
 	var calls sync.WaitGroup
 	var admission sync.Mutex
 	defer calls.Wait()
@@ -40,6 +47,7 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 	var starts [100]time.Time
 	cursor := 0
 	for dispatch.Err() == nil {
+		heartbeat.Store(time.Now().UnixNano())
 		select {
 		case slots <- struct{}{}:
 		case <-dispatch.Done():
