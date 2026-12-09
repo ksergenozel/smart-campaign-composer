@@ -1,3 +1,5 @@
+import { LLMFailure } from './llm'
+
 export type LanguageCount = {
   language: string | null
   sms_eligible_count: number
@@ -46,8 +48,10 @@ export async function previewAudience(
     throw new Error(
       'Bu brief desteklenmiyor veya belirsiz. Hedef kitleyi daha açık yaz.',
     )
-  if (response.status === 502) {
+  if (response.status === 502 || response.status === 503) {
     const failure = await response.json().catch(() => null)
+    const llm = LLMFailure.fromCode(failure?.code)
+    if (llm) throw llm
     if (failure?.code === 'audience_repair_exhausted')
       throw new Error(
         'Geçerli bir hedef kitle oluşturamadık. Kampanya isteğin korundu.',

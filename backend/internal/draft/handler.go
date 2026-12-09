@@ -102,14 +102,18 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 			return
 		}
 		if err != nil || result.generatedIssue(brief) != "" {
+			status, code := campaignhttp.LLMFailure(err)
+			if errors.Is(err, ErrRepairExhausted) {
+				status, code = http.StatusBadGateway, repairExhaustedCode
+			}
 			if started {
 				event := map[string]string{"type": "error"}
-				if errors.Is(err, ErrRepairExhausted) {
-					event["code"] = repairExhaustedCode
+				if code != "" {
+					event["code"] = code
 				}
 				_ = write(event)
-			} else if errors.Is(err, ErrRepairExhausted) {
-				campaignhttp.WriteJSON(w, http.StatusBadGateway, map[string]string{"code": repairExhaustedCode})
+			} else if code != "" {
+				campaignhttp.WriteJSON(w, status, map[string]string{"code": code})
 			} else {
 				campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a valid draft.")
 			}

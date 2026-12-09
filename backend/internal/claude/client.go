@@ -1,18 +1,57 @@
 package claude
 
 import (
+	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"time"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
+
+	"smart-campaign-composer/backend/internal/campaignhttp"
 )
 
 const maxResponseBytes = 1 << 20
 
 var errProvider = errors.New("Claude generation failed")
+
+func classifyFailure(err error) error {
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled
+	}
+	var api *anthropic.Error
+	if errors.As(err, &api) {
+		switch api.StatusCode {
+		case 400, 401, 403, 404:
+			return campaignhttp.ErrRejected
+		case 429:
+			return campaignhttp.ErrUnavailable
+		case 200:
+			// The SDK uses the original HTTP status for errors inside an SSE response.
+			switch api.Type() {
+			case "invalid_request_error", "authentication_error", "permission_error", "not_found_error":
+				return campaignhttp.ErrRejected
+			case "rate_limit_error", "api_error", "overloaded_error":
+				return campaignhttp.ErrUnavailable
+			}
+		}
+		if api.StatusCode >= 500 && api.StatusCode <= 599 {
+			return campaignhttp.ErrUnavailable
+		}
+		return errProvider
+	}
+	if errors.Is(err, errProvider) {
+		return errProvider
+	}
+	var network net.Error
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &network) {
+		return campaignhttp.ErrUnavailable
+	}
+	return errProvider
+}
 
 type Client struct {
 	sdk     anthropic.Client

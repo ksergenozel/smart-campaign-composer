@@ -44,11 +44,11 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 	instruction := audienceInstruction
 	for range 3 {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, classifyFailure(err)
 		}
 		candidate, err := c.generateSegmentOnce(ctx, brief, instruction)
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return nil, classifyFailure(ctx.Err())
 		}
 		var invalid audienceOutputError
 		if !errors.As(err, &invalid) {
@@ -61,7 +61,10 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 
 func (c *Client) generateSegmentOnce(ctx context.Context, brief, instruction string) ([]byte, error) {
 	message, err := c.sdk.Messages.New(ctx, params(brief, instruction, audienceSchema))
-	if err != nil || message.StopReason != "end_turn" {
+	if err != nil {
+		return nil, classifyFailure(err)
+	}
+	if message.StopReason != "end_turn" {
 		return nil, errProvider
 	}
 	var text string

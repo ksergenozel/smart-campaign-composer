@@ -40,11 +40,11 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 	prompt := instruction
 	for attempt := range 3 {
 		if err := ctx.Err(); err != nil {
-			return err
+			return classifyFailure(err)
 		}
 		err := c.generateDraftOnce(ctx, brief, prompt, output.Emit)
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return classifyFailure(ctx.Err())
 		}
 		var issue string
 		switch {
@@ -84,7 +84,10 @@ func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction strin
 		defer func() { terminal = err }()
 		for chunk.Len() == 0 {
 			if !stream.Next() {
-				if stream.Err() == nil && stopped && closed && reason == "end_turn" {
+				if err := stream.Err(); err != nil {
+					return 0, classifyFailure(err)
+				}
+				if stopped && closed && reason == "end_turn" {
 					return 0, io.EOF
 				}
 				return 0, errProvider

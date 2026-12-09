@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"smart-campaign-composer/backend/internal/audience"
+	"smart-campaign-composer/backend/internal/campaignhttp"
 	"smart-campaign-composer/backend/internal/testdb"
 )
 
@@ -37,7 +38,7 @@ func TestGenerateSegment(t *testing.T) {
 	}{
 		{"valid", 200, messageBody("end_turn", cityCandidate), nil},
 		{"clarify", 200, messageBody("end_turn", clarifyCandidate), audience.ErrClarify},
-		{"rate limited", 429, `{"type":"error","error":{"type":"rate_limit_error","message":"provider-only error detail"}}`, errProvider},
+		{"rate limited", 429, `{"type":"error","error":{"type":"rate_limit_error","message":"provider-only error detail"}}`, campaignhttp.ErrUnavailable},
 		{"redirect", 307, "", errProvider},
 		{"refusal", 200, messageBody("refusal", cityCandidate), errProvider},
 		{"token limit", 200, messageBody("max_tokens", cityCandidate), errProvider},
@@ -174,10 +175,10 @@ func TestClaudeAudienceRepairsInvalidOutput(t *testing.T) {
 		{"or-groups", "or-groups", []reply{clarify}, 422, map[string]string{"error": "Clarify the audience brief."}},
 		{"clarify after repair", "case", []reply{malformed, clarify}, 422, map[string]string{"error": "Clarify the audience brief."}},
 		{"budget exhausted", "case", []reply{operator, window, malformed}, 502, map[string]string{"code": "audience_repair_exhausted"}},
-		{"rate limited after repair", "case", []reply{window, {429, `{"type":"error","error":{"type":"rate_limit_error","message":"PRIVATE_MODEL_TEXT"}}`, ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
+		{"rate limited after repair", "case", []reply{window, {429, `{"type":"error","error":{"type":"rate_limit_error","message":"PRIVATE_MODEL_TEXT"}}`, ""}}, 503, map[string]string{"code": "llm_unavailable"}},
 		{"refusal after repair", "case", []reply{window, {200, messageBody("refusal", cityCandidate), ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
 		{"token limit after repair", "case", []reply{window, {200, messageBody("max_tokens", cityCandidate), ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
-		{"interrupted HTTP body after repair", "case", []reply{window, {200, "", ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
+		{"interrupted HTTP body after repair", "case", []reply{window, {200, "", ""}}, 503, map[string]string{"code": "llm_unavailable"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			brief := briefs[tc.briefID]
@@ -329,7 +330,7 @@ func TestClaudeAudienceRepairStopsOnCancellationOrTimeout(t *testing.T) {
 			case <-time.After(time.Second):
 				t.Fatal("provider request was not canceled")
 			}
-			if !tc.cancelSecond && response.Code != 502 || strings.Contains(response.Body.String(), "audience_repair_exhausted") {
+			if !tc.cancelSecond && (response.Code != 503 || !strings.Contains(response.Body.String(), "llm_unavailable")) || strings.Contains(response.Body.String(), "audience_repair_exhausted") {
 				t.Fatalf("unexpected response: %d %s", response.Code, response.Body)
 			}
 			var stored int

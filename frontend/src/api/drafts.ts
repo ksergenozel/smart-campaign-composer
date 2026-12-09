@@ -1,3 +1,5 @@
+import { LLMFailure } from './llm'
+
 export type Draft = {
   sms: string
   email_subject: string
@@ -35,8 +37,10 @@ export async function streamDraft(
     body: JSON.stringify({ brief, ...target }),
     signal,
   })
-  if (response.status === 502) {
+  if (response.status === 502 || response.status === 503) {
     const failure = await response.json().catch(() => null)
+    const llm = LLMFailure.fromCode(failure?.code)
+    if (llm) throw llm
     if (failure?.code === repairExhaustedCode) throw new DraftRepairExhausted()
   }
   if (!response.ok || !response.body) throw new Error('Draft request failed')
@@ -61,11 +65,13 @@ export async function streamDraft(
           onDelta(event.field, event.text)
         } else if (event?.type === 'reset') {
           onReset()
-        } else if (
-          event?.type === 'error' &&
-          event.code === repairExhaustedCode
-        ) {
-          throw new DraftRepairExhausted()
+        } else if (event?.type === 'error') {
+          if (event.code === repairExhaustedCode)
+            throw new DraftRepairExhausted()
+          throw (
+            LLMFailure.fromCode(event.code) ??
+            new Error('Invalid draft stream event')
+          )
         } else if (event?.type === 'done' && isDraft(event.draft)) {
           return event.draft
         } else {

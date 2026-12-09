@@ -5,6 +5,11 @@
 - SMS ve e-posta içeriği arayüzde parça parça görünür. Tamamlanan yapılandırılmış çıktı sunucuda doğrulanır.
 - SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir. Tanımlı kişiselleştirme değişkenlerini destekle ve değişkenler yerine konduktan sonra uzunlukları doğrula.
 
+## Etkin dilim: Claude sağlayıcı hatalarını ayır
+
+- HTTP `400/401/403/404` için `502 llm_rejected`; `429`, `5xx`, ağ hatası veya zaman aşımı için `503 llm_unavailable`. Kitle ve henüz başlamamış taslak aynı JSON kodunu döndürür. Başlamış taslak HTTP durumunu değiştirmeden kodlu terminal NDJSON hatası verir.
+- Sağlayıcı mesajı yanıta taşınmaz. Kullanıcıya kod başına sabit Türkçe mesaj gösterilir. Çağıran isteği iptal ederse mevcut iptal davranışı korunur; geçersiz çıktı, ret/kesilme ve düzeltme bütçesi mevcut yollarını kullanır. Bu dilimde log eklenmez.
+
 ## Etkin dilim: Ad yer tutucularını bağımsız kullan
 
 - Yeni üretim ve onayda `{{first_name}}` ve `{{last_name}}` yalnız metin başı/sonu, Unicode boşluğu veya `, . ! ? : ; ( )` yanında kullanılabilir. İki yer tutucuyu boşlukla ayır. Düz ve kıvrık kesme işareti, tire, harf, rakam ve bitişik yer tutucu kabul edilmez. Düz metindeki `Ömer'e` geçerlidir.

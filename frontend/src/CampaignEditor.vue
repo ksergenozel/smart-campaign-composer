@@ -16,6 +16,7 @@ import {
   type DraftEntry,
   type DraftTarget,
 } from './api/drafts'
+import { LLMFailure } from './api/llm'
 import { getDelivery, startDelivery, type DeliveryStatus } from './api/delivery'
 import { type Campaign, type Step, steps } from './api/campaigns'
 import { campaignPath, stepLabels, useCampaignSave } from './workspace'
@@ -400,7 +401,9 @@ async function generateContent() {
       contentError.value =
         cause instanceof DraftRepairExhausted
           ? `${label} taslağını doğrulayamadık. Tamamlanan taslaklar korundu.`
-          : `${label} taslağı tamamlanamadı. Tekrar dene.`
+          : cause instanceof LLMFailure
+            ? cause.message
+            : `${label} taslağı tamamlanamadı. Tekrar dene.`
     }
   } finally {
     if (activeStream === request) {

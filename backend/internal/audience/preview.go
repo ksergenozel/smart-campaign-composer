@@ -112,6 +112,10 @@ func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, 
 			campaignhttp.WriteJSON(w, http.StatusBadGateway, map[string]string{"code": "audience_repair_exhausted"})
 			return
 		}
+		if status, code := campaignhttp.LLMFailure(err); code != "" {
+			campaignhttp.WriteJSON(w, status, map[string]string{"code": code})
+			return
+		}
 		segment, parseErr := ParseSegment(raw)
 		if err != nil || parseErr != nil {
 			campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a supported segment.")

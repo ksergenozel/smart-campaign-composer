@@ -15,6 +15,8 @@
 
 ## Tamamlananlar
 
+- [x] Claude sağlayıcı hatalarını ret ve erişilememe olarak göster. [Doğrulama](PLAN.md#claude-sağlayıcı-hata-sınıfları).
+
 - [x] Ad yer tutucularını bağımsız kullan. [Doğrulama](PLAN.md#bağımsız-ad-yer-tutucuları).
 
 - [x] Brief dışı yüzde veya tutar içeren üretimi reddet; pazarlamacının düzenlemesini koru. [Doğrulama](PLAN.md#üretilen-taslakta-teklif-doğruluğu).

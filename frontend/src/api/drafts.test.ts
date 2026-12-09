@@ -21,6 +21,34 @@ function respond(chunks: string[]) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+test.each([
+  [
+    'llm_rejected',
+    502,
+    'Claude ayarı hatalı (anahtar veya model). Yöneticiye bildir.',
+  ],
+  [
+    'llm_unavailable',
+    503,
+    "Claude'a şu an ulaşılamıyor. Biraz sonra tekrar dene.",
+  ],
+])('shows safe guidance for %s', async (code, status, message) => {
+  for (const source of ['http', 'stream']) {
+    if (source === 'stream')
+      respond([JSON.stringify({ type: 'error', code }) + '\n'])
+    else vi.stubGlobal('fetch', async () => Response.json({ code }, { status }))
+    await expect(
+      streamDraft(
+        'Brief',
+        { language: 'tr' },
+        new AbortController().signal,
+        () => {},
+        () => {},
+      ),
+    ).rejects.toThrow(message)
+  }
+})
+
 test('joins a delta split across response chunks before reading done', async () => {
   respond([
     '{"type":"delta","field":"sms","text":"Yeni ',

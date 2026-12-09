@@ -4,6 +4,12 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Claude sağlayıcı hata sınıfları
+
+- [x] **Kırmızı:** Gerçek SDK ve yerel HTTP/SSE sınırında `401/404/429/503/529`, zaman aşımı ve başlayan akıştaki hata kodlarını gözle. Yanıt gövdesindeki test işareti dışarı çıkmamalı. Vitest iki kodu her API sınırında gerçek `Response` ile sına.
+- [x] **Yeşil:** SDK hatalarını `claude/client.go` içinde sınıflandır; ortak kodu `campaignhttp` ile iki handler’a taşı. Başlamış akışta terminal kod ekle. Vue iki API istemcisinde sabit mesajları paylaşır ve editör yalnız sınıflanmış hataların mesajlarını gösterir. `errProvider`, düzeltme ve iptal davranışını koru.
+- [x] **Doğrulama:** Eski API genel hata döndürdü; dört Vitest vakası beklenen Türkçe mesajı alamadı. Yerel SDK testleri HTTP ve NDJSON hata kodlarını, zaman aşımını ve sağlayıcı gövdesinin gizlendiğini doğruladı. Anahtarsız `make check` (17 Vitest testi ve Go/PostgreSQL) ile `make test-browser` (44 sahte teslimat) geçti. Canlı Claude ve log değişikliği yok.
+
 ## Bağımsız ad yer tutucuları
 
 - [x] **Kırmızı:** Şablon testi bitişik yer tutucuların ve eklerin kabul edildiğini gösterdi. Yerel Claude SSE testi ekli adayda `done`, PostgreSQL onay testi HTTP `201` aldı.

@@ -40,7 +40,7 @@ func TestClaudeDraftRepairsInvalidOutput(t *testing.T) {
 		{"malformed but stream ends early", []reply{{malformed.text, "eof", ""}}, 0, 502, "", ""},
 		{"malformed but refused", []reply{{malformed.text, "refusal", ""}}, 0, 502, "", ""},
 		{"malformed but token limit", []reply{{malformed.text, "max_tokens", ""}}, 0, 502, "", ""},
-		{"rate limit during repair", []reply{long, {"", "429", ""}}, 1, 200, "error", ""},
+		{"rate limit during repair", []reply{long, {"", "429", ""}}, 1, 200, "error", "llm_unavailable"},
 		{"field size cap", []reply{{strings.Replace(french, "Bonjour", strings.Repeat("x", (64<<10)+1), 1), "end_turn", ""}}, 0, 502, "", ""},
 		{"response cap while draining", []reply{{malformed.text + strings.Repeat(" ", maxResponseBytes), "end_turn", ""}}, 0, 502, "", ""},
 	} {
@@ -187,7 +187,7 @@ func TestDraftRepairStopsOnCancellationOrSharedTimeout(t *testing.T) {
 				t.Fatal("provider was not canceled")
 			}
 			body := response.Body.String()
-			if strings.Contains(body, `"type":"done"`) || strings.Contains(body, "draft_repair_exhausted") || !tc.cancelSecond && !strings.HasSuffix(body, "{\"type\":\"error\"}\n") {
+			if strings.Contains(body, `"type":"done"`) || strings.Contains(body, "draft_repair_exhausted") || !tc.cancelSecond && !strings.HasSuffix(body, "{\"code\":\"llm_unavailable\",\"type\":\"error\"}\n") {
 				t.Fatalf("unexpected stream: %s", body)
 			}
 		})

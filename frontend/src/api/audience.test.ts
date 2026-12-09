@@ -5,6 +5,22 @@ afterEach(() => vi.unstubAllGlobals())
 
 test.each([
   [
+    'llm_rejected',
+    502,
+    'Claude ayarı hatalı (anahtar veya model). Yöneticiye bildir.',
+  ],
+  [
+    'llm_unavailable',
+    503,
+    "Claude'a şu an ulaşılamıyor. Biraz sonra tekrar dene.",
+  ],
+])('shows safe guidance for %s', async (code, status, message) => {
+  vi.stubGlobal('fetch', async () => Response.json({ code }, { status }))
+  await expect(previewAudience('Demo brief')).rejects.toThrow(message)
+})
+
+test.each([
+  [
     502,
     { code: 'audience_repair_exhausted' },
     'Geçerli bir hedef kitle oluşturamadık. Kampanya isteğin korundu.',

@@ -219,6 +219,8 @@ func TestDraftRejectsIncompleteProviderOutput(t *testing.T) {
 			wantCalls, terminal := int32(1), "{\"type\":\"error\"}\n"
 			if tc.end == "stop" && tc.reason == "end_turn" {
 				wantCalls, terminal = 3, "{\"code\":\"draft_repair_exhausted\",\"type\":\"error\"}\n"
+			} else if tc.end == "error" || tc.end == "timeout" {
+				terminal = "{\"code\":\"llm_unavailable\",\"type\":\"error\"}\n"
 			}
 			if response.Code != 200 || calls.Load() != wantCalls || !strings.HasSuffix(body, terminal) || strings.Contains(body, `"type":"done"`) || strings.Contains(body, "provider-only") {
 				t.Fatalf("expected %d calls and a safe terminal error, got %d calls, HTTP %d: %s", wantCalls, calls.Load(), response.Code, body)
