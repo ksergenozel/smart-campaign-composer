@@ -30,6 +30,18 @@ type LocalizedContent struct {
 }
 
 func (c *LocalizedContent) valid() bool {
+	if !c.validRouting() {
+		return false
+	}
+	for _, item := range c.Drafts {
+		if !item.Draft.ValidTemplate() {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *LocalizedContent) validRouting() bool {
 	if c == nil {
 		return false
 	}
@@ -58,7 +70,7 @@ func (c *LocalizedContent) valid() bool {
 	seen := map[draftKey]bool{}
 	for _, item := range c.Drafts {
 		key := draftKey{item.Language, item.Variant}
-		if !required[item.Language] || seen[key] || !slices.Contains(c.variants(), item.Variant) || !item.Draft.ValidTemplate() {
+		if !required[item.Language] || seen[key] || !slices.Contains(c.variants(), item.Variant) {
 			return false
 		}
 		seen[key] = true

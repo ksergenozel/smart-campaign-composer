@@ -39,6 +39,16 @@ func TestApproveABContent(t *testing.T) {
 			if res.Code != tc.status || (tc.code != "" && !strings.Contains(res.Body.String(), tc.code)) {
 				t.Fatalf("want %d %s; got %d %s", tc.status, tc.code, res.Code, res.Body)
 			}
+			if tc.code == "length_limit" {
+				field := "email_subject"
+				if strings.Contains(tc.name, "SMS") {
+					field = "sms"
+				}
+				var details map[string]any
+				if err := json.Unmarshal(res.Body.Bytes(), &details); err != nil || details["field"] != field || details["language"] != "en" || details["variant"] != "B" {
+					t.Fatalf("missing field, language or variant: %s (%v)", res.Body, err)
+				}
+			}
 		})
 	}
 	var count int

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import {
   approveDraft,
+  ApprovalFieldError,
   checkDraft,
   type DraftCheck,
   type LanguageRoute,
@@ -102,6 +103,7 @@ const approvalID = ref(props.initial.approval_id ?? '')
 const approvalLengths = ref<RenderedLengths>()
 const approvedRoutes = ref<LanguageRoute[]>()
 const approvalError = ref('')
+const approvalFieldError = ref<ApprovalFieldError>()
 const approvalPending = ref(false)
 const draftCheck = ref<DraftCheck>()
 const checkPending = ref(false)
@@ -336,6 +338,7 @@ async function submit() {
 }
 
 function clearCheck() {
+  approvalFieldError.value = undefined
   checkRequest?.abort()
   checkRequest = undefined
   checkPending.value = false
@@ -496,12 +499,16 @@ async function checkPersonalization() {
     )
     if (checkRequest === request) {
       draftCheck.value = result
-      checkError.value = result.error ?? ''
+      approvalFieldError.value = result.fieldError
+      checkError.value = result.fieldError ? '' : (result.error ?? '')
     }
   } catch (cause) {
-    if (checkRequest === request)
-      checkError.value =
-        cause instanceof Error ? cause.message : 'Uzunluklar hesaplanamadı.'
+    if (checkRequest === request) {
+      if (cause instanceof ApprovalFieldError) approvalFieldError.value = cause
+      else
+        checkError.value =
+          cause instanceof Error ? cause.message : 'Uzunluklar hesaplanamadı.'
+    }
   } finally {
     if (checkRequest === request) checkPending.value = false
   }
@@ -519,6 +526,7 @@ async function approve() {
   const drafts = editedDrafts.value
   approvalPending.value = true
   approvalError.value = ''
+  approvalFieldError.value = undefined
   try {
     if (!(await flushSave())) return
     const result = await approveDraft(
@@ -536,12 +544,15 @@ async function approve() {
     approvalID.value = result.approval_id
     approvalLengths.value = result
     approvedRoutes.value = result.language_routes
-    approvalError.value = result.error ?? ''
+    approvalFieldError.value = result.fieldError
+    approvalError.value = result.fieldError ? '' : (result.error ?? '')
   } catch (error) {
-    approvalError.value =
-      error instanceof Error
-        ? error.message
-        : 'Onay kaydedilemedi. Tekrar dene.'
+    if (error instanceof ApprovalFieldError) approvalFieldError.value = error
+    else
+      approvalError.value =
+        error instanceof Error
+          ? error.message
+          : 'Onay kaydedilemedi. Tekrar dene.'
   } finally {
     approvalPending.value = false
   }
@@ -654,6 +665,7 @@ async function backToContent() {
       :starting-delivery="deliveryPending"
       :dispatched="!!approvalID && dispatchedApprovalID === approvalID"
       :error="approvalError"
+      :field-error="approvalFieldError"
       @edit="editDraft"
       @check="checkPersonalization"
       @approve="approve"

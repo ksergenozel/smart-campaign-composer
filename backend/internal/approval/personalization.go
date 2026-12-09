@@ -13,6 +13,16 @@ type Lengths struct {
 	Subject *int `json:"max_email_subject_chars"`
 }
 
+type fieldIssue struct {
+	Field    string `json:"field"`
+	Language string `json:"language"`
+	Variant  string `json:"variant,omitempty"`
+	cause    error
+}
+
+func (e *fieldIssue) Error() string { return e.cause.Error() }
+func (e *fieldIssue) Unwrap() error { return e.cause }
+
 type RenderedMessage struct {
 	RecipientID, Channel, Subject, Body, Variant string
 }
@@ -37,15 +47,17 @@ func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned ma
 	drafts := c.byKey()
 	var lengths Lengths
 	var resultErr error
-	measure := func(maximum **int, text string, err error) {
+	measure := func(maximum **int, text string) {
 		if text != "" {
 			length := utf8.RuneCountInString(text)
 			if *maximum == nil || length > **maximum {
 				*maximum = &length
 			}
 		}
-		if err != nil && (resultErr == nil || !errors.Is(err, draft.ErrLengthLimit)) {
-			resultErr = err
+	}
+	record := func(err error, field, language, variant string) {
+		if err != nil && (resultErr == nil || errors.Is(resultErr, draft.ErrLengthLimit) && !errors.Is(err, draft.ErrLengthLimit)) {
+			resultErr = &fieldIssue{field, language, variant, err}
 		}
 	}
 	for _, user := range users {
@@ -75,9 +87,10 @@ func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned ma
 			local := byDraft[key]
 			if user.SMS {
 				body, err := content.RenderSMS(user.FirstName, user.LastName)
-				measure(&lengths.SMS, body, err)
+				record(err, "sms", target, variant)
+				measure(&lengths.SMS, body)
 				if byDraft != nil {
-					measure(&local.SMS, body, nil)
+					measure(&local.SMS, body)
 				}
 				if resultErr == nil && visit != nil {
 					if err := visit(RenderedMessage{user.ID, "sms", "", body, variant}); err != nil {
@@ -87,9 +100,13 @@ func (c LocalizedContent) renderMessages(users []audience.Recipient, assigned ma
 			}
 			if user.Email {
 				subject, body, err := content.RenderEmail(user.FirstName, user.LastName)
-				measure(&lengths.Subject, subject, err)
+				var issue *draft.EmailFieldError
+				if errors.As(err, &issue) {
+					record(err, issue.Field, target, variant)
+				}
+				measure(&lengths.Subject, subject)
 				if byDraft != nil {
-					measure(&local.Subject, subject, nil)
+					measure(&local.Subject, subject)
 				}
 				if resultErr == nil && visit != nil {
 					if err := visit(RenderedMessage{user.ID, "email", subject, body, variant}); err != nil {

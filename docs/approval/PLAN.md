@@ -1,5 +1,10 @@
 # Onay uygulama planı
 
+## Alan bazlı onay hatası
+
+- Kırmızı: PostgreSQL A/B taşma testinde `field`, `language`, `variant` bekle. Chromium’da yer tutucu hatasının editör altındaki açıklamaya bağlandığını sına.
+- Yeşil: Go mevcut doğrulayıcılardan güvenli alan bilgisini geçirir. Vue ilgili editörü açar ve odağı alana taşır. `make check` ve `make test-browser` çalıştır.
+
 **Hedef:** Klavyeyle kitleyi ve düzenlenmiş taslağı önizle, sunucuda doğrula ve açık onayın değişmez kopyasını kaydet.
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Kayıt kararı](DECISIONS.md)

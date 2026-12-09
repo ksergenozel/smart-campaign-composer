@@ -61,15 +61,21 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 		campaignhttp.WriteError(w, http.StatusRequestEntityTooLarge, "Approval is too large.")
 		return
 	}
-	if err != nil || strings.TrimSpace(input.PreviewID) == "" || !input.LocalizedContent.valid() {
+	if err != nil || strings.TrimSpace(input.PreviewID) == "" || !input.LocalizedContent.validRouting() {
 		campaignhttp.WriteError(w, http.StatusBadRequest, invalid)
 		return
 	}
 
 	for _, item := range input.Drafts {
-		if field := item.Draft.AttachedNameField(); field != "" {
+		field := item.Draft.InvalidTemplateField()
+		code := "invalid_template"
+		if field == "" {
+			field = item.Draft.AttachedNameField()
+			code = "name_placeholder_boundary"
+		}
+		if field != "" {
 			campaignhttp.WriteJSON(w, http.StatusBadRequest, map[string]string{
-				"code": "name_placeholder_boundary", "field": field, "language": item.Language, "variant": item.Variant,
+				"code": code, "field": field, "language": item.Language, "variant": item.Variant,
 			})
 			return
 		}
@@ -106,11 +112,14 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 	}
 	lengths, err := input.LocalizedContent.validateMessages(users, byDraft)
 	if code := PersonalizationErrorCode(err); code != "" {
+		var issue *fieldIssue
+		errors.As(err, &issue)
 		campaignhttp.WriteJSON(w, http.StatusUnprocessableEntity, struct {
 			Code    string             `json:"code"`
 			ByDraft map[string]Lengths `json:"lengths_by_draft,omitempty"`
+			*fieldIssue
 			Lengths
-		}{code, byDraft, lengths})
+		}{code, byDraft, issue, lengths})
 		return
 	}
 	if err != nil {

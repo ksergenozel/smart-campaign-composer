@@ -1,6 +1,31 @@
 import type { Routing } from '../languages'
 import type { LanguageCount } from './audience'
-import type { DraftEntry } from './drafts'
+import type { Draft, DraftEntry } from './drafts'
+
+export class ApprovalFieldError extends Error {
+  constructor(
+    message: string,
+    readonly field: keyof Draft,
+    readonly language: string,
+    readonly variant?: 'A' | 'B',
+  ) {
+    super(message)
+  }
+}
+
+function fieldError(result: Record<string, unknown>, message: string) {
+  const { field, language, variant } = result
+  if (
+    (field === 'sms' || field === 'email_subject' || field === 'email_body') &&
+    typeof language === 'string'
+  )
+    return new ApprovalFieldError(
+      message,
+      field,
+      language,
+      variant === 'A' || variant === 'B' ? variant : undefined,
+    )
+}
 
 export type LanguageRoute = LanguageCount & { target_language: string | null }
 
@@ -26,6 +51,7 @@ export function personalizationError(code: unknown): string {
 export type DraftCheck = RenderedLengths & {
   lengths_by_draft?: Record<string, RenderedLengths>
   error?: string
+  fieldError?: ApprovalFieldError
 }
 type ApprovalResult = DraftCheck & {
   approval_id: string
@@ -104,17 +130,15 @@ async function requestApproval(
   }
   if (response.status === 400) {
     const result = await response.json()
-    if (result.code === 'name_placeholder_boundary') {
-      const field =
-        result.field === 'sms'
-          ? 'SMS'
-          : result.field === 'email_subject'
-            ? 'E-posta konusu'
-            : 'E-posta gövdesi'
-      const variant = result.variant ? ` / ${result.variant}` : ''
-      throw new Error(
-        `${field} (${result.language}${variant}): Ad ve soyad yer tutucularına ek getirme. Örnek: Merhaba {{first_name}},`,
-      )
+    if (
+      result.code === 'name_placeholder_boundary' ||
+      result.code === 'invalid_template'
+    ) {
+      const message =
+        result.code === 'name_placeholder_boundary'
+          ? 'Ad ve soyad yer tutucularına ek getirme. Örnek: Merhaba {{first_name}},'
+          : 'Metni boş bırakma; uzunluk sınırını ve ad veya soyad yer tutucularını kontrol et.'
+      throw fieldError(result, message) ?? new Error(message)
     }
     if (result.code === 'identical_variants')
       throw new Error('A ve B aynı. Bu dilde en az bir alanı değiştir.')
@@ -132,6 +156,7 @@ async function requestApproval(
       ...result,
       approval_id: '',
       error: personalizationError(result.code),
+      fieldError: fieldError(result, personalizationError(result.code)),
     }
   if (
     path === '/api/approvals' &&

@@ -1,5 +1,10 @@
 # Onay gereksinimleri
 
+## Etkin dilim: Alan bazlı onay hatası
+
+- Uzunluk, ad yer tutucusu veya boş/geçersiz metin hatasında ilgili dil, varyant ve alanı belirt; alıcı veya metin değerini hata yanıtına taşıma. Yapısal hatalar genel kalır.
+- Kontrol ve onay ekranı ilgili editörü açar, alanın altında Türkçe açıklamayı gösterir ve odağı alana taşır. Hatalı istek onay kaydı üretmez.
+
 ## Çekirdek gereksinimler
 
 - Pazarlamacı taslağı önizleyebilir, düzenleyebilir ve onaylayabilir.

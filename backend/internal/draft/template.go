@@ -23,6 +23,20 @@ var (
 
 func (d Draft) ValidTemplate() bool { return d.templateIssue() == "" }
 
+func (d Draft) InvalidTemplateField() string {
+	field, _, _ := strings.Cut(d.templateIssue(), ":")
+	return field
+}
+
+// EmailFieldError identifies which email field failed to render.
+type EmailFieldError struct {
+	Field string
+	Err   error
+}
+
+func (e *EmailFieldError) Error() string { return e.Err.Error() }
+func (e *EmailFieldError) Unwrap() error { return e.Err }
+
 func (d Draft) templateIssue() string {
 	for _, f := range []struct {
 		field, text string
@@ -77,13 +91,16 @@ func (d Draft) RenderSMS(first, last string) (string, error) {
 func (d Draft) RenderEmail(first, last string) (subject, body string, err error) {
 	subject, subjectErr := renderLimited(d.EmailSubject, first, last, SubjectLimit)
 	body, bodyErr := render(d.EmailBody, first, last, true)
-	if errors.Is(subjectErr, ErrMissingName) || errors.Is(bodyErr, ErrMissingName) {
-		return subject, body, ErrMissingName
+	if errors.Is(bodyErr, ErrMissingName) && !errors.Is(subjectErr, ErrMissingName) {
+		return subject, body, &EmailFieldError{"email_body", bodyErr}
 	}
 	if subjectErr != nil {
-		return subject, body, subjectErr
+		return subject, body, &EmailFieldError{"email_subject", subjectErr}
 	}
-	return subject, body, bodyErr
+	if bodyErr != nil {
+		return subject, body, &EmailFieldError{"email_body", bodyErr}
+	}
+	return subject, body, nil
 }
 
 func renderLimited(text, first, last string, limit int) (string, error) {

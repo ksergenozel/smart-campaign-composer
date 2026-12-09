@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type {
+  ApprovalFieldError,
   DraftCheck,
   LanguageRoute,
   RenderedLengths,
@@ -25,6 +26,7 @@ const props = defineProps<{
   startingDelivery: boolean
   dispatched: boolean
   error: string
+  fieldError?: ApprovalFieldError
 }>()
 const emit = defineEmits<{
   edit: [key: string, field: keyof Draft, value: string]
@@ -56,6 +58,23 @@ async function openEditor(key: string) {
   await nextTick()
   editor.value?.querySelector('textarea')?.focus()
 }
+
+watch(
+  () => props.fieldError,
+  async (issue) => {
+    if (!issue) return
+    const key = draftKey(issue)
+    if (!props.drafts[key]) return
+    language.value = issue.language
+    channel.value = issue.field === 'sms' ? 'sms' : 'email'
+    editing.value = key
+    await nextTick()
+    editor.value
+      ?.querySelector<HTMLTextAreaElement>('textarea[aria-invalid="true"]')
+      ?.focus()
+  },
+  { flush: 'post' },
+)
 
 async function closeEditor(restoreFocus = true) {
   const key = editing.value
@@ -323,6 +342,13 @@ function renderedMax(key: string) {
           :label="field.label"
           :language="editingEntry.language"
           :value="editingEntry.draft[field.key]"
+          :error="
+            fieldError &&
+            draftKey(fieldError) === editingEntry.key &&
+            fieldError.field === field.key
+              ? fieldError.message
+              : undefined
+          "
           :rows="field.rows"
           :locked="working"
           :limit="'limit' in field ? field.limit : undefined"

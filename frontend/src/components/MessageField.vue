@@ -11,6 +11,7 @@ const props = defineProps<{
   limit?: number
   max?: number | null
   checked: boolean
+  error?: string
 }>()
 const emit = defineEmits<{ edit: [text: string] }>()
 const field = ref<HTMLTextAreaElement>()
@@ -41,9 +42,15 @@ async function insert(token: string) {
       :value="value"
       :readonly="locked"
       :rows="rows"
-      :aria-describedby="limit ? `${id}-count` : undefined"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="
+        [limit && `${id}-count`, error && `${id}-error`]
+          .filter(Boolean)
+          .join(' ') || undefined
+      "
       @input="emit('edit', ($event.currentTarget as HTMLTextAreaElement).value)"
     />
+    <p v-if="error" :id="`${id}-error`" role="alert">{{ error }}</p>
     <div class="field-tools">
       <button
         type="button"
