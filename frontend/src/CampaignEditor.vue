@@ -43,6 +43,7 @@ const step = ref<Step>(props.initial.step)
 const briefInput = ref<HTMLTextAreaElement>()
 const error = ref('')
 const pending = ref(false)
+let audienceRequest: AbortController | undefined
 const contentHeading = ref<HTMLHeadingElement>()
 const contentError = ref('')
 const partialDraft = ref<DraftEntry>()
@@ -236,6 +237,7 @@ onMounted(() => {
     )
 })
 onUnmounted(() => {
+  audienceRequest?.abort()
   stopStream()
   clearCheck()
   deliveryRequest?.abort()
@@ -243,6 +245,7 @@ onUnmounted(() => {
 })
 
 function changeBrief() {
+  error.value = ''
   preview.value = undefined
   clearDrafts()
 }
@@ -261,8 +264,11 @@ async function submit() {
     return
   }
   pending.value = true
+  const request = new AbortController()
+  audienceRequest = request
   try {
-    const result = await previewAudience(brief.value.trim())
+    const result = await previewAudience(brief.value.trim(), request.signal)
+    if (request.signal.aborted) return
     preview.value = result
     abTest.value = false
     const known = result.language_counts
@@ -279,11 +285,13 @@ async function submit() {
     })
     await navigate('audience')
   } catch (cause) {
+    if (request.signal.aborted) return
     error.value =
       cause instanceof Error
         ? cause.message
         : 'Kitle önizlemesi oluşturulamadı. Tekrar dene.'
   } finally {
+    audienceRequest = undefined
     pending.value = false
   }
   if (step.value === 'brief') briefInput.value?.focus()
@@ -704,10 +712,20 @@ async function backToContent() {
           @input="changeBrief"
         />
         <button type="submit" :disabled="pending">
-          {{ pending ? 'Kitle hesaplanıyor…' : 'Kitleyi bul' }}
+          {{
+            pending
+              ? 'Kitle hesaplanıyor…'
+              : error
+                ? 'Tekrar dene'
+                : 'Kitleyi bul'
+          }}
         </button>
         <p v-if="pending" role="status">
-          Eşleşmeler ve kanal uygunluğu hesaplanıyor.
+          {{
+            mode === 'claude'
+              ? 'Hedef kitle hazırlanıyor ve doğrulanıyor.'
+              : 'Eşleşmeler ve kanal uygunluğu hesaplanıyor.'
+          }}
         </p>
         <p v-if="error" role="alert">{{ error }}</p>
       </form>

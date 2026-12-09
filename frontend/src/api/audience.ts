@@ -32,16 +32,27 @@ export function describeSegment(segment: AudiencePreview['segment']): string[] {
   })
 }
 
-export async function previewAudience(brief: string): Promise<AudiencePreview> {
+export async function previewAudience(
+  brief: string,
+  signal?: AbortSignal,
+): Promise<AudiencePreview> {
   const response = await fetch('/api/audience/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ brief }),
+    signal,
   })
   if (response.status === 422)
     throw new Error(
       'Bu brief desteklenmiyor veya belirsiz. Hedef kitleyi daha açık yaz.',
     )
+  if (response.status === 502) {
+    const failure = await response.json().catch(() => null)
+    if (failure?.code === 'audience_repair_exhausted')
+      throw new Error(
+        'Geçerli bir hedef kitle oluşturamadık. Kampanya isteğin korundu.',
+      )
+  }
   if (!response.ok)
     throw new Error('Kitle önizlemesi oluşturulamadı. Tekrar dene.')
   return response.json()

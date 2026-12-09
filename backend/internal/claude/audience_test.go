@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,11 +41,6 @@ func TestGenerateSegment(t *testing.T) {
 		{"redirect", 307, "", errProvider},
 		{"refusal", 200, messageBody("refusal", cityCandidate), errProvider},
 		{"token limit", 200, messageBody("max_tokens", cityCandidate), errProvider},
-		{"truncated candidate", 200, messageBody("end_turn", `{"outcome":`), errProvider},
-		{"unknown field", 200, messageBody("end_turn", `{"outcome":"clarify","conditions":[],"sql":"SELECT 1"}`), errProvider},
-		{"conflicting conditions", 200, messageBody("end_turn", strings.Replace(cityCandidate, `"segment"`, `"clarify"`, 1)), errProvider},
-		{"missing conditions", 200, messageBody("end_turn", `{"outcome":"clarify"}`), errProvider},
-		{"no conditions", 200, messageBody("end_turn", `{"outcome":"segment","conditions":[]}`), errProvider},
 		{"oversized body", 200, messageBody("end_turn", cityCandidate) + strings.Repeat(" ", 1<<20), errProvider},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -116,7 +112,7 @@ func TestGenerateSegment(t *testing.T) {
 	}
 }
 
-func TestClaudeAudiencePreview(t *testing.T) {
+func TestClaudeAudienceRepairsInvalidOutput(t *testing.T) {
 	data, err := os.ReadFile("../audience/testdata/briefs.json")
 	if err != nil {
 		t.Fatal(err)
@@ -151,15 +147,37 @@ func TestClaudeAudiencePreview(t *testing.T) {
 	}
 
 	now := time.Date(2026, time.January, 31, 12, 0, 0, 0, time.UTC)
+	type reply struct {
+		status       int
+		body         string
+		repairReason string
+	}
+	valid := reply{200, messageBody("end_turn", string(caseCandidate)), ""}
+	window := reply{200, messageBody("end_turn", strings.Replace(string(caseCandidate), `"days":30`, `"days":366`, 1)), "Condition 1: days must be between 1 and 365."}
+	malformed := reply{200, messageBody("end_turn", `{"outcome":"PRIVATE_MODEL_TEXT"`), "Return exactly one JSON object with outcome and conditions."}
+	badOutcome := reply{200, messageBody("end_turn", strings.Replace(cityCandidate, `"segment"`, `"clarify"`, 1)), "Use segment with conditions, or clarify with an empty conditions array."}
+	operator := reply{200, messageBody("end_turn", strings.Replace(cityCandidate, `"eq"`, `"not_in"`, 1)), "Condition 1: city requires eq with one value or in with 1 to 32 values."}
+	clarify := reply{200, messageBody("end_turn", clarifyCandidate), ""}
 	for _, tc := range []struct {
-		name, briefID, candidate string
-		status                   int
-		errorMessage             string
+		name, briefID string
+		replies       []reply
+		status        int
+		failure       map[string]string
 	}{
-		{"case", "case", string(caseCandidate), http.StatusOK, ""},
-		{"ambiguous", "ambiguous", clarifyCandidate, http.StatusUnprocessableEntity, "Clarify the audience brief."},
-		{"or-groups", "or-groups", clarifyCandidate, http.StatusUnprocessableEntity, "Clarify the audience brief."},
-		{"invalid operator", "city", strings.Replace(cityCandidate, `"eq"`, `"not_in"`, 1), http.StatusBadGateway, "Could not generate a supported segment."},
+		{"case", "case", []reply{valid}, 200, nil},
+		{"repair inconsistent outcome", "case", []reply{badOutcome, valid}, 200, nil},
+		{"repair unknown field", "case", []reply{{200, messageBody("end_turn", `{"outcome":"clarify","conditions":[],"sql":"PRIVATE_MODEL_TEXT"}`), malformed.repairReason}, valid}, 200, nil},
+		{"repair missing conditions", "case", []reply{{200, messageBody("end_turn", `{"outcome":"clarify"}`), malformed.repairReason}, valid}, 200, nil},
+		{"repair empty segment", "case", []reply{{200, messageBody("end_turn", `{"outcome":"segment","conditions":[]}`), badOutcome.repairReason}, valid}, 200, nil},
+		{"repair twice", "case", []reply{window, malformed, valid}, 200, nil},
+		{"ambiguous", "ambiguous", []reply{clarify}, 422, map[string]string{"error": "Clarify the audience brief."}},
+		{"or-groups", "or-groups", []reply{clarify}, 422, map[string]string{"error": "Clarify the audience brief."}},
+		{"clarify after repair", "case", []reply{malformed, clarify}, 422, map[string]string{"error": "Clarify the audience brief."}},
+		{"budget exhausted", "case", []reply{operator, window, malformed}, 502, map[string]string{"code": "audience_repair_exhausted"}},
+		{"rate limited after repair", "case", []reply{window, {429, `{"type":"error","error":{"type":"rate_limit_error","message":"PRIVATE_MODEL_TEXT"}}`, ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
+		{"refusal after repair", "case", []reply{window, {200, messageBody("refusal", cityCandidate), ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
+		{"token limit after repair", "case", []reply{window, {200, messageBody("max_tokens", cityCandidate), ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
+		{"interrupted HTTP body after repair", "case", []reply{window, {200, "", ""}}, 502, map[string]string{"error": "Could not generate a supported segment."}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			brief := briefs[tc.briefID]
@@ -172,24 +190,54 @@ func TestClaudeAudiencePreview(t *testing.T) {
 			}
 			var calls atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				calls.Add(1)
+				i := int(calls.Add(1)) - 1
+				if i >= len(tc.replies) {
+					t.Error("unexpected provider call")
+					w.WriteHeader(500)
+					return
+				}
 				var req struct {
-					Messages []struct {
-						Content []struct{ Text string }
-					}
+					Model  string
+					Output struct {
+						Format struct{ Schema map[string]any }
+					} `json:"output_config"`
+					System   []struct{ Text string }
+					Messages []struct{ Content []struct{ Text string } }
 				}
 				if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Messages) != 1 || len(req.Messages[0].Content) != 1 || req.Messages[0].Content[0].Text != brief {
 					t.Error("expected one unmodified catalog brief at the provider boundary")
 				}
+				var schema map[string]any
+				data, _ := json.Marshal(audienceSchema)
+				if err := json.Unmarshal(data, &schema); err != nil || req.Model != "claude-haiku-5-5" || !reflect.DeepEqual(req.Output.Format.Schema, schema) {
+					t.Error("expected unchanged model and output schema")
+				}
+				if len(req.System) != 1 || !strings.HasPrefix(req.System[0].Text, audienceInstruction) {
+					t.Error("expected the original system instruction")
+				} else {
+					extra := strings.TrimPrefix(req.System[0].Text, audienceInstruction)
+					switch {
+					case i == 0 && extra != "":
+						t.Error("first call included repair instructions")
+					case i > 0 && (!strings.Contains(extra, tc.replies[i-1].repairReason) || strings.Contains(extra, "PRIVATE_MODEL_TEXT")):
+						t.Errorf("unexpected repair prompt: %q", extra)
+					case i > 1 && tc.replies[i-2].repairReason != tc.replies[i-1].repairReason && strings.Contains(extra, tc.replies[i-2].repairReason):
+						t.Error("repair repeated a stale reason")
+					}
+				}
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = io.WriteString(w, messageBody("end_turn", tc.candidate))
+				if tc.replies[i].body == "" {
+					w.Header().Set("Content-Length", "10")
+				}
+				w.WriteHeader(tc.replies[i].status)
+				_, _ = io.WriteString(w, tc.replies[i].body)
 			}))
 			defer server.Close()
 			client := newClient("test-key", server.URL, time.Second)
 			handler := audience.NewPreviewHandler(db, client.GenerateSegment, func() time.Time { return now })
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/audience/preview", strings.NewReader(fmt.Sprintf(`{"brief":%q}`, brief))))
-			if response.Code != tc.status || calls.Load() != 1 {
+			if response.Code != tc.status || int(calls.Load()) != len(tc.replies) {
 				t.Fatalf("status = %d, want %d; calls = %d; %s", response.Code, tc.status, calls.Load(), response.Body)
 			}
 
@@ -216,13 +264,77 @@ func TestClaudeAudiencePreview(t *testing.T) {
 				assertSegmentConditions(t, "stored", stored.Segment, expected)
 			} else {
 				var got map[string]string
-				if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil || len(got) != 1 || got["error"] != tc.errorMessage {
-					t.Fatalf("expected only the generic error, got %s (%v)", response.Body, err)
+				if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil || !reflect.DeepEqual(got, tc.failure) {
+					t.Fatalf("expected only the public failure, got %s (%v)", response.Body, err)
 				}
 			}
 			var count int
 			if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM audience_previews").Scan(&count); err != nil || count != wantStored {
 				t.Fatalf("stored = %d, want %d (%v)", count, wantStored, err)
+			}
+		})
+	}
+}
+
+func TestClaudeAudienceRepairStopsOnCancellationOrTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		budget       time.Duration
+		firstDelay   time.Duration
+		cancelSecond bool
+	}{
+		{"caller cancellation", 3 * time.Second, 0, true},
+		{"shared deadline", 1500 * time.Millisecond, 900 * time.Millisecond, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := testdb.Connect(t, testdb.New(t))
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			var calls atomic.Int32
+			secondCanceled := make(chan struct{})
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.Copy(io.Discard, r.Body)
+				w.Header().Set("Content-Type", "application/json")
+				switch calls.Add(1) {
+				case 1:
+					select {
+					case <-time.After(tc.firstDelay):
+						_, _ = io.WriteString(w, messageBody("end_turn", `{`))
+					case <-r.Context().Done():
+					}
+				case 2:
+					if tc.cancelSecond {
+						cancel()
+					}
+					select {
+					case <-r.Context().Done():
+						close(secondCanceled)
+					case <-time.After(900 * time.Millisecond):
+						_, _ = io.WriteString(w, messageBody("end_turn", cityCandidate))
+					}
+				default:
+					t.Error("unexpected third provider call")
+				}
+			}))
+			defer server.Close()
+			client := newClient("test-key", server.URL, tc.budget)
+			handler := audience.NewPreviewHandler(db, client.GenerateSegment, time.Now)
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"Demo brief"}`)))
+			if calls.Load() != 2 {
+				t.Fatalf("expected exactly two calls, got %d", calls.Load())
+			}
+			select {
+			case <-secondCanceled:
+			case <-time.After(time.Second):
+				t.Fatal("provider request was not canceled")
+			}
+			if !tc.cancelSecond && response.Code != 502 || strings.Contains(response.Body.String(), "audience_repair_exhausted") {
+				t.Fatalf("unexpected response: %d %s", response.Code, response.Body)
+			}
+			var stored int
+			if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM audience_previews").Scan(&stored); err != nil || stored != 0 {
+				t.Fatalf("expected no preview, got %d (%v)", stored, err)
 			}
 		})
 	}

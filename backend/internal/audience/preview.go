@@ -13,6 +13,8 @@ import (
 	"smart-campaign-composer/backend/internal/campaignhttp"
 )
 
+var ErrRepairExhausted = errors.New("audience repair exhausted")
+
 type Segment struct {
 	Conditions []Condition `json:"conditions"`
 }
@@ -99,8 +101,15 @@ func previewHandler(db *sql.DB, generate func(context.Context, string) ([]byte, 
 		} else {
 			raw, err = generate(ctx, brief)
 		}
+		if ctx.Err() != nil {
+			return
+		}
 		if errors.Is(err, ErrClarify) {
 			campaignhttp.WriteError(w, http.StatusUnprocessableEntity, "Clarify the audience brief.")
+			return
+		}
+		if errors.Is(err, ErrRepairExhausted) {
+			campaignhttp.WriteJSON(w, http.StatusBadGateway, map[string]string{"code": "audience_repair_exhausted"})
 			return
 		}
 		segment, parseErr := ParseSegment(raw)

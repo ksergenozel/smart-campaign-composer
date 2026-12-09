@@ -3,6 +3,7 @@ package claude
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"strings"
 
@@ -31,8 +32,35 @@ var audienceSchema = objectSchema(map[string]any{
 	}}},
 }, "outcome", "conditions")
 
+type audienceOutputError string
+
+const invalidAudienceJSON = audienceOutputError("Return exactly one JSON object with outcome and conditions.")
+
+func (e audienceOutputError) Error() string { return string(e) }
+
 func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, error) {
-	message, err := c.sdk.Messages.New(ctx, params(brief, audienceInstruction, audienceSchema))
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	instruction := audienceInstruction
+	for range 3 {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		candidate, err := c.generateSegmentOnce(ctx, brief, instruction)
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		var invalid audienceOutputError
+		if !errors.As(err, &invalid) {
+			return candidate, err
+		}
+		instruction = audienceInstruction + "\nThe previous response did not pass validation: " + invalid.Error() + " Recreate the entire response from the original brief. Preserve all explicit audience filters or return clarify if they cannot be represented."
+	}
+	return nil, audience.ErrRepairExhausted
+}
+
+func (c *Client) generateSegmentOnce(ctx context.Context, brief, instruction string) ([]byte, error) {
+	message, err := c.sdk.Messages.New(ctx, params(brief, instruction, audienceSchema))
 	if err != nil || message.StopReason != "end_turn" {
 		return nil, errProvider
 	}
@@ -41,12 +69,12 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 		switch block.Type {
 		case "text":
 			if text != "" || block.Text == "" {
-				return nil, errProvider
+				return nil, audienceOutputError("Return one text block with the JSON response.")
 			}
 			text = block.Text
 		case "thinking", "redacted_thinking":
 		default:
-			return nil, errProvider
+			return nil, audienceOutputError("Return one text block with the JSON response.")
 		}
 	}
 	var result struct {
@@ -56,15 +84,22 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 	decoder := json.NewDecoder(strings.NewReader(text))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&result) != nil || decoder.Decode(new(any)) != io.EOF || result.Conditions == nil {
-		return nil, errProvider
+		return nil, invalidAudienceJSON
 	}
 	if result.Outcome == "clarify" && len(result.Conditions) == 0 {
 		return nil, audience.ErrClarify
 	}
 	if result.Outcome != "segment" || len(result.Conditions) == 0 {
-		return nil, errProvider
+		return nil, audienceOutputError("Use segment with conditions, or clarify with an empty conditions array.")
 	}
-	return json.Marshal(struct {
+	raw, err := json.Marshal(struct {
 		Conditions []json.RawMessage `json:"conditions"`
 	}{result.Conditions})
+	if err != nil {
+		return nil, invalidAudienceJSON
+	}
+	if _, err := audience.ParseSegment(raw); err != nil {
+		return nil, audienceOutputError(err.Error())
+	}
+	return raw, nil
 }

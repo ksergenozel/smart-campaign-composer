@@ -4,7 +4,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Yalnız geçersiz model çıktısını sınırlı sayıda düzelttir
 
-**Durum:** Yaklaşım kabul edildi. [İlk dilim](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt) yalnız kitle üretimini kapsar.
+**Durum:** Kabul edildi. [İlk dilim](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt) yalnız kitle üretimini kapsar ve anahtarsız doğrulandı.
 
 **Seçim ve gerekçe:** Aynı brief ve şemayla, doğrulayıcının belirlediği son nedene göre en fazla iki yeni aday iste. İlk geçerli sonucu kullan. Farklı bir model, daha gevşek kurallar veya demo segmenti ile hatayı gizleme. Kural ve içerik geçerliliği bağımsız olarak kontrol edilir; JSON’un geçmesi brief’in anlamını koruduğunu tek başına kanıtlamaz.
 

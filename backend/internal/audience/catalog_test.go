@@ -165,6 +165,20 @@ func TestBriefCatalogAgainstPostgres(t *testing.T) {
 	}
 }
 
+func TestSegmentValidationGivesSafeRepairReasons(t *testing.T) {
+	for _, tc := range []struct{ raw, reason string }{
+		{`{"PRIVATE_MODEL_TEXT":"Never repeat this"}`, "Return exactly one JSON object with supported conditions."},
+		{`{"conditions":[]}`, "Use 1 to 16 conditions."},
+		{`{"conditions":[{"field":"city","op":"PRIVATE_MODEL_TEXT","values":["Ankara"]}]}`, "Condition 1: city requires eq with one value or in with 1 to 32 values."},
+		{`{"conditions":[{"field":"city","op":"eq","values":[" "]}]}`, "Condition 1: city values must be nonblank and at most 120 bytes, with no NUL."},
+		{`{"conditions":[{"field":"city","op":"eq","values":["Ankara"]},{"event":"purchase","op":"not_exists","window":{"type":"last_days","days":366}}]}`, "Condition 2: days must be between 1 and 365."},
+	} {
+		if _, err := ParseSegment([]byte(tc.raw)); err == nil || err.Error() != tc.reason {
+			t.Errorf("wanted safe repair reason %q, got %v", tc.reason, err)
+		}
+	}
+}
+
 func TestRulesRejectUnsupportedConditions(t *testing.T) {
 	for _, candidate := range []string{
 		`{`, `{}`, `{"conditions":[]}`, `{"conditions":[null]}`, `{"conditions":[{"field":"city","op":"eq","values":["A","B"]}]}`,

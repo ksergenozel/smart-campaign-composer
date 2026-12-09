@@ -14,14 +14,17 @@ const maxResponseBytes = 1 << 20
 
 var errProvider = errors.New("Claude generation failed")
 
-type Client struct{ sdk anthropic.Client }
+type Client struct {
+	sdk     anthropic.Client
+	timeout time.Duration
+}
 
 func New(apiKey string) *Client {
 	return newClient(apiKey, "https://api.anthropic.com/", 45*time.Second)
 }
 
 func newClient(apiKey, baseURL string, timeout time.Duration) *Client {
-	return &Client{sdk: anthropic.NewClient(
+	return &Client{timeout: timeout, sdk: anthropic.NewClient(
 		option.WithoutEnvironmentDefaults(),
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey(apiKey),
