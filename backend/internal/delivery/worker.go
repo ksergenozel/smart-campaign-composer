@@ -11,27 +11,30 @@ import (
 const channelConcurrency = 32
 
 func (h *Handler) Run(ctx context.Context) {
-	now := time.Now().UnixNano()
-	h.smsHeartbeat.Store(now)
-	h.emailHeartbeat.Store(now)
-	for wait(ctx, time.Second) == nil {
-		dispatch, stop := context.WithCancel(ctx)
-		var channels sync.WaitGroup
-		for _, channel := range []string{"sms", "email"} {
-			channels.Go(func() { h.dispatchChannel(dispatch, ctx, channel, stop) })
+	for ctx.Err() == nil {
+		now := time.Now().UnixNano()
+		h.smsHeartbeat.Store(now)
+		h.emailHeartbeat.Store(now)
+		acquire, cancel := context.WithTimeout(ctx, time.Second)
+		conn, _ := tryWorkerLock(acquire, h.db)
+		cancel()
+		if conn != nil {
+			h.runOwned(ctx, conn)
 		}
-		channels.Wait()
-		stop()
-		if ctx.Err() != nil {
+		if wait(ctx, time.Second) != nil {
 			return
 		}
-		// No live call can still own a processing job during recovery.
-		for h.Recover(ctx) != nil {
-			if wait(ctx, time.Second) != nil {
-				return
-			}
-		}
 	}
+}
+
+func (h *Handler) runDispatchers(ctx context.Context) {
+	dispatch, stop := context.WithCancel(ctx)
+	defer stop()
+	var channels sync.WaitGroup
+	for _, channel := range []string{"sms", "email"} {
+		channels.Go(func() { h.dispatchChannel(dispatch, ctx, channel, stop) })
+	}
+	channels.Wait()
 }
 
 func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string, stop context.CancelFunc) {
@@ -78,7 +81,7 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 		}
 		if state != "" {
 			<-slots
-			if !h.recordAttempt(ctx, message.JobID, state, 0) {
+			if !h.recordAttempt(ctx, message.JobID, state, 0, "queued", message.Attempt) {
 				stop()
 				return
 			}
@@ -95,7 +98,7 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 			}
 			if accepted {
 				<-slots
-				if !h.recordAttempt(ctx, message.JobID, "sent", 0) {
+				if !h.recordAttempt(ctx, message.JobID, "sent", 0, "queued", message.Attempt) {
 					stop()
 					return
 				}
@@ -147,7 +150,7 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 			var providerErr *ProviderError
 			if errors.As(sendErr, &providerErr) && providerErr.Status == 429 && providerErr.RetryAfter > 0 {
 				admission.Lock()
-				saved := h.persistCooldown(resultCtx, ctx, message.JobID, providerErr.RetryAfter)
+				saved := h.persistCooldown(resultCtx, ctx, message.JobID, providerErr.RetryAfter, attempt)
 				admission.Unlock()
 				if !saved {
 					return
@@ -161,7 +164,7 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 					state = "uncertain"
 				}
 			}
-			if !h.recordAttempt(resultCtx, message.JobID, state, delay) {
+			if !h.recordAttempt(resultCtx, message.JobID, state, delay, "processing", attempt) {
 				stop()
 			}
 		})
@@ -174,14 +177,14 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 }
 
 // Keep this channel closed while persisting the provider deadline. Other channels do not share the lock.
-func (h *Handler) persistCooldown(resultCtx, workerCtx context.Context, id int64, period time.Duration) bool {
-	if h.saveRateLimit(resultCtx, id, period) == nil {
+func (h *Handler) persistCooldown(resultCtx, workerCtx context.Context, id int64, period time.Duration, attempt int) bool {
+	if h.saveRateLimit(resultCtx, id, period, attempt) == nil {
 		return true
 	}
 	h.logger.ErrorContext(workerCtx, "delivery cooldown write failed", "job_id", id)
 	for wait(workerCtx, time.Second) == nil {
 		retryCtx, cancel := context.WithTimeout(workerCtx, 3*time.Second)
-		err := h.saveRateLimit(retryCtx, id, period)
+		err := h.saveRateLimit(retryCtx, id, period, attempt)
 		cancel()
 		if err == nil {
 			return true
@@ -190,8 +193,8 @@ func (h *Handler) persistCooldown(resultCtx, workerCtx context.Context, id int64
 	return false
 }
 
-func (h *Handler) recordAttempt(ctx context.Context, id int64, state string, delay time.Duration) bool {
-	if err := h.finishAttempt(ctx, id, state, delay); err != nil {
+func (h *Handler) recordAttempt(ctx context.Context, id int64, state string, delay time.Duration, expectedStatus string, attempt int) bool {
+	if err := h.finishAttempt(ctx, id, state, delay, expectedStatus, attempt); err != nil {
 		if ctx.Err() == nil {
 			h.logger.ErrorContext(ctx, "delivery result write failed; recovering queue")
 		}

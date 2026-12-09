@@ -222,7 +222,7 @@ func TestRetryResultDoesNotShortenPersistedDeadline(t *testing.T) {
 	if _, _, due := readRetryJob(t, db, msg.JobID); !due.Equal(deadline) {
 		t.Fatalf("provider shortened deadline: got %s, want %s", due, deadline)
 	}
-	if err := worker.finishAttempt(t.Context(), msg.JobID, "queued", time.Second); err != nil {
+	if err := worker.finishAttempt(t.Context(), msg.JobID, "queued", time.Second, "processing", msg.Attempt); err != nil {
 		t.Fatal(err)
 	}
 	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "queued" || attempts != 1 || !due.Equal(deadline) {
@@ -243,7 +243,7 @@ func TestWorkerRateLimitRequiresDurableDeadline(t *testing.T) {
 		EXECUTE FUNCTION reject_extended_deadline();`); err != nil {
 		t.Fatal(err)
 	}
-	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second); err == nil {
+	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second, msg.Attempt); err == nil {
 		t.Fatal("expected deadline write to fail")
 	}
 	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "processing" || attempts != 1 || !due.Equal(deadline) {
@@ -260,7 +260,7 @@ func TestWorkerRateLimitPreservesChannelDeadline(t *testing.T) {
 		VALUES ('sms', clock_timestamp()+interval '1 minute') RETURNING blocked_until`).Scan(&deadline); err != nil {
 		t.Fatal(err)
 	}
-	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second); err != nil {
+	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second, msg.Attempt); err != nil {
 		t.Fatal(err)
 	}
 	var got time.Time
@@ -276,7 +276,7 @@ func TestWorkerRateLimitRollsBackIfChannelWriteFails(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `ALTER TABLE delivery_channel_cooldowns ADD CONSTRAINT reject_sms_cooldown CHECK (channel <> 'sms')`); err != nil {
 		t.Fatal(err)
 	}
-	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second); err == nil {
+	if err := worker.saveRateLimit(t.Context(), msg.JobID, 2*time.Second, msg.Attempt); err == nil {
 		t.Fatal("expected deadline write to fail")
 	}
 	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "processing" || attempts != 1 || !due.Equal(deadline) {

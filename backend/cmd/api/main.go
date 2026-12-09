@@ -68,10 +68,6 @@ func main() {
 	mux.HandleFunc("POST /api/approvals/check", approvals.Check)
 	deliveries := delivery.NewHandler(logger, db, approvals, provider)
 	deliveries.Register(mux)
-	if err := deliveries.Recover(startup); err != nil {
-		logger.Error("delivery recovery is unavailable")
-		os.Exit(1)
-	}
 	cancel()
 	workerDone := make(chan struct{})
 	go func() {

@@ -2,6 +2,14 @@
 
 Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
+## İşçi sahipliğini PostgreSQL oturumuna bağla
+
+**Durum:** Uygulandı. [Ölçütler](SPEC.md#etkin-dilim-gönderim-işçisi-sahipliği).
+
+**Seçim ve gerekçe:** Aynı veritabanında sabit advisory lock anahtarı, özel `sql.Conn` üzerinde tutulur. Toparlanma ve dispatch bu kilidin arkasındadır. Normal kapanmada devam eden çağrılar sonuçlarını yazdıktan sonra aynı oturum kilidi bırakır. Bağlantı kaybında ping dispatch’i durdurur; geç sonuç yazımı önceki iş durumu ve denemesiyle koşulludur.
+
+**Sınır:** Normal devir tek sahip sağlar. Zorunlu oturum kaybı, başlamış sağlayıcı çağrılarını geri almaz; idempotency aynı işin tekrar kabul edilmesini önler. Bu, harici sağlayıcı fencing mekanizması değildir. Bekleyen süreçte heartbeat yerel döngüyü ölçer.
+
 ## Varsayılan mock’ta ara sıra geçici hata göster
 
 **Durum:** Uygulandı. İlk demonun hatasız varsayılanının yerini aldı.

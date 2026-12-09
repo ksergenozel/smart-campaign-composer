@@ -1,10 +1,8 @@
 # Gönderim görevleri
 
-## Etkin görev
-
-- [ ] Toparlanmayı ve gönderimi advisory lock sahibine sınırla. [Plan](PLAN.md#gönderim-işçisi-sahipliği).
-
 ## Tamamlananlar
+
+- [x] Toparlanmayı ve gönderimi advisory lock sahibine sınırla. [Doğrulama](PLAN.md#gönderim-işçisi-sahipliği).
 
 - [x] Sağlayıcı idempotency kaydını uygulama makbuzundan ayır. [Doğrulama](PLAN.md#sağlayıcı-idempotency-sınırı).
 
