@@ -99,9 +99,9 @@ onUnmounted(() => {
           {{ label }}: {{ status[state] }}
         </p>
       </template>
-      <table v-if="status.variant_counts">
+      <table v-if="status.variant_counts" class="variant-delivery">
         <caption>
-          Varyanta göre teslimat işleri
+          Varyant bazında gönderim durumu
         </caption>
         <thead>
           <tr>

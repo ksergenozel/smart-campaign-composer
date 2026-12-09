@@ -52,7 +52,7 @@ Uygun kişiler iki varyanta hedef dil içinde ve toplamda dengeli biçimde dağ�
 
 ### Tek seferlik zamanlanmış gönderim
 
-Onaydan sonra **Zaman seç** düğmesini aç ve **Gönderim tarihi ve saati (UTC)** alanına şu anki UTC saatinden birkaç dakika sonraki bir değer gir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; yeni kabuller görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
+Onaydan sonra **Zaman seç** düğmesini aç. Alan tarayıcının yerel saat dilimini gösterir ve sonraki tam dakika ile açılır. Test için birkaç dakika sonrasını seç; uygulama zamanı UTC olarak API’ye gönderir. **Gönderimi zamanla** düğmesini kullan. **Gönderim** ekranı planlanan UTC saatini ve **Zamanlandı** durumunu gösterir. Saat gelince işçi mevcut kuyruğu işler. İlk demoda aynı içerik daha önce gönderildiyse tekilleştirme devreye girer; yeni kabuller görmek için yeni onaydan önce SMS metnini ve e-posta konusunu değiştir.
 
 Alıcılar ve kişiselleştirilmiş metin planlama anında sabitlenir. İşçi her çağrıdan önce güncel kanal uygunluğunu kontrol eder. Plan, uygulama yeniden başlasa da PostgreSQL’de kalır. Planlanan saat en erken başlama anıdır. Tek seferlik plan iptal edilemez veya yeniden zamanlanamaz. [Doğrulama kaydı](docs/delivery/PLAN.md#tamamlanan-dilim-tek-seferlik-zamanlanmış-gönderim).
 

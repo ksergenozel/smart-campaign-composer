@@ -50,9 +50,25 @@ main.app-shell {
   font-size: 0.875rem;
   font-weight: 650;
 }
-.mode.live {
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.mode.live,
+.chip.campaign-confirmed {
   background: #e4f4e8;
   color: #145a33;
+}
+.mode.inactive {
+  background: #fff0f1;
+  color: #a11827;
+}
+.mode-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
 }
 .muted {
   color: #4b596f;
@@ -72,6 +88,37 @@ main.app-shell {
 }
 .campaign-item p {
   margin: 0.25rem 0 0;
+}
+.campaign-item h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.campaign-item > div:first-child {
+  min-width: 0;
+}
+.campaign-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.875rem;
+}
+.campaign-dates dd {
+  margin: 0;
+}
+.campaign-open {
+  background: var(--accent);
+  color: white;
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  text-decoration: none;
+  font-weight: 650;
+}
+.variant-delivery caption {
+  text-align: left;
+  font-weight: 750;
+  margin-block: 0.6rem;
 }
 .campaign-actions {
   display: flex;

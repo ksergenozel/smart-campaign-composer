@@ -54,6 +54,9 @@ var mockAcceptances string
 //go:embed migrations/015_preview_channel_counts.sql
 var previewChannelCounts string
 
+//go:embed migrations/016_campaign_created_at.sql
+var campaignCreatedAt string
+
 func Open(ctx context.Context, dsn string) (*sql.DB, error) {
 	if dsn == "" {
 		return nil, errors.New("database URL is required")
@@ -81,7 +84,7 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)`); err != nil {
 		return err
 	}
-	for i, migration := range []string{deliveryReliability, audience, personalization, scheduledSend, recipientLanguage, languageApproval, deliveryVariant, campaignWorkspace, demoAudiences, deletedCampaigns, uniqueSeedPhones, deliveryChannelCooldowns, mockAcceptances, previewChannelCounts} {
+	for i, migration := range []string{deliveryReliability, audience, personalization, scheduledSend, recipientLanguage, languageApproval, deliveryVariant, campaignWorkspace, demoAudiences, deletedCampaigns, uniqueSeedPhones, deliveryChannelCooldowns, mockAcceptances, previewChannelCounts, campaignCreatedAt} {
 		var version int
 		err := tx.QueryRowContext(ctx, `INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING RETURNING version`, i+2).Scan(&version)
 		if errors.Is(err, sql.ErrNoRows) {

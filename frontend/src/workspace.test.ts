@@ -17,6 +17,7 @@ function mountSave() {
     title: '',
     step: 'brief',
     version: 1,
+    created_at: null,
     updated_at: '',
     draft: {},
   }

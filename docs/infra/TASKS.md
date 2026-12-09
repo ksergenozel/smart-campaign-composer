@@ -6,6 +6,8 @@
 
 ## Tamamlananlar
 
+- [x] Kampanya kartları, Claude rozeti, dil sayaçları ve yerel zaman seçiciyi düzenle. [Doğrulama](PLAN.md#kampanya-ekranlarını-sadeleştir).
+
 - [x] API ve işçiyi SIGINT/SIGTERM ile kontrollü kapat. [Doğrulama](PLAN.md#kontrollü-api-kapanması).
 
 - [x] API olaylarını ve Claude çağrı sonuçlarını kişisel veri olmadan JSON olarak kaydet. [Doğrulama](PLAN.md#yapılandırılmış-api-logları).

@@ -20,20 +20,21 @@ type campaign struct {
 	Title      string          `json:"title"`
 	Step       string          `json:"step"`
 	Version    int             `json:"version"`
+	CreatedAt  *time.Time      `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
 	Draft      json.RawMessage `json:"draft,omitempty"`
 	ApprovalID string          `json:"approval_id,omitempty"`
 	DeliveryID string          `json:"delivery_id,omitempty"`
 }
 
-const record = `SELECT c.id,c.title,CASE WHEN d.id IS NOT NULL THEN 'delivery' ELSE c.step END,c.version,c.updated_at,c.draft,
+const record = `SELECT c.id,c.title,CASE WHEN d.id IS NOT NULL THEN 'delivery' ELSE c.step END,c.version,c.created_at,c.updated_at,c.draft,
  COALESCE(c.approval_id,''),COALESCE(d.id,'') FROM campaigns c LEFT JOIN deliveries d ON d.approval_id=c.approval_id`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(s scanner) (campaign, error) {
 	var c campaign
-	err := s.Scan(&c.ID, &c.Title, &c.Step, &c.Version, &c.UpdatedAt, &c.Draft, &c.ApprovalID, &c.DeliveryID)
+	err := s.Scan(&c.ID, &c.Title, &c.Step, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.Draft, &c.ApprovalID, &c.DeliveryID)
 	return c, err
 }
 
@@ -46,7 +47,7 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 		campaignhttp.WriteJSON(w, 200, map[string]string{"mode": mode})
 	})
 	mux.HandleFunc("GET /api/campaigns", func(w http.ResponseWriter, r *http.Request) {
-		rows, err := db.QueryContext(r.Context(), `SELECT c.id,c.title,CASE WHEN d.id IS NOT NULL THEN 'delivery' ELSE c.step END,c.version,c.updated_at,
+		rows, err := db.QueryContext(r.Context(), `SELECT c.id,c.title,CASE WHEN d.id IS NOT NULL THEN 'delivery' ELSE c.step END,c.version,c.created_at,c.updated_at,
   COALESCE(c.approval_id,''),COALESCE(d.id,'') FROM campaigns c LEFT JOIN deliveries d ON d.approval_id=c.approval_id WHERE c.deleted_at IS NULL ORDER BY c.updated_at DESC,c.id LIMIT 100`)
 		if err != nil {
 			unavailable(w)
@@ -56,7 +57,7 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 		result := make([]campaign, 0)
 		for rows.Next() {
 			var c campaign
-			if err := rows.Scan(&c.ID, &c.Title, &c.Step, &c.Version, &c.UpdatedAt, &c.ApprovalID, &c.DeliveryID); err != nil {
+			if err := rows.Scan(&c.ID, &c.Title, &c.Step, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.ApprovalID, &c.DeliveryID); err != nil {
 				unavailable(w)
 				return
 			}
@@ -70,7 +71,7 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 	})
 	mux.HandleFunc("POST /api/campaigns", func(w http.ResponseWriter, r *http.Request) {
 		id := rand.Text()
-		c, err := scan(db.QueryRowContext(r.Context(), `INSERT INTO campaigns(id,title) VALUES ($1,'') RETURNING id,title,step,version,updated_at,draft,'',''`, id))
+		c, err := scan(db.QueryRowContext(r.Context(), `INSERT INTO campaigns(id,title) VALUES ($1,'') RETURNING id,title,step,version,created_at,updated_at,draft,'',''`, id))
 		if err != nil {
 			unavailable(w)
 			return
@@ -113,7 +114,7 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
    UPDATE campaigns c SET title=$2,step=$3,version=c.version+1,draft=$4,
    approval_id=CASE WHEN c.draft=$4::jsonb THEN c.approval_id ELSE NULL END,updated_at=clock_timestamp()
    FROM current WHERE c.id=current.id
-   RETURNING c.id,c.title,c.step,c.version,c.updated_at,c.draft,COALESCE(c.approval_id,''),''`, r.PathValue("id"), input.Title, input.Step, input.Draft, input.Version))
+   RETURNING c.id,c.title,c.step,c.version,c.created_at,c.updated_at,c.draft,COALESCE(c.approval_id,''),''`, r.PathValue("id"), input.Title, input.Step, input.Draft, input.Version))
 		if errors.Is(err, sql.ErrNoRows) {
 			campaignhttp.WriteError(w, 409, "Campaign changed or already has a delivery.")
 			return

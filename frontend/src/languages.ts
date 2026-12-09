@@ -1,3 +1,5 @@
+import type { LanguageCount } from './api/audience'
+
 export const languages: Record<string, string> = {
   tr: 'Türkçe',
   en: 'İngilizce',
@@ -23,6 +25,22 @@ export function generationTargets(routing: Routing): string[] {
   return [
     ...new Set([...routing.direct_languages, ...(fallback ? [fallback] : [])]),
   ]
+}
+
+export function routedChannelCounts(
+  groups: (LanguageCount & { target_language: string | null })[],
+) {
+  const counts = {
+    included: { sms: 0, email: 0 },
+    excluded: { sms: 0, email: 0 },
+  }
+  for (const group of groups) {
+    const total =
+      group.target_language === null ? counts.excluded : counts.included
+    total.sms += group.sms_eligible_count
+    total.email += group.email_eligible_count
+  }
+  return counts
 }
 
 export function deliveryLanguage(

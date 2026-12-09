@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LanguageCount } from '../api/audience'
-import { languageLabel, languages, type Routing } from '../languages'
+import {
+  deliveryLanguage,
+  languageLabel,
+  languages,
+  routedChannelCounts,
+  type Routing,
+} from '../languages'
 
 const props = defineProps<{ groups: LanguageCount[]; routing: Routing }>()
 const emit = defineEmits<{ change: [routing: Routing] }>()
@@ -24,6 +30,15 @@ const hasRemaining = computed(() =>
 )
 const hasUnknown = computed(() =>
   props.groups.some(({ language }) => language === null),
+)
+
+const counts = computed(() =>
+  routedChannelCounts(
+    props.groups.map((group) => ({
+      ...group,
+      target_language: deliveryLanguage(group.language, props.routing),
+    })),
+  ),
 )
 
 function changeDirect(code: string, event: Event) {
@@ -112,4 +127,23 @@ function changeRemaining(event: Event) {
       </label>
     </template>
   </template>
+  <dl
+    v-if="groups.length"
+    class="audience-counts"
+    aria-label="Dil seçimine göre gönderim"
+    aria-live="polite"
+  >
+    <div>
+      <dt>Gönderime dahil</dt>
+      <dd>
+        {{ counts.included.sms }} SMS · {{ counts.included.email }} e-posta
+      </dd>
+    </div>
+    <div>
+      <dt>Gönderim dışında</dt>
+      <dd>
+        {{ counts.excluded.sms }} SMS · {{ counts.excluded.email }} e-posta
+      </dd>
+    </div>
+  </dl>
 </template>

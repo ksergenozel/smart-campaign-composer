@@ -25,6 +25,7 @@ export type CampaignSummary = {
   title: string
   step: Step
   version: number
+  created_at: string | null
   updated_at: string
   approval_id?: string
   delivery_id?: string

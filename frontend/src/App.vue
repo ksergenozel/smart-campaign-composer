@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import { deleteDraft, type CampaignSummary } from './api/campaigns'
 import CampaignEditor from './CampaignEditor.vue'
 import { stepLabels, useWorkspace } from './workspace'
+import { steps } from './api/campaigns'
 
 const {
   campaign,
@@ -53,13 +54,20 @@ async function removeDraft() {
   <header class="app-header">
     <div class="app-shell app-bar">
       <span class="brand">Smart Campaign Composer</span>
-      <span class="mode" :class="{ live: mode === 'claude' }">{{
-        mode === 'claude'
-          ? 'Claude yapılandırıldı'
-          : mode === 'demo'
-            ? 'Anahtarsız demo'
-            : 'Üretim modu okunuyor'
-      }}</span>
+      <span
+        class="mode"
+        role="status"
+        :class="{ live: mode === 'claude', inactive: mode === 'demo' }"
+      >
+        <span v-if="mode" class="mode-dot" aria-hidden="true"></span>
+        {{
+          mode === 'claude'
+            ? 'Claude aktif'
+            : mode === 'demo'
+              ? 'Claude devre dışı'
+              : 'Üretim modu okunuyor'
+        }}
+      </span>
     </div>
   </header>
   <main class="app-shell">
@@ -83,7 +91,6 @@ async function removeDraft() {
     <section v-else aria-labelledby="campaigns-heading">
       <div class="section-title">
         <div>
-          <p class="eyebrow">Çalışma alanı</p>
           <h1 id="campaigns-heading" ref="campaignsHeading" tabindex="-1">
             Kampanyalar
           </h1>
@@ -100,21 +107,47 @@ async function removeDraft() {
           class="panel campaign-item"
         >
           <div>
-            <strong>{{ item.title || 'Adsız kampanya' }}</strong>
-            <p class="muted">
+            <h2>{{ item.title || 'Adsız kampanya' }}</h2>
+            <span
+              class="chip"
+              :class="{
+                'campaign-confirmed': item.approval_id || item.delivery_id,
+              }"
+            >
               {{
                 item.delivery_id
-                  ? 'Gönderim'
+                  ? 'Gönderim başlatıldı'
                   : item.approval_id
                     ? 'Onaylandı'
                     : 'Taslak'
               }}
-              · {{ stepLabels[item.step] }} ·
-              {{ new Date(item.updated_at).toLocaleString('tr-TR') }}
+            </span>
+            <p>
+              Adım {{ steps.indexOf(item.step) + 1 }}/{{ steps.length }} ·
+              {{ stepLabels[item.step] }}
             </p>
+            <dl class="campaign-dates muted">
+              <div>
+                <dt>Oluşturuldu</dt>
+                <dd>
+                  <time v-if="item.created_at" :datetime="item.created_at">{{
+                    new Date(item.created_at).toLocaleString('tr-TR')
+                  }}</time><span v-else>Kayıt yok</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Son güncelleme</dt>
+                <dd>
+                  <time :datetime="item.updated_at">{{
+                    new Date(item.updated_at).toLocaleString('tr-TR')
+                  }}</time>
+                </dd>
+              </div>
+            </dl>
           </div>
           <div class="campaign-actions">
             <a
+              class="campaign-open"
               :href="`/kampanyalar/${item.id}`"
               @click.prevent="open(item.id)"
               >{{ item.delivery_id ? 'Gönderimi izle' : 'Devam et' }}</a
@@ -125,7 +158,7 @@ async function removeDraft() {
               class="secondary danger"
               @click="confirmDelete(item)"
             >
-              Taslağı sil
+              Sil
             </button>
           </div>
         </li>

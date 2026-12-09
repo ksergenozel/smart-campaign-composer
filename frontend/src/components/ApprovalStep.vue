@@ -8,7 +8,13 @@ import type {
 } from '../api/approvals'
 import type { AudiencePreview } from '../api/audience'
 import { draftKey, type Draft, type DraftTarget } from '../api/drafts'
-import { deliveryLanguage, languageLabel, type Routing } from '../languages'
+import {
+  deliveryLanguage,
+  languageLabel,
+  routedChannelCounts,
+  type Routing,
+} from '../languages'
+import { nextScheduleMinute, scheduleUTC } from '../schedule'
 import MessageField from './MessageField.vue'
 
 const props = defineProps<{
@@ -37,6 +43,9 @@ const emit = defineEmits<{
 }>()
 const heading = ref<HTMLHeadingElement>()
 const schedule = ref('')
+const scheduleMin = ref('')
+const scheduleError = ref('')
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const showSchedule = ref(false)
 const language = ref(props.targets[0]?.language ?? '')
 const channel = ref<'sms' | 'email'>('sms')
@@ -92,11 +101,31 @@ function changeChannel(next: 'sms' | 'email') {
 async function toggleSchedule() {
   showSchedule.value = !showSchedule.value
   if (showSchedule.value) {
+    scheduleMin.value = nextScheduleMinute()
+    schedule.value = scheduleMin.value
+    scheduleError.value = ''
     await nextTick()
     heading.value?.parentElement
       ?.querySelector<HTMLInputElement>('#delivery-schedule')
       ?.focus()
   }
+}
+
+function submitSchedule() {
+  if (working.value) return
+  const now = new Date()
+  const utc = scheduleUTC(schedule.value, now)
+  if (!utc) {
+    scheduleMin.value = nextScheduleMinute(now)
+    scheduleError.value =
+      'Gelecekte bir tarih ve saat seç. Saat değişimi varsa farklı bir saat kullan.'
+    heading.value?.parentElement
+      ?.querySelector<HTMLInputElement>('#delivery-schedule')
+      ?.focus()
+    return
+  }
+  scheduleError.value = ''
+  emit('send', utc)
 }
 
 function sample(text: string) {
@@ -115,18 +144,7 @@ const routes = computed(
       target_language: deliveryLanguage(group.language, props.routing),
     })),
 )
-const counts = computed(() =>
-  routes.value.reduce(
-    (result, group) => {
-      const total =
-        group.target_language === null ? result.excluded : result.included
-      total.sms += group.sms_eligible_count
-      total.email += group.email_eligible_count
-      return result
-    },
-    { included: { sms: 0, email: 0 }, excluded: { sms: 0, email: 0 } },
-  ),
-)
+const counts = computed(() => routedChannelCounts(routes.value))
 const selectedCount = computed(() =>
   routes.value.reduce(
     (sum, group) =>
@@ -229,7 +247,7 @@ function renderedMax(key: string) {
         </p>
       </details>
     </div>
-    <form class="approval-form" @submit.prevent="emit('approve')">
+    <form class="approval-form" novalidate @submit.prevent="emit('approve')">
       <div class="approval-tools">
         <div v-if="availableLanguages.length > 1" class="approval-language">
           <label for="approval-language">Önizleme dili</label>
@@ -287,13 +305,12 @@ function renderedMax(key: string) {
               type="button"
               class="secondary"
               :disabled="working"
+              :aria-label="
+                entry.variant ? `Düzenle: varyant ${entry.variant}` : undefined
+              "
               @click="openEditor(entry.key)"
             >
-              {{
-                entry.variant
-                  ? `${entry.variant} varyantını düzenle`
-                  : 'Mesajı düzenle'
-              }}
+              Düzenle
             </button>
           </div>
           <div :lang="entry.language" class="preview-message" :class="channel">
@@ -440,18 +457,27 @@ function renderedMax(key: string) {
         v-if="approved && !dispatched && showSchedule"
         class="approval-schedule"
       >
-        <label for="delivery-schedule">Gönderim tarihi ve saati (UTC)</label>
+        <label for="delivery-schedule"
+          >Gönderim tarihi ve saati ({{ timeZone }})</label
+        >
         <input
           id="delivery-schedule"
           v-model="schedule"
           type="datetime-local"
+          :min="scheduleMin"
           :readonly="startingDelivery"
-          @keydown.enter.prevent
+          :aria-invalid="scheduleError ? 'true' : undefined"
+          :aria-describedby="scheduleError ? 'schedule-error' : undefined"
+          @input="scheduleError = ''"
+          @keydown.enter.prevent="submitSchedule"
         />
+        <p v-if="scheduleError" id="schedule-error" role="alert">
+          {{ scheduleError }}
+        </p>
         <button
           type="button"
-          :aria-disabled="startingDelivery"
-          @click="emit('send', schedule ? `${schedule}:00Z` : '')"
+          :disabled="startingDelivery"
+          @click="submitSchedule"
         >
           Gönderimi zamanla
         </button>

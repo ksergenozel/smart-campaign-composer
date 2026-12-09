@@ -5,6 +5,12 @@
 - Compose; Vue uygulamasını, sunucuyu, birkaç bin sahte kullanıcıdan oluşan başlangıç verisini ve sahte gönderim sağlayıcısını ek kurulum gerektirmeden başlatır.
 - Testler, makinede Go veya Node kurulu olmadan ve gerçek API anahtarı gerektirmeden Docker içinde çalışır. Gerçek Claude bağdaştırıcısı `ANTHROPIC_API_KEY` kullanır; değişkeni `.env.example` dosyasında belgele.
 
+## Etkin dilim: Kampanya ekranlarını sadeleştir
+
+- Ana sayfa Claude modunu metin ve renkli durum noktasıyla gösterir. Kampanya kartları başlık, statü, adım, oluşturulma ve güncelleme zamanı ile uygun eylemleri gösterir. Eski kayıtta bilinmeyen oluşturulma zamanı uydurulmaz.
+- Kitle ekranında önizleme toplamından ayrı, dil yönlendirmesine göre dahil/hariç SMS ve e-posta sayıları değişir. Gönderim ve izin kuralları değişmez.
+- Önizleme düzenleme düğmesi sadeleşir. Zamanlayıcı yerel saat dilimini gösterir, açılışta sonraki tam dakikayı seçer, geçmiş zamanı reddeder ve UTC gönderir. A/B durum tablosunun başlığı solda ve kalındır. Anında gönderim ayrı kalır.
+
 ## Etkin dilim: Kontrollü API kapanması
 
 - `SIGINT` ve `SIGTERM` sinyallerinde API yeni HTTP bağlantılarını kapatır ve aktif istekleri 10 saniyeye kadar bekler. İşçi yeni iş almayı bırakır; ayrılmış sağlayıcı çağrılarını çağrı başına 5 saniye sınırıyla tamamlar ve son durumu ayrı, sınırlı bir bağlamla yazar. API iki akışı da bekler. Compose API’ye 15 saniye kapanma süresi verir.

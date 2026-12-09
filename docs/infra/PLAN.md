@@ -1,5 +1,11 @@
 # Altyapı planı
 
+## Kampanya ekranlarını sadeleştir
+
+- Kırmızı: Chromium rozet, yeni kampanya tarihleri, dahil/hariç sayaçları ve yerel zaman seçiciyi arar. Vitest tam dakika, geçmiş ve geçersiz yerel zaman sınırlarını ölçer.
+- Yeşil: Workspace API ve 016 yeni kayıtlarda oluşturulma zamanını saklar. `App.vue` kartları, `languages.ts` ortak sayaçları, `ApprovalStep.vue` yerel zaman formunu ve `DeliveryStep.vue` tablo başlığını düzenler.
+- Doğrulama: Vitest önce zaman yardımcılarını, Chromium önce Claude rozetini bulamadı. `make check` ve `make test-browser` geçti; Chromium dil sayaçlarının değişmesini, geçmiş zaman reddini, İstanbul yerel saatinin UTC’ye çevrilmesini ve 44 anında mock gönderimi doğruladı. Mevcut demo aynı PostgreSQL ile 015’ten 016’ya açıldı; eski kampanya sayısı korundu ve oluşturulma tarihleri boş kaldı.
+
 **Durum:** Uygulandı ve Docker ile tarayıcıda doğrulandı. Bkz. [tamamlanan görevler](TASKS.md), [kabul ölçütleri](SPEC.md) ve [altyapı kararları](DECISIONS.md).
 
 **Hedef:** Tek komutla açılan Vue ekranından kampanya isteği gönder ve API anahtarı olmadan doğrulanmış SMS ve e-posta taslağını gör.
