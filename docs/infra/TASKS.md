@@ -1,10 +1,8 @@
 # Altyapı görevleri
 
-## Sıradaki
-
-- [ ] Uzak depo onayından sonra GitHub Actions’ta ilk başarılı çalıştırmayı kaydet. [Kabul ölçütleri](SPEC.md#bonus-github-actions-ile-anahtarsız-doğrulama).
-
 ## Tamamlananlar
+
+- [x] Uzak depoda anahtarsız `make check` çalıştı. [Başarılı GitHub Actions koşusu](https://github.com/ksergenozel/smart-campaign-composer/actions/runs/48365572669) (`a99e1f1`). [CI ile hız ölçümünün ayrımı](../delivery/PLAN.md#ci-güvenilirlik-testi-ve-hız-provası).
 
 - [x] Kampanya kartları, Claude rozeti, dil sayaçları ve yerel zaman seçiciyi düzenle. [Doğrulama](PLAN.md#kampanya-ekranlarını-sadeleştir).
 

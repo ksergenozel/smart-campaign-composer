@@ -2,12 +2,10 @@
 
 ## Canlı Claude karşılaştırması
 
-**Durum:** Haiku 5.5 low/medium ve Sonnet 5.5 low seçildi. İlk canlı koşu tamamlandı. [Sonuç tablosu](../../eval/results/2026-12-09-catalog.md).
+**Durum:** İki canlı koşu tamamlandı. [İlk 14 brief](../../eval/results/2026-12-09-catalog.md) · [Genişletilmiş 26 brief](../../eval/results/2026-12-09-complex-catalog.md) · [Model kararı](../DECISIONS.md#claudeu-kitle-ve-taslak-üretimine-bağla).
 
 - `make test` anahtarsız kalır. Gerçek Claude denemesi ayrı ve açıkça başlatılan bir komutla, yalnızca sahte brief’lerle ve `ANTHROPIC_API_KEY` ile çalışır. Çağrı ve token bütçesini önceden sınırla; anahtarı veya alıcı verisini kayda yazma.
-- Mevcut dar sözleşmeyle erken bir canlı duman testi yapılabilir. Anlamlı model karşılaştırmasını [katalog ve seed](../audience/TASKS.md#kural-sözleşmesi-ve-brief-kataloğu) hazırken yap. Hesabın erişebildiği kesin Haiku ve Sonnet model kimlikleri ile `low`/`medium` desteğini [Anthropic model yeteneklerinden](https://platform.claude.com/docs/en/api/http/beta/models) doğrula; desteklenmeyen kombinasyonu çalıştırma.
-- Aynı brief, prompt/şema sürümü, seed ve referans saatiyle kıyasla. Beklenen kabul/açıklama/red sonucunu, kanonik segment ve hedef alıcıları, uydurulan/düşürülen filtreleri, SMS/e-posta ve kişiselleştirme kontrolünü ayrı ölç. İçerik metnini birebir karşılaştırma. Gecikme, içerik için ilk parça süresi ve token/maliyet verisini kaydet; örnek sayısını belirt.
-- Önce doğruluk ve güvenlik eşiğini kullan, eşik üstündeki adaylar arasında maliyet ve gecikmeyi karşılaştır. Seçilen modeli ve alternatifleri karar kaydına, canlı çalışma yapıldıysa temizlenmiş kanıtı README’ye ekle.
+- Eval aynı sentetik brief’lerde beklenen segmenti veya açıklama sonucunu ve taslak kontrollerini kıyaslar. Alıcı eşleşmesi ve onay akışı ayrı PostgreSQL testlerinin kapsamındadır. [Yöntem ve vakalar](PLAN.md#karmaşık-brief-katalog-evali).
 
 ## Tamamlananlar
 

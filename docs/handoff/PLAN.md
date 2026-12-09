@@ -1,5 +1,12 @@
 # Teslim planı
 
+Güncel durum için [teslim kontrol listesine](TASKS.md) bak. Aşağıdaki prova sonuçları, belirtilen sürümlere ait tarihsel kanıtlardır.
+
+## Son belge turu
+
+- İnceleme rehberini case gereksinimleri ve kanıt bağlantıları etrafında düzenle. Karar özetlerini ve teslim durumunu güncel tut. Eski planları, özgün case ve e-posta metinlerini ve eval çıktılarını koru.
+- Yalnız Markdown değişsin. Yerel belge hedeflerini, başlık bağlantılarını ve doğrulama rehberindeki test satırlarını kontrol et. Ham oturum kayıtları bu turun dışında.
+
 ## Kalıcı tarayıcı provası
 
 [Ölçütler](SPEC.md#kalıcı-tarayıcı-provası). Uygulama değişmez. Daha önce doğrulanan Chromium imajı ile mevcut geçici Compose akışını depoya al.
@@ -62,18 +69,18 @@ Bu liste case denetimindeki açıkları sıralar. Her teknik dilimde önce ilgil
 | 4 | **İçerik ve kitle (tamamlandı):** Çok koşullu, belirsiz ve desteklenmeyen brief’leri anahtarsız testte ve ayrı onaylı canlı denemede doğrula. [Anahtarsız kanıt](../content/PLAN.md#tamamlanan-adım-claude-kitle-koşullarını-anahtarsız-doğrula) · [Canlı kanıt](../content/PLAN.md#canlı-claude-kitle-doğrulaması). | Üç sentetik çağrı beklentiyle eşleşti. Yalnız geçerli brief önizleme üretti; koşul kaybı gözlenmedi. README her iki doğrulamaya da bağlanıyor. |
 | 5 | **Teslim:** Ham AI oturumları, belge konumları, son gizlilik incelemesi ve public teslim. [Teslim görevleri](TASKS.md). | Kayıtların konumu teslim beklentisine göre net, ana README’den erişilebilir. Tüm araçlar ve paylaşılmayan kayıtların gerekçesi açıklanmış; hassas değerler maskelenmiş, son dışa aktarımdan sonraki değişiklikler izlenebilir. Yayımlanacak kopya ve ulaşılabilir Git geçmişi incelenmiş; açık depo ve tüm alıcılara yanıt ayrı onayla tamamlanmış. |
 
-Yedi günlük teslim süresi geçerlidir. Çekirdek teknik açıklar kapandı ve dört bonus yerelde doğrulandı. GitHub Actions’ın ilk uzak çalıştırması bekliyor. AI oturumlarının incelemesini son teslim paketine bırak. Canlı çağrı, uzak depo ve yayın ayrı onay gerektirir.
+Bu tablo denetim sırasını kaydeder. Güncel yayın, CI ve oturum durumu [teslim görevlerinde](TASKS.md) izlenir.
 
 ## Bonus sırası
 
 | Sıra | Bonus | Sahip |
 | --- | --- | --- |
-| 1 | GitHub Actions ile anahtarsız doğrulama: yerel adım tamamlandı, ilk GitHub çalıştırması bekliyor | [Altyapı](../infra/TASKS.md) |
+| 1 | GitHub Actions ile anahtarsız doğrulama: [uzak koşu geçti](https://github.com/ksergenozel/smart-campaign-composer/actions/runs/48365572669) | [Altyapı](../infra/TASKS.md) |
 | 2 | Zamanlanmış gönderim: tamamlandı ve klavyeyle doğrulandı | [Gönderim](../delivery/TASKS.md) |
 | 3 | Alıcı diline göre içerik: tamamlandı ve klavyeyle doğrulandı | [İçerik](../content/TASKS.md) |
 | 4 | A/B varyantları: tamamlandı ve klavyeyle doğrulandı | [İçerik](../content/TASKS.md) |
 
-Her dilimi ayrı kabul ölçütü, test planı ve doğrulama kaydıyla tamamla. Yerel doğrulama ile GitHub koşturma kanıtı ayrıdır; GitHub koşturması uzak depo için onay alınana kadar açık kalabilir.
+Her dilimin yerel doğrulama kaydı ilgili alan planındadır. Uzak CI’ın sonucu, bağlı GitHub koşusuna ve commit’e aittir.
 
 ## Son sürümün temiz kopya provası
 
@@ -85,5 +92,4 @@ Her dilimi ayrı kabul ölçütü, test planı ve doğrulama kaydıyla tamamla. 
 ## Yayın öncesi kontroller
 
 - [x] Git tarafından izlenen dosyaları ve yerel dallardan erişilebilen geçmişi ön taramadan geçir. `.env` kayıtlı değil. Anthropic anahtarı, GitHub belirteci, AWS erişim anahtarı, özel anahtar ve örnek dışı e-posta desenlerinde eşleşme bulunmadı. Bu sınırlı tarama, manuel gizlilik incelemesinin yerini tutmaz.
-- [ ] [AI oturum kayıtlarını](../../ai-sessions/README.md) envanterle, yalnız hassas değerleri maskele ve yayımlanacak kopyayı incele. Son teslim değişikliklerini de oturum kapsamına al. Erişilemeyen kayıtların nedenini belgele.
-- [ ] Yayın içeriğini ve depo hedefini onayla. Herkese açık depo yok; yayın ve e-posta yanıtı ayrı onay gerektirir.
+Oturum export’ları, son gizlilik kontrolü, temiz klon ve son commit’in anonim erişim doğrulaması [teslim kontrol listesinde](TASKS.md) izlenir. Depo erişimi ve e-posta yanıtı, export’ların teslim edildiği anlamına gelmez.

@@ -1,11 +1,15 @@
 # Teslim görevleri
 
-## Sıradaki
+## Kalan teslim kontrolleri
 
-- [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele. Teslim konumu: kökteki [ai-sessions](../../ai-sessions/README.md); ana karar kaydı [docs/DECISIONS.md](../DECISIONS.md).
-- [ ] Yayımlanacak dosyaların son gizlilik kontrolünü yap. Depo hedefi ve yayın için onay al. Depo bağlantısını tüm alıcılarla paylaşmayı ayrı adımda onaylat.
+1. [ ] Ham AI oturum kayıtlarını kökteki [ai-sessions/](../../ai-sessions/README.md) dizinine ekle. Kullanılan araçları ve paylaşılamayan oturumların nedenini belirt. Anahtarları, parolaları ve kişisel bilgileri maskele; konuşmayı özetleme. Bu belge turundan sonraki değişiklikleri de kayıt kapsamına al.
+2. [ ] Yayımlanacak dosyaları ve erişilebilir geçmişi son kez gizlilik açısından incele. Teslim commit’ini temiz klonda, API anahtarı olmadan kur ve test et.
+3. [ ] Son teslim commit’inin uzak `master`’da olduğunu, CI sonucunu ve oturum açmadan erişilebildiğini doğrula.
 
 ## Tamamlananlar
+
+- [x] [GitHub deposu](https://github.com/ksergenozel/smart-campaign-composer) public ve anonim erişime açık. Depo bağlantısı teslim e-postasına iletildi; [uzak `make check` koşusu](https://github.com/ksergenozel/smart-campaign-composer/actions/runs/48365572669) `a99e1f1` için başarılı.
+- [x] Teslim belgelerinin konumu net: [README](../../README.md), [ana karar kaydı](../DECISIONS.md), [kanıt haritası](../README.md) ve kökteki `ai-sessions/`. Bu adım ham kayıtların eklendiği anlamına gelmez.
 
 - [x] Kalıcı, anahtarsız tarayıcı provası ekle. [Doğrulama kaydı](PLAN.md#kalıcı-tarayıcı-provası).
 

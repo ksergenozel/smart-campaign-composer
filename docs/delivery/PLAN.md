@@ -1,5 +1,7 @@
 # Gönderim uygulama planı
 
+Aşağıdaki dilimler geliştirme sırasındaki test ve kararları kaydeder. İlk sürümlere ait tasarım ve test eşikleri tarihsel kanıttır. Güncel kullanım için [ana README](../../README.md), geçerli kararlar için [gönderim kararları](DECISIONS.md).
+
 ## CI güvenilirlik testi ve hız provası
 
 - İlk GitHub Actions koşusunda iki test 16 saniyede 2.000 işi bitiremedi; 1.412 ve 1.330 iş tamamlandı, başarısız veya belirsiz iş yoktu. Donanımın hızını CI doğruluk koşulu yapma.

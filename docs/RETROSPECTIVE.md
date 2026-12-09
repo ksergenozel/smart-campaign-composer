@@ -23,7 +23,7 @@ Bu belgede yeniden üretilmiş bir kırmızı çalıştırma yoksa, kanıt sın�
 [Değerlendirme yönergesi](EMAIL.md#1-ai-kullanımı-ve-problem-çözme-yaklaşımın) Claude’un önerilerini sorgulamamızı, kodu anlayıp doğrulamamızı ve hataları yakalamamızı ister. Claude’dan gelen her yapılandırılmış çıktı aşağıdaki katmanlardan geçer:
 
 1. **Şema sınırı.** Kitle ve taslak istekleri Claude’a `json_schema` gönderir ve `additionalProperties: false` kullanır (`backend/internal/claude/audience.go`, `backend/internal/claude/draft.go`).
-2. **Katı ayrıştırma.** Tek bir JSON nesnesi beklenir; bilinmeyen alan, fazla veri, tekrar eden alan ve eksik alan reddedilir (`DisallowUnknownFields`, `readDraft`).
+2. **Katı ayrıştırma.** Tek bir JSON nesnesi beklenir. Kitle ayrıştırıcısı bilinmeyen alanları ve sonda ek JSON’u reddeder. Akan taslak ayrıştırıcısı, bunlara ek olarak tekrarlanan veya eksik taslak alanlarını reddeder (`DisallowUnknownFields`, `readDraft`).
 3. **Kural doğrulaması.** Kitle koşulu yalnızca `city` ve son 1–365 gün penceresindeki sepet ya da satın alma olaylarıdır. Model çıktısı SQL olarak çalıştırılmaz; `ParseSegment` ve parametreli sorgular kullanılır (`backend/internal/audience/rules.go`).
 4. **Şablon ve sınır doğrulaması.** SMS en fazla 160, e-posta konusu en fazla 80 Unicode karakterdir. Yalnız `{{first_name}}` ve `{{last_name}}` yer tutucuları kabul edilir (`backend/internal/draft/template.go`).
 5. **Geçersiz çıktı için sahte sağlayıcı testleri.** Claude’un geçersiz JSON, yanlış kural, yanlış bitiş nedeni ve kesintili yanıt gibi durumlarını yerel HTTP/SSE sunucusu üretir (`claude/audience_test.go`, `claude/draft_test.go`, `claude/draft_repair_test.go`).
@@ -53,10 +53,10 @@ Claude’un ilk doğrulama sürümünde ortaya çıkan açık, geçersiz üretim
 | Mock hataları varsayılan demoda görünmüyordu; sağlayıcı hata yolları yalnız testlerde seçilebiliyordu. | Ürün denetimi kaydı: [son ürün kontrolü](handoff/PLAN.md#son-ürün-kontrolü), 3f4628c commit’inde yazıldı. Kanıt sınıfı: belge ve yeni özellik; kırmızı yeniden üretimi yok. | `0b6f8c8` | Denetim maddeleri onaylandıktan sonra ayrı plan öğelerine dönüştürülür. |
 | Claude geçersiz kitle çıktısında tek denemede duruyordu; kullanıcıya kurtarma sunulmuyordu. | Review: kullanıcı, geçersiz çıktının nasıl kurtarıldığını sordu. | `c368019` | Sağlayıcı hataları ve yapılandırılmış çıktı hataları ayrıldı. |
 | Akan taslak geçersiz çıktıda tek denemede duruyordu. | Review ve kurtarma planı. Yeni dilimde kırmızı testler ve Chromium/Nginx provası kullanıldı. | `52e9268` | Düzeltme dil ve varyant başına sınırlandırıldı; geçerli taslaklar korunur. |
+| İlk uzak CI koşusunda yük testleri 16 saniyelik süre sınırını aştı. İşler ilerliyordu; başarısız veya belirsiz teslimat yoktu. | [GitHub Actions hata kaydı](https://github.com/ksergenozel/smart-campaign-composer/actions/runs/48361049043). | `a99e1f1` | CI tamamlanmayı ve güvenlik sınırlarını ölçer. Asgari hız ayrı Compose benchmark’ında ölçülür. |
 
 ## Commit geçmişi notları
 
-- Ana dalda 107 commit var; 39’u plan veya belirtim, 9’u kayıt commit’idir.
 - `d576eea` review açıklarını kapatma sırasını belirledi. Bu commit bir hata düzeltmesi değil, planlama kaydıdır.
 - `3f4628c` ürün denetimi bulgularını kaydetti; sonraki iş `0b6f8c8` ile çalışan hata senaryosu oldu. `aea2fdd` ise hata senaryolarını testlere bağlayan README tablosunu ekledi.
 - Bağımsız Opus incelemesi Pi oturum dizini izni nedeniyle bizim tarafımızdan başlatılamadı. Kullanıcının review’u da ayrı bir kaynaktır; yukarıdaki tablolarda kaynak olarak ayrıca belirtildi.

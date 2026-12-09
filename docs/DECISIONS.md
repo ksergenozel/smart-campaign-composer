@@ -1,6 +1,6 @@
-# Karar haritası
+# Mimari kararlar
 
-Alan kararlarını ilgili dosyada tut; burada ayrıntıları tekrarlama. Birden çok alanı kapsayan kararları bu dosyada kaydet.
+Bu belge case’in ana karar kaydıdır. Özet, seçimin nedenini ve alternatifinin bedelini gösterir. Ayrıntılar aşağıdaki alan kayıtlarında; uygulama ve test kanıtları [inceleme rehberinde](README.md).
 
 - [Altyapı](infra/DECISIONS.md)
 - [Kitle](audience/DECISIONS.md)
@@ -51,9 +51,11 @@ Veri modeli kararları için bkz. [onay ve gönderim kayıtları](delivery/DECIS
 
 **Durum:** Kabul edildi. [Davranış](content/SPEC.md#claude-dilimi-kitle-kuralı-ve-akan-taslak), SDK `v2.19.0` ve başlangıç modeli `claude-haiku-5-5` (`low`) onaylandı.
 
-**Seçim ve gerekçe:** [Anthropic’in resmî Go SDK’sını](https://github.com/anthropics/anthropic-sdk-go) kullan. SDK, HTTP ve SSE olaylarının ayrıştırılmasını üstlenir. [Yapılandırılmış JSON](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) kitle ve taslak çıktısını sınırlar. Uygulama geçerli bitişi, nihai JSON yapısını ve iş kurallarını ayrıca doğrular. Otomatik SDK yeniden denemelerini kapat; kullanıcı açıkça tekrar deneyebilsin. [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) (`claude-haiku-5-5`, `low` effort) dar sözlük ve kısa metinler için başlangıç modelidir. Model ve effort `ANTHROPIC_MODEL` ve `ANTHROPIC_EFFORT` ile ayarlanabilir; boş değerler bu varsayılanlara düşer. Bir örnek brief ile erişim, kitle çıktısı ve taslak akışı [canlı denemede](../README.md#gerçek-claude-ile-dene) doğrulandı. [14 sentetik brief ile yapılan ilk katalog eval’inde](../eval/results/2026-12-09-catalog.md) Haiku low, Haiku medium ve Sonnet low 23/23 işlemi ilk denemede geçti. Haiku low en düşük ölçülen token maliyetine sahipti (0,006120 USD); Sonnet low bu koşuda en kısa toplam çağrı süresini verdi (47,450 saniye), fakat 0,073548 USD maliyetle. [26 brief’lik genişletilmiş eval’de](../eval/results/2026-12-09-complex-catalog.md) iki Haiku ayarı, dört koşullu ve 150 TL teklifli bir brief için gereksiz açıklama istedi (43/44); Sonnet low beklenen kuralı çıkardı (44/44). Ölçülen maliyet Haiku low için 0,013854 USD, Sonnet low için 0,153554 USD. **Onaylanan seçim:** `claude-haiku-5-5` + `low` varsayılan kalır. Haiku medium aynı vakada açıklama istedi ve bu koşuda daha yavaş ve pahalıydı. Sonnet low, `ANTHROPIC_MODEL=claude-sonnet-5-5` ve `ANTHROPIC_EFFORT=low` ile seçilebilir; otomatik geçiş yok. Sonnet’in tek ek doğru sonucu, yanlış bir kitle seçimini düzeltmekten değil, desteklenen bir brief’te gereksiz açıklamayı önlemekten geldi. Tek katalog koşusu genel kalite veya gecikme garantisi vermez.
+**Seçim ve gerekçe:** [Resmî Go SDK](https://github.com/anthropics/anthropic-sdk-go), HTTP ve SSE olaylarını işler. [Yapılandırılmış JSON](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) çıktı biçimini sınırlar. Go, normal bitişi, alanları ve iş kurallarını ayrıca doğrular. SDK otomatik yeniden deneme yapmaz; uygulama yalnız tamamlanmış ve geçersiz çıktıyı en fazla iki kez düzeltir.
 
-**Alternatif ve bedeli:** İlk `net/http` önerisi yeni bağımlılık getirmiyordu. Buna karşılık SSE çerçeveleri, sağlayıcı hataları ve akış yönetimi için bize daha fazla kod bırakıyordu. SDK yeni bir bağımlılık getirir ve uygulamaya özgü JSON parçalarını veya iş kurallarını doğrulamaz. Daha yüksek effort veya Sonnet yapılandırılabilir; otomatik yedek ekleme.
+**Model kararı:** `claude-haiku-5-5` / `low` varsayılan kalır. [İlk eval’de](../eval/results/2026-12-09-catalog.md) üç ayar da 23/23 işlemi geçti. [26 brief’lik eval’de](../eval/results/2026-12-09-complex-catalog.md) iki Haiku ayarı aynı desteklenen brief için gereksiz açıklama istedi (43/44); Sonnet low doğru kuralı çıkardı (44/44). Ölçülen token maliyeti Haiku low için 0,013854 USD, Sonnet low için 0,153554 USD. Bu tek koşu genel kalite veya gecikme garantisi değildir.
+
+**Alternatif ve bedeli:** Doğrudan `net/http` SDK bağımlılığını kaldırır, ancak SSE ayrıştırma ve sağlayıcı hata yönetimi bize kalır. Haiku medium bu koşuda ek doğruluk sağlamadı. Sonnet low, `ANTHROPIC_MODEL` ve `ANTHROPIC_EFFORT` ile seçilebilir; otomatik geçiş yok. [Canlı API provaları](VERIFICATION.md#canlı-claude-provaları) model karşılaştırmasından ayrı kanıttır.
 
 ### Kişiselleştirilmiş metni iş başlamadan sabitle
 
