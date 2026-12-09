@@ -1,12 +1,8 @@
 # İçerik görevleri
 
-## Etkin görev
-
-- [ ] Bütçe kontrollü [Claude katalog eval’ini](PLAN.md#claude-katalog-evali) hazırla ve önce anahtarsız doğrula.
-
 ## Canlı Claude karşılaştırması
 
-**Durum:** Haiku 5.5 low/medium ve Sonnet 5.5 low seçildi. İlk canlı koşu ayrı onay bekler.
+**Durum:** Haiku 5.5 low/medium ve Sonnet 5.5 low seçildi. İlk canlı koşu tamamlandı. [Sonuç tablosu](../../eval/results/2026-12-09-catalog.md).
 
 - `make test` anahtarsız kalır. Gerçek Claude denemesi ayrı ve açıkça başlatılan bir komutla, yalnızca sahte brief’lerle ve `ANTHROPIC_API_KEY` ile çalışır. Çağrı ve token bütçesini önceden sınırla; anahtarı veya alıcı verisini kayda yazma.
 - Mevcut dar sözleşmeyle erken bir canlı duman testi yapılabilir. Anlamlı model karşılaştırmasını [katalog ve seed](../audience/TASKS.md#kural-sözleşmesi-ve-brief-kataloğu) hazırken yap. Hesabın erişebildiği kesin Haiku ve Sonnet model kimlikleri ile `low`/`medium` desteğini [Anthropic model yeteneklerinden](https://platform.claude.com/docs/en/api/http/beta/models) doğrula; desteklenmeyen kombinasyonu çalıştırma.
@@ -14,6 +10,8 @@
 - Önce doğruluk ve güvenlik eşiğini kullan, eşik üstündeki adaylar arasında maliyet ve gecikmeyi karşılaştır. Seçilen modeli ve alternatifleri karar kaydına, canlı çalışma yapıldıysa temizlenmiş kanıtı README’ye ekle.
 
 ## Tamamlananlar
+
+- [x] Bütçe kontrollü [Claude katalog eval’ini](PLAN.md#claude-katalog-evali) doğrula ve üç model/effort çiftiyle çalıştır.
 
 - [x] Claude modelini ve effort değerini ortam değişkeninden seç; varsayılanlar `claude-haiku-5-5` ve `low` kalır. [Doğrulama](PLAN.md#etkin-dilim-claude-model-ve-effort-ayarı).
 
