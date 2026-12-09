@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -39,6 +40,34 @@ func (d Draft) templateIssue() string {
 		}
 	}
 	return ""
+}
+
+// AttachedNameField identifies an invalid name boundary in newly submitted content.
+func (d Draft) AttachedNameField() string {
+	for _, f := range []struct{ field, text string }{
+		{"sms", d.SMS}, {"email_subject", d.EmailSubject}, {"email_body", d.EmailBody},
+	} {
+		for _, token := range []string{firstName, lastName} {
+			for start := 0; ; {
+				offset := strings.Index(f.text[start:], token)
+				if offset < 0 {
+					break
+				}
+				at := start + offset
+				start = at + len(token)
+				left, _ := utf8.DecodeLastRuneInString(f.text[:at])
+				right, _ := utf8.DecodeRuneInString(f.text[start:])
+				if (at > 0 && !nameSeparator(left)) || (start < len(f.text) && !nameSeparator(right)) {
+					return f.field
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func nameSeparator(r rune) bool {
+	return unicode.IsSpace(r) || strings.ContainsRune(",.!?:;()", r)
 }
 
 func (d Draft) RenderSMS(first, last string) (string, error) {

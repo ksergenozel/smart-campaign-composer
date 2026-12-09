@@ -147,7 +147,7 @@ func TestValidateProviderOutput(t *testing.T) {
 		{"sms too long", strings.Repeat("ş", 161), "Subject", "Body", "error"},
 		{"subject too long", "SMS", strings.Repeat("ş", 81), "Body", "error"},
 		{"exact limits", strings.Repeat("ş", 160), strings.Repeat("ş", 80), "Body", "done"},
-		{"template longer than rendered message", strings.Repeat("ş", 154) + "{{first_name}}", "Sayın {{last_name}}", "Body", "done"},
+		{"template longer than rendered message", strings.Repeat("ş", 153) + " {{first_name}}", "Sayın {{last_name}}", "Body", "done"},
 		{"unsupported placeholder", "Hello {{city}}", "Subject", "Body", "error"},
 		{"broken placeholder", "SMS", "Subject", "Body {{last_name}", "error"},
 	} {

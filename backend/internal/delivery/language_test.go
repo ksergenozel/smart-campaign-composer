@@ -91,7 +91,7 @@ func TestLanguageChangesRequireReviewedRoutingOrLength(t *testing.T) {
 	}
 	withoutFallback := `{"preview_id":"istanbul","routing":{"direct_languages":["tr"],"remaining":"","include_unknown":false},"drafts":[{"language":"tr","draft":{"sms":"Hi","email_subject":"Subject","email_body":"Body"}}]}`
 	uncovered := approve(t, mux, withoutFallback)
-	long := strings.Replace(routedApproval, "Hello {{first_name}}", strings.Repeat("é", 157)+"{{first_name}}", 1)
+	long := strings.Replace(routedApproval, "Hello {{first_name}}", strings.Repeat("é", 156)+" {{first_name}}", 1)
 	overflow := approve(t, mux, long)
 	if _, err := db.ExecContext(t.Context(), `UPDATE users SET preferred_language = 'it'`); err != nil {
 		t.Fatal(err)

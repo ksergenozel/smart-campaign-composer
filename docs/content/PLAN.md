@@ -4,6 +4,12 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Bağımsız ad yer tutucuları
+
+- [x] **Kırmızı:** Şablon testi bitişik yer tutucuların ve eklerin kabul edildiğini gösterdi. Yerel Claude SSE testi ekli adayda `done`, PostgreSQL onay testi HTTP `201` aldı.
+- [x] **Yeşil:** `draft/template.go` ortak ayracı doğrular. Yeni onay ve uzunluk kontrolü alan/dil/varyant bilgisini döndürür; saklanan onayların okuma yolu değişmez. Editör, ad ekleme düğmesiyle gerektiğinde boşluk koyar. 160/80 testleri ayraç dahil aynı sınırları sınar.
+- [x] **Doğrulama:** Anahtarsız `make check` ve izole `make test-browser` geçti. Tarayıcıda ekli SMS reddedildi, ad ekleme düğmesi virgüllü hitap oluşturdu ve düzeltilen içerikle 44 sahte teslimat tamamlandı. Canlı Claude çağrısı yapılmadı.
+
 ## Üretilen taslakta teklif doğruluğu
 
 - Kırmızı: `TestGenerationRejectsOfferMissingFromBrief` brief’te `%30` varken `%35` üreten akışın `done` döndürdüğünü gösterdi. `TestGroundedClaimsRejectUnsupportedNumbers` yüzde, tutar ve dil biçimlerini sınar. İlk tam süitte Fransızca `30 %` ile `%30` eşleşmedi; normalleştirme sonrası odak testleri geçti.

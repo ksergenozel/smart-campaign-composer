@@ -16,6 +16,9 @@ func (d Draft) generatedIssue(brief string) string {
 	if issue := d.templateIssue(); issue != "" {
 		return issue
 	}
+	if field := d.AttachedNameField(); field != "" {
+		return field + ": separate each name placeholder with spaces or punctuation; do not attach suffixes."
+	}
 	if !d.GroundedIn(brief) {
 		return "offers: use only percentages and amounts from the campaign brief."
 	}

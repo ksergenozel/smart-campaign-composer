@@ -18,10 +18,16 @@ const field = ref<HTMLTextAreaElement>()
 async function insert(token: string) {
   if (props.locked || !field.value) return
   const { selectionStart: start, selectionEnd: end, value } = field.value
-  emit('edit', value.slice(0, start) + token + value.slice(end))
+  const before = value.slice(0, start)
+  const after = value.slice(end)
+  const separator = /[\p{White_Space},.!?:;()]/u
+  const prefix = before && !separator.test(before.slice(-1)) ? ' ' : ''
+  const suffix = after && !separator.test(after[0] ?? '') ? ' ' : ''
+  emit('edit', before + prefix + token + suffix + after)
   await nextTick()
   field.value?.focus()
-  field.value?.setSelectionRange(start + token.length, start + token.length)
+  const caret = start + prefix.length + token.length
+  field.value?.setSelectionRange(caret, caret)
 }
 </script>
 

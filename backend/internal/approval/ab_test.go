@@ -30,8 +30,8 @@ func TestApproveABContent(t *testing.T) {
 		{"same", strings.Replace(abApproval, `"B SMS"`, `"A SMS"`, 1), "identical_variants", 400},
 		{"invalid", strings.Replace(abApproval, `"variant":"B"`, `"variant":"C"`, 1), "", 400},
 		{"not enabled", strings.Replace(abApproval, `"ab_test":true`, `"ab_test":false`, 1), "", 400},
-		{"B fallback SMS 161", strings.Replace(abApproval, "Hello, B", strings.Repeat("é", 157)+"{{first_name}}", 1), "length_limit", 422},
-		{"B fallback subject 81", strings.Replace(abApproval, "Subject B", strings.Repeat("é", 77)+"{{first_name}}", 1), "length_limit", 422},
+		{"B fallback SMS 161", strings.Replace(abApproval, "Hello, B", strings.Repeat("é", 156)+" {{first_name}}", 1), "length_limit", 422},
+		{"B fallback subject 81", strings.Replace(abApproval, "Subject B", strings.Repeat("é", 76)+" {{first_name}}", 1), "length_limit", 422},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res := postApproval(handler, tc.body)

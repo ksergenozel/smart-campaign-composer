@@ -33,7 +33,7 @@ func TestApproveLanguageRouting(t *testing.T) {
 		{"missing draft", strings.Replace(body, `,`+en, "", 1), "", 400},
 		{"duplicate draft", strings.Replace(body, en, en+`,`+en, 1), "", 400},
 		{"unknown without fallback", strings.Replace(strings.Replace(strings.Replace(body, `"remaining":"fallback","fallback_language":"en"`, `"remaining":"skip"`, 1), `"include_unknown":false`, `"include_unknown":true`, 1), `,`+en, "", 1), "", 400},
-		{"fallback overflow", strings.Replace(body, "Hello {{first_name}}", strings.Repeat("é", 157)+"{{first_name}}", 1), "length_limit", 422},
+		{"fallback overflow", strings.Replace(body, "Hello {{first_name}}", strings.Repeat("é", 156)+" {{first_name}}", 1), "length_limit", 422},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := postApproval(handler, tc.body)

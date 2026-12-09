@@ -60,6 +60,15 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 		return
 	}
 
+	for _, item := range input.Drafts {
+		if field := item.Draft.AttachedNameField(); field != "" {
+			campaignhttp.WriteJSON(w, http.StatusBadRequest, map[string]string{
+				"code": "name_placeholder_boundary", "field": field, "language": item.Language, "variant": item.Variant,
+			})
+			return
+		}
+	}
+
 	if input.LocalizedContent.hasIdenticalVariants() {
 		campaignhttp.WriteJSON(w, http.StatusBadRequest, map[string]string{"code": "identical_variants"})
 		return

@@ -20,6 +20,7 @@ func TestClaudeDraftRepairsInvalidOutput(t *testing.T) {
 	type reply struct{ text, reason, nextHint string }
 	long := reply{strings.Replace(french, "Bonjour", strings.Repeat("ç", 161), 1), "end_turn", "sms: shorten the template to 160 characters or fewer."}
 	placeholder := reply{strings.Replace(french, "Bonjour", "{{PRIVATE_MODEL_TEXT}}", 1), "end_turn", "sms: use only {{first_name}} and {{last_name}} as placeholders."}
+	suffix := reply{strings.Replace(french, "Bonjour", "{{first_name}}’e", 1), "end_turn", "sms: separate each name placeholder with spaces or punctuation; do not attach suffixes."}
 	malformed := reply{`{"PRIVATE_MODEL_TEXT":["x"]}`, "end_turn", "Return exactly one JSON object with sms, email_subject and email_body arrays of strings."}
 	offer := reply{strings.Replace(french, "Votre offre est prête.", "Économisez 35 %.", 1), "end_turn", "use only percentages and amounts from the campaign brief."}
 	valid := reply{french, "end_turn", ""}
@@ -30,6 +31,7 @@ func TestClaudeDraftRepairsInvalidOutput(t *testing.T) {
 		terminal, code string
 	}{
 		{"two repairs", []reply{long, placeholder, valid}, 2, 200, "done", ""},
+		{"name suffix then valid", []reply{suffix, valid}, 1, 200, "done", ""},
 		{"malformed then valid", []reply{malformed, valid}, 1, 200, "done", ""},
 		{"unsupported offer then valid", []reply{offer, valid}, 1, 200, "done", ""},
 		{"three unsupported offers", []reply{offer, offer, offer}, 2, 200, "error", "draft_repair_exhausted"},

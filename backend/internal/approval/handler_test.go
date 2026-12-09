@@ -115,6 +115,30 @@ func TestApproveUnicodeLimits(t *testing.T) {
 	approvedID(t, response)
 }
 
+func TestApprovalRejectsAttachedNamePlaceholder(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	insertPreview(t, db)
+	handler := NewHandler(db)
+	for _, tc := range []struct{ sms, subject, body, field string }{
+		{"{{first_name}}'e", "Subject", "Body", "sms"},
+		{"SMS", "Sayın{{first_name}}", "Body", "email_subject"},
+		{"SMS", "Subject", "{{first_name}} {{last_name}}’a", "email_body"},
+	} {
+		payload := approvalJSON(fixturePreviewID, tc.sms, tc.subject, tc.body)
+		for _, endpoint := range []http.HandlerFunc{handler.ServeHTTP, handler.Check} {
+			r := postApproval(endpoint, payload)
+			if r.Code != 400 || !strings.Contains(r.Body.String(), `"code":"name_placeholder_boundary"`) || !strings.Contains(r.Body.String(), `"field":"`+tc.field+`"`) {
+				t.Fatalf("expected field-specific rejection for %s: %d %s", tc.field, r.Code, r.Body)
+			}
+		}
+	}
+	var count int
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM approvals`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("unexpected approvals: %d (%v)", count, err)
+	}
+	approvedID(t, postApproval(handler, approvalJSON(fixturePreviewID, "Merhaba {{first_name}},", "Ömer'e yaz", "Sayın {{first_name}} {{last_name}},")))
+}
+
 func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	insertPreview(t, db)
@@ -126,8 +150,8 @@ func TestApprovalMeasuresEachEligibleRecipient(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(db)
-	sms := strings.Repeat("ş", 134) + "{{first_name}} {{last_name}}"
-	subject := strings.Repeat("ö", 70) + "{{first_name}}{{first_name}}"
+	sms := strings.Repeat("ş", 133) + " {{first_name}} {{last_name}}"
+	subject := strings.Repeat("ö", 68) + " {{first_name}} {{first_name}}"
 	r := postApproval(handler, approvalJSON(fixturePreviewID, sms, subject, "Hi {{last_name}}"))
 	id := approvedID(t, r)
 	var result struct {
@@ -157,7 +181,7 @@ func TestCheckShowsPerDraftLengthsWithoutApproval(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO users (id,first_name,last_name,city,phone,email,sms_opt_in,email_opt_in,preferred_language) VALUES ('one',repeat('A',10),'B','İstanbul','+12025550101',NULL,true,false,'tr'),('two','C',repeat('D',15),'İstanbul','+12025550102','two@example.invalid',true,true,'it')`); err != nil {
 		t.Fatal(err)
 	}
-	payload := strings.Replace(abApproval, "Hello, B", strings.Repeat("é", 145)+"{{first_name}}{{last_name}}", 1)
+	payload := strings.Replace(abApproval, "Hello, B", strings.Repeat("é", 143)+" {{first_name}} {{last_name}}", 1)
 	r := httptest.NewRecorder()
 	NewHandler(db).Check(r, httptest.NewRequest(http.MethodPost, "/api/approvals/check", strings.NewReader(payload)))
 	if r.Code != 422 || !strings.Contains(r.Body.String(), `"code":"length_limit"`) {
@@ -195,7 +219,7 @@ func TestApprovalRejectsMissingNameOrRenderedOverflow(t *testing.T) {
 	handler := NewHandler(db)
 	for _, tc := range []struct{ sms, code, max string }{
 		{"Sayın {{last_name}}", "missing_name", "null"},
-		{strings.Repeat("ş", 156) + "{{first_name}}", "length_limit", "161"},
+		{strings.Repeat("ş", 155) + " {{first_name}}", "length_limit", "161"},
 	} {
 		r := postApproval(handler, approvalJSON(fixturePreviewID, tc.sms, "Subject", "Body"))
 		if r.Code != 422 || !strings.Contains(r.Body.String(), `"code":"`+tc.code+`"`) || !strings.Contains(r.Body.String(), `"max_sms_chars":`+tc.max) || strings.Contains(r.Body.String(), "Deniz") {

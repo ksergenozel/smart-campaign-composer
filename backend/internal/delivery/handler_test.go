@@ -172,7 +172,7 @@ func TestStartRechecksPersonalizationBeforeWritingJobs(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `UPDATE users SET last_name='Öz'`); err != nil {
 		t.Fatal(err)
 	}
-	sms := strings.Repeat("ş", 158) + "{{last_name}}"
+	sms := strings.Repeat("ş", 157) + " {{last_name}}"
 	id := approve(t, mux, strings.Replace(approvalBody, "Approved SMS", sms, 1))
 	for _, tc := range []struct{ update, code string }{
 		{`UPDATE users SET last_name='Özdemir' WHERE id='second'`, "length_limit"},

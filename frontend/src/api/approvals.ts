@@ -104,6 +104,18 @@ async function requestApproval(
   }
   if (response.status === 400) {
     const result = await response.json()
+    if (result.code === 'name_placeholder_boundary') {
+      const field =
+        result.field === 'sms'
+          ? 'SMS'
+          : result.field === 'email_subject'
+            ? 'E-posta konusu'
+            : 'E-posta gövdesi'
+      const variant = result.variant ? ` / ${result.variant}` : ''
+      throw new Error(
+        `${field} (${result.language}${variant}): Ad ve soyad yer tutucularına ek getirme. Örnek: Merhaba {{first_name}},`,
+      )
+    }
     if (result.code === 'identical_variants')
       throw new Error('A ve B aynı. Bu dilde en az bir alanı değiştir.')
     throw new Error(

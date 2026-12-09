@@ -5,6 +5,12 @@
 - SMS ve e-posta içeriği arayüzde parça parça görünür. Tamamlanan yapılandırılmış çıktı sunucuda doğrulanır.
 - SMS en fazla 160, e-posta konusu en fazla 80 karakter olabilir. Tanımlı kişiselleştirme değişkenlerini destekle ve değişkenler yerine konduktan sonra uzunlukları doğrula.
 
+## Etkin dilim: Ad yer tutucularını bağımsız kullan
+
+- Yeni üretim ve onayda `{{first_name}}` ve `{{last_name}}` yalnız metin başı/sonu, Unicode boşluğu veya `, . ! ? : ; ( )` yanında kullanılabilir. İki yer tutucuyu boşlukla ayır. Düz ve kıvrık kesme işareti, tire, harf, rakam ve bitişik yer tutucu kabul edilmez. Düz metindeki `Ömer'e` geçerlidir.
+- Kural SMS, e-posta konusu ve gövdesi için aynıdır. Claude’un tamamlanmış geçersiz çıktısı mevcut düzeltme döngüsüne girer. Pazarlamacı uzunluk kontrolünde ve onayda hangi alanı nasıl düzelteceğini görür; yeni onay kaydı oluşmaz.
+- Alıcı adı yerine konduktan sonra 160/80 sınırları uygulanmaya devam eder. Önceden onaylanmış içerikler ve dondurulmuş işler değiştirilmez. Otomatik ek seçimi kapsam dışı.
+
 ## Üretilen taslakta teklif doğruluğu
 
 - Sunucu, SMS, e-posta konusu ve gövdesindeki rakamla yazılmış yüzde ve tutarları brief’te arar. `%30`, `30 %` ve `yüzde 30` aynı değerdir; para birimleri birbirine çevrilmez. Düz sayılar (örneğin ürün adedi) bu kontrolün dışında kalır.

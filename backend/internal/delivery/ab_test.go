@@ -228,7 +228,7 @@ func requireNoABDelivery(t *testing.T, db *sql.DB) {
 func TestABAssignedPayloadStillValidatedAtStart(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	_, mux := testServer(t, db, []fixtureUser{{ID: "one", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}, NewMockProvider(db).Send)
-	body := strings.Replace(abDeliveryBody, `"sms":"TR A"`, `"sms":"`+strings.Repeat("é", 156)+`{{first_name}}"`, 1)
+	body := strings.Replace(abDeliveryBody, `"sms":"TR A"`, `"sms":"`+strings.Repeat("é", 155)+` {{first_name}}"`, 1)
 	id := approve(t, mux, body)
 	if _, err := db.ExecContext(t.Context(), `UPDATE users SET first_name='Longer' WHERE id='one'`); err != nil {
 		t.Fatal(err)
