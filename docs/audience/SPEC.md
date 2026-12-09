@@ -5,6 +5,12 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
+## Segment değerlerini SQL parametresi olarak koru
+
+- Geçerli şehir koşuluna verilen SQL benzeri test dizeleri, yalıtılmış PostgreSQL’de hata vermeden sıfır eşleşme döndürür ve `users` tablosundaki test kaydını değiştirmez.
+- `MatchingUsers`, şehir ve olay türünü ayrı sorgu argümanları olarak iletir. Pencere gününden hesaplanan UTC başlangıç ve bitiş anları da ayrı argümanlardır. Şehir, olay ve gün değeri SQL metnine yazılmaz; `$n` yer tutucuları veri değeri sayılmaz.
+- Claude HTTP yanıtından gelen şehir, normal önizleme yolunda doğrulanır ve PostgreSQL sürücüsüne ayrı argüman olarak ulaşır. Testler gerçek Claude çağrısı veya ürün davranışı değişikliği gerektirmez.
+
 ## Etkin dilim: Dil dağılımını ve gönderim kararını birleştir
 
 - Kitle tablosu eşleşen her kişiyi dil grubunda bir kez sayar. Dil bilinmeyenler ayrı grup; SMS ve e-posta uygunluğu ayrı sütunlardır. Uygun kanalı olmayan grup görünür, ancak üretim zorunluluğu doğurmaz.

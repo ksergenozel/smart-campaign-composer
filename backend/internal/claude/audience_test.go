@@ -17,6 +17,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+
 	"smart-campaign-composer/backend/internal/audience"
 	"smart-campaign-composer/backend/internal/campaignhttp"
 	"smart-campaign-composer/backend/internal/testdb"
@@ -111,6 +114,76 @@ func TestGenerateSegment(t *testing.T) {
 				t.Fatalf("wrong segment: %+v (%v)", segment, err)
 			}
 		})
+	}
+}
+
+type audienceQueryTrace struct {
+	queries []pgx.TraceQueryStartData
+}
+
+func (trace *audienceQueryTrace) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if strings.Contains(data.SQL, "FROM users u WHERE") {
+		trace.queries = append(trace.queries, pgx.TraceQueryStartData{SQL: data.SQL, Args: slices.Clone(data.Args)})
+	}
+	return ctx
+}
+
+func (*audienceQueryTrace) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+func TestClaudeAudienceBindsReturnedCity(t *testing.T) {
+	const city = "İstanbul' OR '1'='1"
+	config, err := pgx.ParseConfig(testdb.New(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trace := &audienceQueryTrace{}
+	config.Tracer = trace
+	db := stdlib.OpenDB(*config)
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO users(id,first_name,city) VALUES ('control','Ece','İstanbul')`); err != nil {
+		t.Fatal(err)
+	}
+
+	candidate := fmt.Sprintf(`{"outcome":"segment","conditions":[{"field":"city","op":"eq","values":[%q]}]}`, city)
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/messages" {
+			t.Error("unexpected provider request")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, messageBody("end_turn", candidate))
+	}))
+	defer server.Close()
+	logger := slog.New(slog.DiscardHandler)
+	client := newClient(logger, "test-key", server.URL, time.Second)
+	handler := audience.NewPreviewHandler(logger, db, client.GenerateSegment, time.Now)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/audience/preview", strings.NewReader(fmt.Sprintf(`{"brief":%q}`, testBrief))))
+	var result struct {
+		ID         string `json:"preview_id"`
+		MatchCount *int   `json:"match_count"`
+	}
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.ID == "" || result.MatchCount == nil || *result.MatchCount != 0 || calls.Load() != 1 {
+		t.Fatalf("want a saved preview with zero matches after one provider request, got %d %s (calls: %d)", response.Code, response.Body, calls.Load())
+	}
+	if len(trace.queries) != 1 {
+		t.Fatalf("got %d audience queries at the driver, want one", len(trace.queries))
+	}
+	query := trace.queries[0]
+	args := query.Args
+	// database/sql's pgx adapter prepends a result-format option, not a SQL argument.
+	if len(args) > 0 {
+		if _, ok := args[0].(pgx.QueryResultFormatsByOID); ok {
+			args = args[1:]
+		}
+	}
+	if strings.Contains(query.SQL, city) || !reflect.DeepEqual(args, []any{city}) {
+		t.Errorf("city was not bound separately: SQL %q, args %#v", query.SQL, args)
 	}
 }
 

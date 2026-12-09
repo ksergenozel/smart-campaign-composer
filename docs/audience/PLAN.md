@@ -2,6 +2,21 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Segment değerlerinin SQL parametreleri
+
+[Ölçütler](SPEC.md#segment-değerlerini-sql-parametresi-olarak-koru). Kapsam: `backend/internal/audience/store_test.go`, `backend/internal/claude/audience_test.go` ve kanıt haritasının kitle satırı. Ürün sorgusuna kalıcı değişiklik gerekmezse yalnız test ve belge değişir.
+
+- PostgreSQL’de üç şehir dizesini ayrı ayrı doğrula. Her biri sıfır eşleşme vermeli; deneme satırı ve `users` tablosu korunmalı.
+- `MatchingUsers` için gerçek sorguyu ileten bir `Queryer` ile SQL metnini ve `args` listesini kaydet. Şehir ve olay metinde bulunmamalı; gün sayısından türeyen zaman sınırları argüman olmalı. Günün metindeki kontrolü `$n` yer tutucularını dışarıda bırakmalı.
+- Yerel HTTP sağlayıcısı ve gerçek pgx bağlantısıyla normal Claude önizlemesini çalıştır. Sürücü izinde şehir parametresi ve sıfır eşleşme görülmeli.
+- İlk çalıştırma geçebilir. Yalnız negatif kontrolde SQL’e zararsız sentetik şehir değeri içeren bir yorum ekle; metin testi beklenen nedenle başarısız olmalı. Yorumu geri alıp hedefli testleri ve `make check` komutunu yeniden çalıştır.
+
+**Sonuç:** `TestMatchingUsersTreatsSQLLikeCitiesAsValues` üç şehir dizesinde sıfır eşleşme ve değişmeyen `users` kontrol satırını doğruladı. `TestMatchingUsersBindsCityAndWindow`, şehir ve olayın SQL metnine girmediğini, dört günlük pencerenin iki zaman sınırı olarak bağlandığını doğruladı. Claude testi, pgx izindeki sürücüye ait dönüş biçimi seçeneğini SQL argümanından ayırdı; önizleme `200` ve sıfır eşleşme verdi, şehir yalnız SQL argümanıydı.
+
+**Olumsuz prova:** `store.go` sorgusuna yalnız `/* marker-city-for-binding-test */` eklendi. PostgreSQL sonucu değişmedi; `TestMatchingUsersBindsCityAndWindow`, `segment value leaked into SQL text` hatasıyla başarısız oldu. Yorum kaldırıldı ve dosyanın `HEAD` ile aynı olduğu doğrulandı.
+
+**Komutlar:** Yalıtılmış `compose.test.yaml` PostgreSQL projesinde `go test -count=1 -v ./internal/audience ./internal/claude -run '^(TestMatchingUsersTreatsSQLLikeCitiesAsValues|TestMatchingUsersBindsCityAndWindow|TestClaudeAudienceBindsReturnedCity)$'` üç testi geçirdi. Olumsuz provada aynı Compose projesi düzeniyle yalnız `./internal/audience` ve ilk iki test çalıştırıldı. Geri alma sonrası hedefli komut ve `ANTHROPIC_API_KEY= GO_BUILD_CACHE_VOLUME="$cache" make check` geçti. Gerçek Claude çağrısı yapılmadı. [Kanıt tablosu, 01](../README.md#gereksinimden-kanıta).
+
 ## Dil dağılımını ve gönderim kararını birleştir
 
 - Kırmızı: gerçek PostgreSQL önizlemesi izinsiz kişiyi dil dağılımında ve tekil kişi sayısında göstermeli. Chromium, seçim tablosunu ve değişen üretim özetini doğrulamalı.

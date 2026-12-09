@@ -11,6 +11,8 @@
 
 ## Tamamlananlar
 
+- [x] Segment değerlerinin SQL metnine karışmadığını PostgreSQL, sorgu kaydı ve Claude önizleme testleriyle doğrula. [Ölçütler](SPEC.md#segment-değerlerini-sql-parametresi-olarak-koru) · [Sonuç](PLAN.md#segment-değerlerinin-sql-parametreleri).
+
 - [x] Dil dağılımını, gönderim seçimini ve canlı sayaçları tek akışta göster. [Doğrulama](PLAN.md#dil-dağılımını-ve-gönderim-kararını-birleştir).
 
 - [x] Önizlemeye göre büyüyen kanal kitlesini onayda ve başlatmada engelle. [Doğrulama](PLAN.md#kanal-kitlesi-büyürse-yeniden-önizle).
