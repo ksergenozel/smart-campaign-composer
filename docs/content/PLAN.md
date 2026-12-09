@@ -4,6 +4,26 @@
 
 [Görevler](TASKS.md) · [Onaylanan gereksinimler](SPEC.md) · [Akış biçimi](DECISIONS.md)
 
+## Etkin dilim: Geçersiz akan Claude taslağını düzelt
+
+[Ölçüt](SPEC.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt). `draft.NewHandler` bugün alanları tek bir `Draft` içinde biriktirir. Claude bağdaştırıcısı JSON ayrıştırma ve SSE bitiş hatalarını ayırmaz. Vue her parçayı mevcut geçici metne ekler. Yeni servis veya paket yok.
+
+### Kırmızı
+
+- [ ] `backend/internal/claude/draft_test.go`: Gerçek SDK ve yerel SSE sağlayıcıyla üç çağrıda SMS uzunluğu, geçersiz yer tutucu, sonra geçerli Fransızca B taslağı üret. İlk iki denemenin parçaları çıktıktan sonra `reset`, yeni `delta` ve tek temiz `done` bekle. Çağrı sırasında özgün brief/dil/varyant/şema, yalnız son doğrulama nedeni ve ham metnin yokluğu doğrulansın. Bugün ilk geçersiz adayda durduğu için test kırılmalı.
+- [ ] Kırmızı testleri genişlet: tek çağrıda başarı; normal biten bozuk JSON düzeltmesi; üç geçersiz aday ve tek terminal hata (önce parça olup olmamasına bakılmaksızın); erken bozuk JSON sonrası sağlayıcı kesintisinde düzeltme yok. `429`, ret, `max_tokens`, gövde/alan sınırı, ortak zaman bütçesi, yazma hatası veya ikinci çağrı sırasında iptal üçüncü çağrıyı engeller. Bitmemiş akışta `done` yok. Aynı alanın üç denemedeki metinleri birbirine karışmaz.
+- [ ] `frontend/src/api/drafts.test.ts`: Gerçek `ReadableStream` içinde bölünmüş `reset` satırından sonra biriktirilen alanları temizle; son hata kodunu güvenli yönlendirmeye çevir, bozuk olayları reddet. İzole Chromium’da bir varyant tamamlandıktan sonra sonraki varyantın iki düzeltmesini bekle; geçici metnin temizlendiğini, son hatada diğer varyantın kaldığını ve klavyeyle yalnız eksik taslağın yeniden istendiğini doğrula.
+
+### Yeşil
+
+- [ ] `backend/internal/draft/{template,handler}.go`: Aynı şablon doğrulamasından alan ve sabit gerekçe üret, mevcut `ValidTemplate` çağıranlarını koru. Handler biriktirdiği taslağı her `reset`te sıfırlar; yalnız geçerli `done` döndürür. Son bütçe hatasını akış başlamadıysa HTTP `502`, başladıysa NDJSON `error` ile aynı sabit kodda belirt. Yazma ve iptal sonuçları onarılabilir hata değildir.
+- [ ] `backend/internal/claude/draft.go`: Bir SSE çağrısını üretim döngüsünden ayır. Ayrıştırıcı doğrulama hatası bulduğunda kalan yanıtı yalnız normal sağlayıcı bitişini doğrulamak için mevcut süre ve boyut sınırları içinde tüket. Sağlayıcı hatasına öncelik ver. Yalnız geçersiz sonuç için son güvenli nedeni ekle ve yeniden çağrıdan önce `reset` gönder. Üst bağlam bütçesini yeniden başlatma. `backend/cmd/api/main.go` ve `draft/mock.go` yalnız bağdaştırıcı imzası için gerekiyorsa değişir; anahtarsız davranış aynı kalır.
+- [ ] `frontend/src/{api/drafts.ts,CampaignEditor.vue}`: `reset` geldiğinde yalnız etkin geçici hedefi temizle ve düzeltme durumunu göster. Başarısız hedef için `done` olmadan kaydetme veya onaya geçme. Bekleyen hedef listesinde aynı hedefle tekrar başla, tamamlananları atla. Eski akışın geç olayları mevcut `AbortController` ve etkin istek kontrolünden geçemez.
+
+### Doğrulama
+
+- [ ] Anahtarsız `make check`, `make test-browser` ve SSE sağlayıcı fixture’ı ile Nginx/Chromium prova akışı. Eski parçanın yeni taslağa eklenmediğini, en fazla üç çağrıyı, son hata ve tekrar denemeyi, farklı varyantın korunmasını ve geri dönüşte iptali ölç. README’de iki üretim yolunun bütçesini güncelle. Canlı çağrı, 8080 ve `master` entegrasyonu kapsam dışı.
+
 ## Tamamlanan dilim: Geçersiz Claude kitle çıktısını düzelt
 
 **Ölçüt:** [Kitle çıktısı kurtarma](SPEC.md#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt). **Bağlam:** `GenerateSegment` bugün sağlayıcı ve çıktı hatasını aynı hata olarak döndürür; `ParseSegment` kuralı reddeder ama nedenini belirtmez. Önizleme yalnız son geçerli adayla oluşturulur. Mevcut SDK, Vue ve Docker testleri kullanılır.

@@ -1,8 +1,11 @@
 # İçerik görevleri
 
+## Etkin görev
+
+- [ ] Akan taslakları dil/varyant başına sınırlı düzelt. [Kabul ölçütleri](SPEC.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt) · [TDD planı](PLAN.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt).
+
 ## Sıradaki
 
-- [ ] Akan taslakları dil/varyant başına aynı bütçeyle düzelt. Önceki geçici parçaları temizle; doğrulanan diğer taslakları koru.
 - [ ] İsteğe bağlı, bütçesi sınırlı [canlı Claude karşılaştırmasını](#canlı-claude-karşılaştırması) tasarla.
 
 ## Canlı Claude karşılaştırması

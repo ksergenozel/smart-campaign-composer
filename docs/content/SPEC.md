@@ -16,6 +16,18 @@
 
 **Kapsam dışı:** Anlamsal doğruluğu garanti etme, desteklenen kural dilini genişletme, canlı Claude çağrısı, anahtarsız katalog davranışı, model ve bağımlılık değişikliği. Akan içerik ikinci dilimdir; her dil/varyant için ayrı üç çağrı sınırı, önceki geçici parçaları temizleme ve tamamlanmış taslakları koruma orada ele alınır.
 
+## Etkin dilim: Geçersiz akan Claude taslağını düzelt
+
+**Hedef:** [Kitle çıktısındaki](#etkin-dilim-geçersiz-claude-kitle-çıktısını-düzelt) hata sınıflandırmasını ve çağrı bütçesini içerik akışına taşı; metin üretildikçe görünmeye devam etsin.
+
+- Bir `/api/drafts` isteği tek dil/varyant üretir. İlk çağrı ve en fazla iki düzeltme, **tek 45 saniyelik süre** ve **en çok üç Claude çağrısı** paylaşır. Bir dilin B taslağındaki hata, A taslağı veya başka bir dil için yeni çağrı başlatmaz. SDK otomatik tekrar yapmaz. Anahtarsız üretim değişmez.
+- Sağlayıcının başarıyla bitirdiği ancak yapısı veya şablonu geçersiz olan çıktı düzeltilir: eksik/tekrarlı alan, yanlış tür, bozuk JSON, boş metin, geçersiz yer tutucu veya 160/80 şablon sınırı. Özgün brief, dil, varyant ve şema aynıdır; yalnız doğrulayıcının sabit ve güvenli son nedeni eklenir. Ham model yanıtı, sağlayıcı hatası veya alıcı bilgisi geri beslenmez. Kişiselleştirilmiş gerçek alıcı uzunlukları mevcut onay/başlatma kontrolünde kalır.
+- Kesinti, `429`, ret, `max_tokens`, süre aşımı, yanıt/alan boyutu sınırı, yazma hatası veya kullanıcı iptali yeni düzeltme başlatmaz. Ayrıştırma hatası erken görülse bile sağlayıcının normal bitişi doğrulanmadan yeniden çağrı yapılmaz.
+- Aynı NDJSON isteği içindeki `reset` olayı, sonraki çağrıdan önce yalnız o hedefin üç geçici alanını temizler. UI **“Taslak doğrulanamadı, yeniden hazırlanıyor…”** durumunu gösterir; sonraki parçalar eski metne eklenmez. Başka dil veya varyantın tamamlanmış taslağı korunur. Yalnız geçerli son aday `done` olur ve onaya girebilir.
+- Üç aday da geçersizse güvenli bir son hata kodu döner. Süreç İçerik adımında durur; geçici metin kaydedilmez. Arayüz hatalı dil/varyantı belirtir ve **Bu taslağı tekrar dene** ile yalnız eksik hedeflerden devam eder. **Kitleye dön** ve sayfadan ayrılma etkin isteği iptal eder; geç olaylar görünümü değiştirmez.
+
+**Kapsam dışı:** Gerçek alıcıya göre üretim sırasında doğrulama, otomatik model değişimi, canlı Claude çağrısı, yeni bağımlılık, kitle davranışı, yayın ve CI değişikliği.
+
 ## İlk dilim: Kitleden akan taslağa
 
 **Hedef:** [Kitle önizlemesinden](../audience/SPEC.md) sonra, API anahtarı olmadan klavyeyle **İçerik** adımına geç ve doğrulanmış bir taslak gör.

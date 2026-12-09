@@ -18,6 +18,14 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Alternatif ve bedeli:** `EventSource` kullanmak bir oluşturma isteğiyle ayrı bir dinleme isteği gerektirir. Tek bir POST akışı için bu, ek durum ve uç nokta getirir. SSE çerçevelerini POST yanıtında `fetch` ile okumak da mümkün; bu dilimde satır başına bir JSON nesnesi daha az ayrıştırma gerektirir.
 
+## Düzeltmede yalnız geçici hedef metnini sıfırla
+
+**Durum:** [Akan taslak dilimi](SPEC.md#etkin-dilim-geçersiz-akan-claude-taslağını-düzelt) için sözleşme incelemede.
+
+**Seçim ve gerekçe:** Mevcut NDJSON akışında düzeltmeden önce `reset` gönder. İstemci yalnız aktif dil/varyantın geçici alanlarını temizler. Bu, kısmi akışı korur ve sonraki adayın parçalarının önceki adaya eklenmesini önler.
+
+**Alternatif ve bedeli:** Her adayı sunucuda sonuna kadar bekletmek daha az istemci durumu gerektirir, ancak üretim sırasında akışı kaybettirir. Bir hedefi düzeltmek için yeni tarayıcı isteği açmak, aynı üretimin çağrı/süre bütçesini istemciye dağıtır ve iptal yönetimini zorlaştırır.
+
 ## Uygulama doğrulamasını model kalitesinden ayrı ölç
 
 **Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#claude-dilimi-kitle-koşullarının-korunduğunu-doğrula).
