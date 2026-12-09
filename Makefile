@@ -1,5 +1,7 @@
 .PHONY: test test-browser test-frontend lint typecheck format format-check check frontend-tools backend-tools eval
 
+go_build_cache = $(if $(GO_BUILD_CACHE_VOLUME),--volume "$(GO_BUILD_CACHE_VOLUME):/root/.cache/go-build")
+
 eval: backend-tools
 	@mkdir -p eval/results
 	@set -eu; set -- --env-file /dev/null; \
@@ -13,7 +15,7 @@ test: backend-tools test-frontend
 	compose() { docker compose -f compose.test.yaml -p "$$project" "$$@"; }; \
 	trap 'compose down --volumes' EXIT; \
 	compose up --wait db; \
-	compose run --rm --no-deps test
+	compose run --rm --no-deps $(go_build_cache) test
 
 test-browser:
 	sh tests/browser/run.sh
@@ -23,11 +25,11 @@ test-frontend: frontend-tools
 
 lint: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run lint
-	docker run --rm smart-campaign-composer-test go vet ./...
+	docker run --rm $(go_build_cache) smart-campaign-composer-test go vet ./...
 
 typecheck: frontend-tools backend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm run typecheck
-	docker run --rm smart-campaign-composer-test go build ./...
+	docker run --rm $(go_build_cache) smart-campaign-composer-test go build ./...
 
 format: frontend-tools backend-tools
 	docker run --rm -v "$(CURDIR)/frontend:/source" -w /source smart-campaign-composer-frontend-tools sh -ec 'PATH=/app/node_modules/.bin:$$PATH npm run format'

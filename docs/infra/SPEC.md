@@ -5,6 +5,12 @@
 - Compose; Vue uygulamasını, sunucuyu, birkaç bin sahte kullanıcıdan oluşan başlangıç verisini ve sahte gönderim sağlayıcısını ek kurulum gerektirmeden başlatır.
 - Testler, makinede Go veya Node kurulu olmadan ve gerçek API anahtarı gerektirmeden Docker içinde çalışır. Gerçek Claude bağdaştırıcısı `ANTHROPIC_API_KEY` kullanır; değişkeni `.env.example` dosyasında belgele.
 
+## Go derleme önbelleğini paylaş
+
+- CI’da `go vet`, `go build` ve Go testleri aynı Docker volume üzerinden derlenmiş paketleri paylaşır. Go testleri her koşuda yeniden çalışır; `-count=1`, PostgreSQL, Vitest, biçim ve tip kontrolleri değişmez.
+- Yerelde mevcut komutlar önbellek ayarı olmadan çalışmaya devam eder. Docker önbelleğine erişilemezse CI hata döndürür; hiçbir denetim atlanmaz.
+- Bu dilimde koşular arasında cache aktarımı, testlerin paralelleştirilmesi, değişen dosyaya göre filtreleme ve bağımlılık ekleme kapsam dışıdır.
+
 ## Etkin dilim: Kampanya ekranlarını sadeleştir
 
 - Ana sayfa Claude modunu metin ve renkli durum noktasıyla gösterir. Kampanya kartları başlık, statü, adım, oluşturulma ve güncelleme zamanı ile uygun eylemleri gösterir. Eski kayıtta bilinmeyen oluşturulma zamanı uydurulmaz.

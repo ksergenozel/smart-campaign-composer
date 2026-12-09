@@ -1,5 +1,13 @@
 # Altyapı kararları
 
+## Go derleme önbelleğini CI işi içinde paylaş
+
+**Durum:** Yerelde doğrulandı. [Süre karşılaştırması](PLAN.md#go-derleme-önbelleğini-paylaş).
+
+**Seçim ve gerekçe:** `GO_BUILD_CACHE_VOLUME`, `go vet`, `go build` ve Go testleri için aynı derleme önbelleğini bağlar. GitHub’ın geçici runner’ı volume’u yalnız kendi işi içinde kullanır. Go testleri `-count=1` ile her koşuda yeniden çalışır.
+
+**Alternatif ve bedeli:** Koşular arasında önbellek taşımak soğuk derlemeyi de azaltabilir; aktarım süresi ve ek yönetim gerektirir. Önce aynı iş içindeki tekrarlanan derlemeyi kaldırıyoruz.
+
 ## Kampanya taslağını sunucuda sakla
 
 **Durum:** Kabul edildi. [Kabul ölçütleri ve test planı](CAMPAIGN-WORKSPACE.md).

@@ -1,5 +1,14 @@
 # Altyapı planı
 
+## Go derleme önbelleğini paylaş
+
+- **Dosyalar:** `Makefile` Go lint, derleme ve Compose test komutlarına aynı isteğe bağlı Docker volume’u aktarır. `.github/workflows/check.yml` yalnız `make check` adımında volume adını verir.
+- **Kırmızı:** `GO_BUILD_CACHE_VOLUME=… make -n check` çıktısında üç Go komutunun hiçbirinde aynı cache bağlantısı yok. Karşılaştırma için aynı Docker imajıyla eski `make check` süresini ölç.
+- **Yeşil:** Üç komut da aynı volume’u Go imajının varsayılan derleme önbelleği dizinine bağlasın. Değişken verilmezse yerel komutlar değişmesin. Go test komutu ve CI kapsamı aynı kalsın.
+- **Doğrulama:** Önbellekli ve varsayılan komutları kuru çalıştırmada ayır. Boş bir volume ile anahtarsız `make check` çalıştır; testlerin gerçekten koştuğunu ve aynı ortamda toplam süreyi karşılaştır. Uzak ölçüm, push onayından sonra ayrı doğrulanır.
+
+**Yerel sonuç:** Kırmızı çıktıda üç Go komutunda da bağlantı yoktu. Yeşilde üçü aynı volume’u kullandı; değişken boşken komutlar değişmedi. Tek yerel karşılaştırmada `make check` 188,09 sn’den 152,15 sn’ye indi (%19,1). İki koşuda da 19 Vitest testi ve yedi Go test paketi geçti; Go test sonuçları önbellekten alınmadı. Bu ölçüm GitHub runner süresi değildir.
+
 ## Kampanya ekranlarını sadeleştir
 
 - Kırmızı: Chromium rozet, yeni kampanya tarihleri, dahil/hariç sayaçları ve yerel zaman seçiciyi arar. Vitest tam dakika, geçmiş ve geçersiz yerel zaman sınırlarını ölçer.

@@ -20,3 +20,4 @@ jobs:
       - run: make check
         env:
           ANTHROPIC_API_KEY: ''
+          GO_BUILD_CACHE_VOLUME: scc-ci-go-build
