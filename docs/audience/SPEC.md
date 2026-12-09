@@ -5,6 +5,12 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
+## Teslim dilimi: Kitle önizlemesini iptal et
+
+- Kitle isteği sürerken geçen saniyeyi ve klavyeyle erişilebilen `İptal et` düğmesini göster. 45 saniye dolduğunda isteği iptal et ve yeniden deneme seçeneği ver.
+- İptal ve zaman aşımında brief korunur, geç yanıt gösterilmez, odak brief’e döner. Adımdan ayrılmak veya editörü kapatmak bekleyen isteği ve sayacı durdurur.
+- API bağlantısı kapandığında Claude çağrısı ve varsa düzeltme döngüsü durur; iptal edilen istek önizleme yazmaz. Claude ayarları ve puanlama bu dilimin dışındadır.
+
 ## Teslim dilimi: Anahtarsız demoda katalog örneklerini eşleştir
 
 - Anahtarsız mod, kabul edilen katalog brief’i tanındığında kayıtlı segmenti çalıştırır. Case’in İstanbul örneği taze kurulumda seed referansında ve ilk gün içindeki önizlemede `23/9/16` verir ([İlk önizleme dilimi](#teslim-dilimi-istanbul-örneği-ilk-önizlemede-aynı-sayıyı-göstersin)). Serbest veya katalogda açıklama gerektiren brief, Kocaeli örneğine döner; taze seed’de 144 kişi eşleşir.

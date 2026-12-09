@@ -19,7 +19,33 @@ async function main() {
     await activate('+ Yeni kampanya')
     await page.getByLabel('Kampanya adı', { exact: true }).fill('Tarayıcı provası')
     await page.getByRole('textbox', { name: 'Kampanya isteği' }).fill('Yeni koleksiyon için kısa bir tanıtım hazırla.')
-    await activate('Kitleyi bul')
+    const brief = page.getByRole('textbox', { name: 'Kampanya isteği' })
+    const previewURL = '**/api/audience/preview'
+    let releasePreview
+    const release = new Promise((resolve) => { releasePreview = resolve })
+    await page.route(previewURL, async (route) => {
+      await release
+      await route.abort()
+    })
+    try {
+      await activate('Kitleyi bul')
+      await expect(page.getByText('Geçen süre: 1 sn', { exact: true })).toBeVisible()
+      await activate('İptal et')
+      await expect(brief).toBeFocused()
+      await expect(brief).toHaveValue('Yeni koleksiyon için kısa bir tanıtım hazırla.')
+      await expect(page.getByText('Kitle önizlemesi iptal edildi.', { exact: true })).toBeVisible()
+      await page.clock.install()
+      await activate('Tekrar dene')
+      await expect(page.getByText('Geçen süre: 0 sn', { exact: true })).toBeVisible()
+      await page.clock.fastForward(45_000)
+      await expect(page.getByRole('alert')).toHaveText('Kitle önizlemesi 45 saniyede tamamlanmadı. Tekrar dene.')
+      await expect(brief).toBeFocused()
+      await expect(button('İptal et')).toHaveCount(0)
+    } finally {
+      releasePreview()
+      await page.unrouteAll({ behavior: 'wait' })
+    }
+    await activate('Tekrar dene')
     await expect(page.getByRole('heading', { name: 'Kitle', exact: true })).toBeFocused()
     await expect(page.getByText('144', { exact: true })).toBeVisible()
     for (const language of ['Fransızca', 'İtalyanca', 'Almanca']) {

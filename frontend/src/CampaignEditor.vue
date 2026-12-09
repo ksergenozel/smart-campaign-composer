@@ -45,7 +45,10 @@ const step = ref<Step>(props.initial.step)
 const briefInput = ref<HTMLTextAreaElement>()
 const error = ref('')
 const pending = ref(false)
+const audienceElapsed = ref(0)
 let audienceRequest: AbortController | undefined
+let audienceTicker: number | undefined
+let audienceDeadline: number | undefined
 const contentHeading = ref<HTMLHeadingElement>()
 const contentError = ref('')
 const partialDraft = ref<DraftEntry>()
@@ -111,9 +114,7 @@ const dispatchedApprovalID = ref(
   props.initial.delivery_id ? approvalID.value : '',
 )
 const delivered = computed(() => !!campaign.value.delivery_id)
-const locked = computed(
-  () => pending.value || approvalPending.value || deliveryPending.value,
-)
+const locked = computed(() => approvalPending.value || deliveryPending.value)
 let activeStream: AbortController | undefined
 let deliveryRequest: AbortController | undefined
 const {
@@ -189,6 +190,7 @@ function stopStream() {
 }
 
 async function navigate(target: Step) {
+  if (target !== 'brief') stopAudiencePreview()
   if (step.value === 'content' && target !== 'content') stopStream()
   if (target !== 'approval') clearCheck()
   step.value = target
@@ -207,6 +209,7 @@ function beforeUnload(event: BeforeUnloadEvent) {
 
 async function leave() {
   if (locked.value) return
+  stopAudiencePreview()
   if (await flushSave()) emit('list')
 }
 
@@ -241,7 +244,7 @@ onMounted(() => {
     )
 })
 onUnmounted(() => {
-  audienceRequest?.abort()
+  stopAudiencePreview()
   stopStream()
   clearCheck()
   deliveryRequest?.abort()
@@ -259,6 +262,27 @@ function retrySave() {
   void flushSave()
 }
 
+function finishAudiencePreview() {
+  window.clearInterval(audienceTicker)
+  window.clearTimeout(audienceDeadline)
+  audienceRequest = undefined
+  pending.value = false
+}
+
+function stopAudiencePreview() {
+  audienceRequest?.abort()
+  finishAudiencePreview()
+}
+
+async function cancelAudiencePreview(
+  message = 'Kitle önizlemesi iptal edildi.',
+) {
+  stopAudiencePreview()
+  error.value = message
+  await nextTick()
+  briefInput.value?.focus()
+}
+
 async function submit() {
   if (pending.value) return
   error.value = ''
@@ -270,6 +294,16 @@ async function submit() {
   pending.value = true
   const request = new AbortController()
   audienceRequest = request
+  audienceElapsed.value = 0
+  const startedAt = performance.now()
+  audienceTicker = window.setInterval(() => {
+    audienceElapsed.value = Math.floor((performance.now() - startedAt) / 1000)
+  }, 1000)
+  audienceDeadline = window.setTimeout(() => {
+    void cancelAudiencePreview(
+      'Kitle önizlemesi 45 saniyede tamamlanmadı. Tekrar dene.',
+    )
+  }, 45_000)
   try {
     const result = await previewAudience(brief.value.trim(), request.signal)
     if (request.signal.aborted) return
@@ -287,6 +321,7 @@ async function submit() {
       remaining: '',
       include_unknown: false,
     })
+    finishAudiencePreview()
     await navigate('audience')
   } catch (cause) {
     if (request.signal.aborted) return
@@ -295,8 +330,7 @@ async function submit() {
         ? cause.message
         : 'Kitle önizlemesi oluşturulamadı. Tekrar dene.'
   } finally {
-    audienceRequest = undefined
-    pending.value = false
+    if (audienceRequest === request) finishAudiencePreview()
   }
   if (step.value === 'brief') briefInput.value?.focus()
 }
@@ -751,6 +785,16 @@ async function backToContent() {
               : 'Eşleşmeler ve kanal uygunluğu hesaplanıyor.'
           }}
         </p>
+        <template v-if="pending">
+          <p>Geçen süre: {{ audienceElapsed }} sn</p>
+          <button
+            type="button"
+            class="secondary"
+            @click="cancelAudiencePreview()"
+          >
+            İptal et
+          </button>
+        </template>
         <p v-if="error" role="alert">{{ error }}</p>
       </form>
     </section>

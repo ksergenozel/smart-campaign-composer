@@ -11,6 +11,7 @@
 
 ## Tamamlananlar
 
+- [x] Kitle önizlemesinde geçen süreyi göster ve iptal etmeye izin ver. [Doğrulama](PLAN.md#kitle-önizlemesini-iptal-et).
 - [x] Taze kurulumda İstanbul örneğinin ilk önizlemesini testle aynı sayıya getir. [Doğrulama](PLAN.md#istanbul-örneğinin-ilk-önizlemesi).
 - [x] Anahtarsız modda tanınan katalog brief’i için kayıtlı segmenti çalıştır. [Doğrulama](PLAN.md#anahtarsız-demoda-katalog-örnekleri).
 

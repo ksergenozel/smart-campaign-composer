@@ -2,6 +2,15 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Kitle önizlemesini iptal et
+
+[Kabul ölçütleri](SPEC.md#teslim-dilimi-kitle-önizlemesini-iptal-et). Dosyalar: `frontend/src/CampaignEditor.vue`, `tests/browser/smoke.cjs`, `backend/internal/claude/client_disconnect_test.go`.
+
+- [x] Gerçek HTTP kopuşunu ve boş önizleme tablosunu PostgreSQL ile doğrula. Test sağlayıcısı istek gövdesini tüketir; tüketmeden soket kapanışını gözlemleyemeyen eski test hatalı kırmızı verdi. Düzeltilen test ve mevcut Claude iptal testleri üç tekrar geçti; API değişikliği gerekmedi.
+- [x] Kırmızı: Chromium bekleyen önizlemede `Geçen süre: 1 sn` metnini bulamadı.
+- [x] Yeşil: Chromium, bekletilen yanıtla klavye iptalini, brief ve odak korumasını, 45 saniye sınırını ve ardından gerçek API ile yeniden denemeyi doğruladı.
+- [x] Anahtarsız `make check` ve `make test-browser` geçti; tarayıcı provası 44 sahte gönderimle tamamlandı. Tarayıcıdaki bekletme ile API–sağlayıcı kopuşu ayrı testlerdir.
+
 ## İstanbul örneğinin ilk önizlemesi
 
 [Kabul ölçütleri](SPEC.md#teslim-dilimi-istanbul-örneği-ilk-önizlemede-aynı-sayıyı-göstersin). Etkilenen dosyalar: `backend/internal/audience/{seed,preview_test,preview_db_test}.go`, README ve ilgili alan belgeleri. Yeni bağımlılık, migration veya kural değişikliği yok.
