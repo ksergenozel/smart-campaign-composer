@@ -9,6 +9,7 @@
 - Önceki koşunun 14 vakasını olduğu gibi koru. Yalnız eval kataloğuna 12 vaka ekle: dokuz kabul, üç açıklama. Desteklenen vakalarda en az üç koşulu birleştir; şehir listeleri, farklı olay pencereleri, olumsuz koşullar ve brief’teki sayısal teklifleri ayır. Desteklenmeyen bir koşul varsa kalan filtrelerle kitleyi genişletme.
 - Aynı üç model/effort, mevcut puanlama ve 1 USD sınırıyla `complex-catalog` etiketini kullan. Tam katalog 26 kitle ve 18 taslak işlemi/model, üç modelde 132 işlem. Önce anahtarsız sayımı ve katalog şemasını doğrula, sonra canlı koşuyu ayrı sonuçlara kaydet. Yeni 12 vakanın skorunu eski vakalardan ayrı da raporla.
 - Katalogdan çıkarılabilecek tanımlı kuralları ölç; yeni operatör, istem veya dil desteği ekleme. Taslak testleri belirtilen teklifin metinde mutlaka yer almasını veya pazarlama kalitesini ölçmez.
+- Doğrulama: `go test -count=1 ./cmd/eval` ve kuru Docker planı geçti. [Canlı sonuçlar](../../eval/results/2026-12-09-complex-catalog.md): 132 çağrı, 130 geçiş, sıfır düzeltme, 0,184949 USD. İki Haiku ayarı aynı desteklenen brief’te `clarify` döndürdü; Sonnet beklenen kuralı çıkardı.
 
 ## Claude katalog eval’i
 
