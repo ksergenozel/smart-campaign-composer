@@ -6,6 +6,8 @@
 
 ## Tamamlananlar
 
+- [x] API ve işçiyi SIGINT/SIGTERM ile kontrollü kapat. [Doğrulama](PLAN.md#kontrollü-api-kapanması).
+
 - [x] API olaylarını ve Claude çağrı sonuçlarını kişisel veri olmadan JSON olarak kaydet. [Doğrulama](PLAN.md#yapılandırılmış-api-logları).
 
 - [x] Vitest ve Go süitlerini `make test` altında çalıştır. [Doğrulama](PLAN.md#ana-test-komutunda-iki-süit).

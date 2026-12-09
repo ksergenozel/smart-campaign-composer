@@ -74,6 +74,12 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Alternatif ve bedeli:** İşçiyi uyutmak diğer kanalı da durdurur. Yalnız bellekte kanal süresi tutmak yeniden başlatmada kaybolur. Tüm hazır işleri yeniden zamanlamak yeni eklenen işleri ayrıca ele almayı gerektirir ve işin kendi tarihini kanal beklemesiyle karıştırır.
 
+## Kapanırken devam eden gönderimleri tamamla
+
+**Durum:** Uygulandı. [Altyapı ölçütleri](../infra/SPEC.md#etkin-dilim-kontrollü-api-kapanması).
+
+**Seçim ve gerekçe:** Sinyal yeni iş seçimini durdurur. Ayrılmış çağrılar beş saniyelik sağlayıcı süresini ve üç saniyelik sonuç yazma bütçesini kullanır. HTTP en fazla on saniye bekler; Compose API’ye on beş saniye verir. Zorla öldürme veya sonuç yazma hatası mevcut toparlanma yoluna kalır.
+
 ## Alıcıları zamanlama anında belirle
 
 **Durum:** Kabul edildi. [Kabul ölçütleri](SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim).

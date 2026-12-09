@@ -80,7 +80,7 @@ curl -fsS http://localhost:8080/api/metrics
 - **`/api/health`:** PostgreSQL erişilebiliyorsa `{"status":"ok"}` döner. Claude’a veya sahte sağlayıcıya istek göndermez.
 - **`/api/metrics`:** Kalıcı işlerden SMS ve e-posta için ayrı toplamlar üretir. `queued` ilk denemeyi, `processing` devam eden denemeyi, `retrying` sonraki denemeyi bekleyen işleri gösterir. `sent`, `failed`, `uncertain` ve `skipped` son durumlardır. `reserved_attempts` ayrılan denemelerin toplamıdır; kabul sayısı değildir. Taze veritabanında gönderim sayaçları sıfırdır. PostgreSQL erişilemezse iki uç nokta da `503` döner.
 - **Sayfa açılmıyorsa:** `docker compose ps` ve `docker compose logs api db web` ile servisleri kontrol et. `8080` doluysa, o portu kullanan uygulamayı durdurup tekrar dene. Demo yalnız yerel makineye açıktır.
-- **Durdurmak için:** `docker compose down` çalıştır. PostgreSQL verileri `campaign-db` volume’unda kalır. Yalnızca tüm demo verilerini silip baştan başlamak istiyorsan `docker compose down -v` kullan. Eski bir volume’da örnek brief’in eşleşme sayısı, olayların tarihine göre değişebilir.
+- **Durdurmak için:** `docker compose down` çalıştır. API yeni iş almayı durdurur ve devam eden sağlayıcı çağrılarına sonuçlarını kaydetmeleri için süre verir. PostgreSQL verileri `campaign-db` volume’unda kalır. Yalnızca tüm demo verilerini silip baştan başlamak istiyorsan `docker compose down -v` kullan. Eski bir volume’da örnek brief’in eşleşme sayısı, olayların tarihine göre değişebilir.
 
 ## 3. Testleri çalıştır
 

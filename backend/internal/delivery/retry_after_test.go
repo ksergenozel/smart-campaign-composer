@@ -124,6 +124,13 @@ func TestRetryAfterSurvivesWorkerStop(t *testing.T) {
 	var first Message
 	var before time.Time
 	var response error
+	// Block the worker result write, not the mock's durable deadline update.
+	if _, err := db.ExecContext(t.Context(), `CREATE FUNCTION reject_retry_result() RETURNS trigger LANGUAGE plpgsql AS $$
+	BEGIN RAISE EXCEPTION 'test blocked worker result write'; END $$;
+	CREATE TRIGGER reject_retry_result BEFORE UPDATE ON delivery_jobs FOR EACH ROW
+	WHEN (OLD.status = 'processing' AND NEW.status = 'queued') EXECUTE FUNCTION reject_retry_result()`); err != nil {
+		t.Fatal(err)
+	}
 	worker, mux := testServer(t, db, reliabilityUsers(), func(ctx context.Context, msg Message) error {
 		first = msg
 		if err := db.QueryRowContext(ctx, `SELECT clock_timestamp()`).Scan(&before); err != nil {
@@ -159,6 +166,9 @@ func TestRetryAfterSurvivesWorkerStop(t *testing.T) {
 	}
 
 	restartedDB := testdb.Connect(t, dsn)
+	if _, err := restartedDB.ExecContext(t.Context(), `DROP TRIGGER reject_retry_result ON delivery_jobs`); err != nil {
+		t.Fatal(err)
+	}
 	restartedProvider := NewMockProvider(restartedDB)
 	restartedProvider.variableDelay = false
 	restartedProvider.delay = 0

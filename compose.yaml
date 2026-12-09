@@ -14,6 +14,7 @@ services:
       retries: 20
   api:
     build: ./backend
+    stop_grace_period: 15s
     depends_on:
       db:
         condition: service_healthy

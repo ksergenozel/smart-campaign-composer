@@ -5,6 +5,11 @@
 - Compose; Vue uygulamasını, sunucuyu, birkaç bin sahte kullanıcıdan oluşan başlangıç verisini ve sahte gönderim sağlayıcısını ek kurulum gerektirmeden başlatır.
 - Testler, makinede Go veya Node kurulu olmadan ve gerçek API anahtarı gerektirmeden Docker içinde çalışır. Gerçek Claude bağdaştırıcısı `ANTHROPIC_API_KEY` kullanır; değişkeni `.env.example` dosyasında belgele.
 
+## Etkin dilim: Kontrollü API kapanması
+
+- `SIGINT` ve `SIGTERM` sinyallerinde API yeni HTTP bağlantılarını kapatır ve aktif istekleri 10 saniyeye kadar bekler. İşçi yeni iş almayı bırakır; ayrılmış sağlayıcı çağrılarını çağrı başına 5 saniye sınırıyla tamamlar ve son durumu ayrı, sınırlı bir bağlamla yazar. API iki akışı da bekler. Compose API’ye 15 saniye kapanma süresi verir.
+- Zorla öldürmede veya depolama hatasında tamamlanma garantisi yoktur. Kuyruk, hız sınırı ve sağlayıcı sözleşmesi değişmez.
+
 ## Altyapı dilimi: Yapılandırılmış API logları
 
 - API stdout’a JSON yazar ve aynı `service=api` logger’ını constructor üzerinden paylaşır. Var olan hata mesajları korunur. `preview_created`, `approval_created`, `delivery_started` ve terminal `job_finished` olayları yalnız belirtilen kimlik, sayaç, kaynak ve durum alanlarını taşır.

@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"smart-campaign-composer/backend/internal/approval"
@@ -19,7 +22,10 @@ import (
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("service", "api")
-	startup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	startup, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 	db, err := storage.Open(startup, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		logger.Error("database connection is unavailable")
@@ -63,13 +69,34 @@ func main() {
 		os.Exit(1)
 	}
 	cancel()
-	go deliveries.Run(context.Background())
+	workerDone := make(chan struct{})
+	go func() {
+		defer close(workerDone)
+		deliveries.Run(ctx)
+	}()
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 	}
-	logger.Error(server.ListenAndServe().Error())
-	os.Exit(1)
+	serverDone := make(chan error, 1)
+	go func() { serverDone <- server.ListenAndServe() }()
+	var serveErr error
+	select {
+	case <-ctx.Done():
+	case serveErr = <-serverDone:
+	}
+	stop()
+	shutdown, finish := context.WithTimeout(context.Background(), 10*time.Second)
+	defer finish()
+	if err := server.Shutdown(shutdown); err != nil {
+		logger.Error("http shutdown did not finish")
+		_ = server.Close()
+	}
+	<-workerDone
+	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+		logger.Error(serveErr.Error())
+		os.Exit(1)
+	}
 }

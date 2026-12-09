@@ -6,6 +6,12 @@
 
 **Yaklaşım:** Bir Go API servisi çalıştır. Nginx, derlenmiş Vue dosyalarını sunsun ve `/api/` isteklerini Go servisine iletsin. İlk dilim için Go standart kütüphanesi ve Vue + TypeScript + Vite öneriliyor. Onaylanan sürümler: Go 1.27, Node 24, Vue 3.5.47, Vite 8.4.1, Vue eklentisi 6.1.1, TypeScript 6.0.3 ve Nginx `stable-alpine`. Ek HTTP, yönlendirme, durum yönetimi veya UI kütüphanesi yok.
 
+## Kontrollü API kapanması
+
+- [x] Kırmızı PostgreSQL testinde iki kanal aktifken iptal, iki işi `processing` bıraktı. Yeşilde iki iş `sent` oldu ve sonradan açılan işler dokunulmadan kaldı.
+- [x] `delivery/worker.go` dispatch iptalini çağrı ve sonuç yazımından ayırır. `cmd/api/main.go` sinyalle HTTP ve işçiyi paralel kapatır. `compose.yaml` API için 15 saniye tanır. `429` kapanma aralığı testi artık graceful iptal yanında sonuç yazımını engeller; böylece kalıcı bekleme kanıtı korunur.
+- [x] Anahtarsız `make check`, `make test-browser` ve zamanlanmış yeniden başlatma provası geçti. Ayrı Compose SIGTERM provasında durdurma öncesi 27 aktif iş vardı; API 0 koduyla çıktı, 0 iş `processing`, 53 iş `sent`, 175 iş sıfır denemeyle `queued` kaldı. 8080 demosu değişmedi.
+
 ## Yapılandırılmış API logları
 
 - [x] Kırmızı testte dört kampanya olayı ve Claude hata kaydı eksikti. Yeşil PostgreSQL testi olay alanlarını, tekrar başlatma isteğinde yinelenmeyen teslim olayını, yeniden denemede terminal olmayan iş logunun yokluğunu ve kişisel verinin gizlendiğini doğruladı. Yerel SDK HTTP testleri çağrı başına tek kayıt ve ham hata gövdesinin gizlendiğini doğruladı.

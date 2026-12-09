@@ -103,17 +103,18 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 		started := make(chan time.Time, 1)
 		calls.Go(func() {
 			defer func() { <-slots }()
-			callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			// Stop dispatch on shutdown, but give an already reserved call and its result time to finish.
+			drain := context.WithoutCancel(ctx)
+			callCtx, cancel := context.WithTimeout(drain, 5*time.Second)
 			// The dispatcher cannot issue the next call until this goroutine reaches the call boundary.
 			started <- time.Now()
 			sendErr := h.send(callCtx, message)
 			cancel()
-			if ctx.Err() != nil {
-				return
-			}
+			resultCtx, finish := context.WithTimeout(drain, 3*time.Second)
+			defer finish()
 			state, delay := attemptResult(attempt, sendErr)
 			if state == "failed" && sendErr != nil {
-				accepted, err := h.acceptedStatus(ctx, message)
+				accepted, err := h.acceptedStatus(resultCtx, message)
 				if err != nil {
 					if ctx.Err() == nil {
 						h.logger.ErrorContext(ctx, "final delivery receipt lookup failed; recovering queue")
@@ -125,7 +126,7 @@ func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string,
 					state = accepted
 				}
 			}
-			if !h.recordAttempt(ctx, message.JobID, state, delay) {
+			if !h.recordAttempt(resultCtx, message.JobID, state, delay) {
 				stop()
 			}
 		})
