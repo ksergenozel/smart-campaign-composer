@@ -7,9 +7,15 @@
 
 ## Teslim dilimi: Anahtarsız demoda katalog örneklerini eşleştir
 
-- Anahtarsız mod, kabul edilen katalog brief’i tanındığında kayıtlı segmenti çalıştırır. Case’in İstanbul örneği seed referansında `23/9/16`, tam sınırdaki olay pencere dışına çıkınca ilk gerçek önizlemede `22/8/15` verir. Serbest veya katalogda açıklama gerektiren brief, Kocaeli örneğine döner; taze seed’de 144 kişi eşleşir.
+- Anahtarsız mod, kabul edilen katalog brief’i tanındığında kayıtlı segmenti çalıştırır. Case’in İstanbul örneği taze kurulumda seed referansında ve ilk gün içindeki önizlemede `23/9/16` verir ([İlk önizleme dilimi](#teslim-dilimi-istanbul-örneği-ilk-önizlemede-aynı-sayıyı-göstersin)). Serbest veya katalogda açıklama gerektiren brief, Kocaeli örneğine döner; taze seed’de 144 kişi eşleşir.
 - Her iki yol aynı PostgreSQL eşleştiricisini ve önizleme kaydını kullanır; yanıt `source: "demo"` taşır. Boş brief reddedilir. Demo, geçerli bir brief için açıklama isteyen `422` döndürmez; veri ve kural hataları gizlenmez.
 - Kitle seçim ekranı, serbest metin yorumu, seed değişikliği ve canlı Claude çağrısı kapsam dışıdır. Claude modu değişmez.
+
+## Teslim dilimi: İstanbul örneği ilk önizlemede aynı sayıyı göstersin
+
+- Taze kurulumda case brief’inin ilk önizlemesi, seed referansından sonraki 24 saat içinde testle aynı `23/9/16` sonucunu verir. Hiçbir taze seed sepet olayı tam 30 günlük pencere başlangıcına düşmez.
+- Pencere kuralı değişmez: başlangıç dahil, referans anı hariç. Tam sınırdaki sepet ve satın alma davranışı ayrı PostgreSQL testinde korunur.
+- Mevcut volume’lardaki olay tarihleri yeniden yazılmaz; migration eklenmez. Gönderim testleri ve tarayıcı provası değişmez.
 
 ## Teslim dilimi: Sahte SMS hedeflerini benzersiz yap
 

@@ -11,6 +11,7 @@
 
 ## Tamamlananlar
 
+- [x] Taze kurulumda İstanbul örneğinin ilk önizlemesini testle aynı sayıya getir. [Doğrulama](PLAN.md#istanbul-örneğinin-ilk-önizlemesi).
 - [x] Anahtarsız modda tanınan katalog brief’i için kayıtlı segmenti çalıştır. [Doğrulama](PLAN.md#anahtarsız-demoda-katalog-örnekleri).
 
 - [x] Taze seed’de İstanbul örneğini genişlet, mevcut kitlenin şehirlerini koru. [Doğrulama kaydı](PLAN.md#tamamlanan-dilim-istanbul-örneğini-zenginleştir).

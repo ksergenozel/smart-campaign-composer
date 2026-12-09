@@ -23,7 +23,7 @@ docker compose up
 | Adım | Ne görmelisin? |
 | --- | --- |
 | **Brief** | Kampanya adı ve istediğin brief’i yaz. Anahtarsız modda kitle seçimi gerekmez. Aşağıdaki case brief’ini veya `Yeni koleksiyon için kısa bir tanıtım hazırla.` örneğini deneyebilirsin. |
-| **Kitle** | Anahtarsız mod hazır katalog örneklerinde kayıtlı kuralı, diğer brief’lerde Kocaeli örneğini kullanır. Taze kurulumda İstanbul örneği ilk önizlemede **22 kişi / 8 SMS / 15 e-posta**, Kocaeli örneği **144 kişi** gösterir. Sayılar ve dil dağılımı PostgreSQL’den hesaplanır; İstanbul sonucu kayan zaman penceresine bağlıdır. |
+| **Kitle** | Anahtarsız mod hazır katalog örneklerinde kayıtlı kuralı, diğer brief’lerde Kocaeli örneğini kullanır. Taze kurulumda İstanbul örneği ilk önizlemede **23 kişi / 9 SMS / 16 e-posta**, Kocaeli örneği **144 kişi** gösterir. Sayılar ve dil dağılımı PostgreSQL’den hesaplanır. İstanbul sayısı kayan 30 günlük pencereye bağlıdır; kurulumdan sonraki gün veya eski bir volume’da değişebilir. |
 | **İçerik** | SMS, e-posta konusu ve gövdesi parça parça görünür. **Taslaklar doğrulandı** yazısı gelince **Önizlemeye geç**. |
 | **Önizleme ve onay** | Dil ve kanal seç; A/B varsa iki önizlemeyi karşılaştır. **Mesajı düzenle** veya varyantın düzenleme düğmesini aç. **+ Ad** ve **+ Soyad** ile imlece değişken ekle. **Uzunlukları önceden kontrol et** ile istersen SMS ve konu maksimumunu gör. **Onayla** uzunlukları sunucuda doğrular; kuyruk oluşturmaz. |
 | **Gönderim** | **Gönderimi başlat** ile işler kuyruğa girer. Canlı durum, kampanyayı kapatıp yeniden açınca aynı gönderimden devam eder. |
@@ -133,7 +133,7 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 `.env.example` dosyasını `.env` olarak kopyala ve `ANTHROPIC_API_KEY` değerini doldur. `docker compose up` ile başlat. Anahtar yalnız Go servisine iletilir ve `.env` Git’e eklenmez. Yalnız sentetik brief kullan: Claude’a brief ve sistem yönergesi gider, alıcı kayıtları ve kanal izinleri gitmez. Sağlayıcı hatasında arayüz hata gösterir; sahte sonuç dönmez. Gönderim yine sahtedir.
 
-**Taze kurulumda örnek kitle:** Case’in İstanbul sepet hatırlatması kuralı, seed’in tam referans anında **23 kişi, 9 SMS ve 16 e-posta uygunluğu** verir. Bir olay tam 30 günlük sınırda olduğundan ilk gerçek önizleme bu olay pencere dışına çıktıktan sonra **22/8/15** gösterir. PostgreSQL testleri her iki anı doğrular. Önceki volume’larda şehirler ve olay tarihleri korunur.
+**Taze kurulumda örnek kitle:** Case’in İstanbul sepet hatırlatması kuralı, temiz kurulumdan sonraki ilk gün içinde **23 kişi, 9 SMS ve 16 e-posta uygunluğu** verir. PostgreSQL testleri bu sayıyı seed anında ve ilk gün içinde, 30 günlük pencerenin tam sınır davranışını da ayrı bir testte doğrular. Önceki volume’larda şehirler ve olay tarihleri korunur; sayılar farklı olabilir.
 
 **Canlı deneme kaydı (önceki seed):** Claude Haiku 5.5 (`claude-haiku-5-5`, `low`) ile örnek brief için bir kitle ve bir taslak isteği doğrulandı. Beklenen segment iki sahte kullanıcı buldu. Taslakta `done` öncesi 13 `delta` görüldü ve birleştirilen metin son taslakla eşleşti: SMS 110/160, konu 47/80, gövde 163 karakter. İlk parça yaklaşık 5,7 saniye, tamamlanma 6,2 saniye sürdü. Onay ve gönderim çalıştırılmadı. Bunlar tek denemenin ölçümleridir; model karşılaştırması değildir.
 

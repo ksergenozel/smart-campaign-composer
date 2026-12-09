@@ -2,13 +2,22 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## İstanbul örneğinin ilk önizlemesi
+
+[Kabul ölçütleri](SPEC.md#teslim-dilimi-istanbul-örneği-ilk-önizlemede-aynı-sayıyı-göstersin). Etkilenen dosyalar: `backend/internal/audience/{seed,preview_test,preview_db_test}.go`, README ve ilgili alan belgeleri. Yeni bağımlılık, migration veya kural değişikliği yok.
+
+- [x] **Kırmızı:** `TestDemoPreviewUsesCaseCatalogSegment` ikinci anı seed’den 23 saat sonraya alıp `23/9/16` bekledi. Test `22/8/15` ile başarısız oldu; `seed-434` sepet olayı seed anında tam 30 gün önceydi.
+- [x] **Sınır testi:** `TestCaseRuleThirtyDayBoundary`, case kuralında tam başlangıçtaki sepetin sayıldığını ve aynı anda yapılmış satın almanın kişiyi dışladığını, bir mikro saniye sonra ise ikisinin de pencereden çıktığını doğrular. Pencere başlangıcı geçici olarak `>` yapılınca test başarısız oldu; kod geri alındı.
+- [x] **Yeşil:** Taze seed’de 30 gün önceye düşecek sepet olayları 29 gün önceye taşındı. Toplam olay sayısı ve katalog alıcı listeleri değişmedi.
+- [x] **Doğrulama:** Anahtarsız `make check` geçti. Taze, izole Compose projesinde API ve Chromium ilk İstanbul önizlemesinde `23/9/16` gösterdi. Eski sürümle oluşturulan volume yeni sürümle açıldığında `seed-cart-434` tarihi değişmedi.
+
 ## Anahtarsız demoda katalog örnekleri
 
 [Kabul ölçütleri](SPEC.md#teslim-dilimi-anahtarsız-demoda-katalog-örneklerini-eşleştir). Etkilenen dosyalar: `backend/internal/audience/{preview,preview_db_test}.go`, README ve ilgili alan belgeleri. Yeni bağımlılık veya şema değişikliği yok.
 
 - [x] **Kırmızı:** Case brief’i sabit seed anında `23/9/16` yerine Kocaeli’den `144` döndürdü. Serbest, belirsiz ve desteklenmeyen brief’ler Kocaeli yolunu kullanıyor.
 - [x] **Yeşil:** Anahtarsız aday kuralı mevcut katalogdan al. Yalnız `ErrClarify` için Kocaeli’ye dön. Her iki segment normal doğrulama ve saklama yolundan geçer; demo etiketi korunur.
-- [x] **Doğrulama:** Anahtarsız `make check` ve değişmeyen `make test-browser` geçti. İzole Chromium’da İstanbul ve iki olay koşulu doğru, sayı `22/8/15` idi. `seed-434` olayı seed anında tam 30 günlük sınırda; ilk önizlemede artık dışarıda. PostgreSQL testi her iki referans anını, README de iki sayının neden farklı olduğunu gösteriyor. Seed ve pencere kuralı değişmedi.
+- [x] **Doğrulama:** Anahtarsız `make check` ve değişmeyen `make test-browser` geçti. İzole Chromium’da İstanbul ve iki olay koşulu doğru, sayı o zaman `22/8/15` idi ([sonraki düzeltme](#istanbul-örneğinin-ilk-önizlemesi)). `seed-434` olayı seed anında tam 30 günlük sınırda; ilk önizlemede artık dışarıda. PostgreSQL testi her iki referans anını, README de iki sayının neden farklı olduğunu gösteriyor. Seed ve pencere kuralı değişmedi.
 
 ## Tamamlanan dilim: İstanbul örneğini zenginleştir
 

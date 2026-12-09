@@ -139,7 +139,8 @@ func TestDemoPreviewUsesCaseCatalogSegment(t *testing.T) {
 		channels ChannelCounts
 	}{
 		{seedTime, 23, ChannelCounts{SMS: 9, Email: 16}},
-		{seedTime.Add(time.Second), 22, ChannelCounts{SMS: 8, Email: 15}},
+		// A first preview on the day of a fresh seed must match the seed reference.
+		{seedTime.Add(23 * time.Hour), 23, ChannelCounts{SMS: 9, Email: 16}},
 	} {
 		res := httptest.NewRecorder()
 		NewDemoPreviewHandler(db, func() time.Time { return tc.at }).ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(body)))

@@ -40,7 +40,8 @@ func Seed(ctx context.Context, db *sql.DB, at time.Time) error {
 	}
 	if _, err = tx.ExecContext(ctx, `
   INSERT INTO events (id,user_id,type,occurred_at)
-  SELECT 'seed-cart-'||i, 'seed-'||i, 'cart_add', $1::timestamptz - (1+i%45)*interval '1 day'
+  -- Keep fresh carts off the exact 30-day start so the first preview matches the seed reference.
+  SELECT 'seed-cart-'||i, 'seed-'||i, 'cart_add', $1::timestamptz - (CASE WHEN i%45=29 THEN 29 ELSE 1+i%45 END)*interval '1 day'
   FROM generate_series(1,2992) i WHERE i%3<>0
   UNION ALL
   SELECT 'seed-purchase-'||i, 'seed-'||i, 'purchase', $1::timestamptz - (1+i%40)*interval '1 day'

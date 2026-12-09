@@ -14,7 +14,7 @@
 
 - Tek komut, yalnız Docker ile geçici ve anahtarsız bir Compose projesi başlatır. Host portu açmaz; mevcut demo ve volume’larına dokunmaz. Geçici test kaynaklarını başarı veya hata sonrasında kaldırır.
 - Gerçek Vue, Go ve PostgreSQL akışı kitle sayısını, akan ve tamamlanan taslağı, kaydedilen içeriğin yeniden açılmasını, onayın tek başına gönderim yaratmadığını ve açık başlatma sonrası canlı sayaçları doğrular. Test isteklere müdahale etmez; uygulamanın mevcut anahtarsız üreticisi ve mock sağlayıcısı çalışır.
-- `make test`, `make check` ve GitHub Actions’ın kapsamı değişmez. Tarayıcı provası ayrı çalıştırılır.
+- Bu dilimde `make test`, `make check` ve GitHub Actions’ın kapsamı değişmedi. Tarayıcı provası ayrı çalıştırılır. Güncel test kapsamı için bkz. [altyapı spec’i](../infra/SPEC.md#teslim-dilimi-ana-test-komutunda-iki-süiti-çalıştır).
 
 ## Son ürün kontrolü
 
