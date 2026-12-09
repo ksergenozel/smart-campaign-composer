@@ -5,6 +5,12 @@
 - Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
 - Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
+## Etkin dilim: Sağlayıcı idempotency sınırı
+
+- Sağlayıcı aynı `JobID` için yalnız bir kabul kaydeder. Mock’un kabul tablosu kalıcıdır ve uygulama kuyruk tablolarından ayrıdır. Sağlayıcı uygulama makbuzu veya kuyruk durumu yazmaz. `Status(ctx, jobID)` kabulü, kabul bulunmamasını ve sorgu hatasını ayırır.
+- Worker başarılı cevap veya doğrulanmış kabul için uygulama makbuzu yazar ve işi `sent` yapar. Belirsiz çağrı veya yeniden başlatma sonrası tekrar göndermeden önce sağlayıcıya sorar. Sorgu başarısızsa kabul yokmuş gibi davranmaz; son denemede sonuç öğrenilemiyorsa `uncertain` yazar. İzin, aynı içerik tekilleştirmesi ve üç çağrı bütçesi korunur.
+- Worker `429` cevabından sonra iş ve kanal tarihlerini aynı işlemde kaydeder. Yazım hatasında etkilenen kanalda yeni çağrı başlamaz; diğer kanal devam edebilir. Worker kaydı oluşturmadan süreç zorla ölürse, cevaptaki bekleme süresi kaybolabilir. Kaydedilmiş bekleme yeniden başlatmada korunur.
+
 ## Etkin dilim: Varsayılan mock’ta düşük oranlı hata
 
 - Boş `MOCK_DELIVERY_SCENARIO`: iş ve deneme kimliğine göre yaklaşık %3 `503`, %1 `429`, kalanında başarı ve 50–300 ms gecikme. `none` aynı gecikmeyle hatasız çalışır. `random` ve `retry-and-reject` değişmez. Küçük kampanyada hata garantisi yoktur.

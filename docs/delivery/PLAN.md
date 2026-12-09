@@ -2,6 +2,13 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Sağlayıcı idempotency sınırı
+
+- [ ] **Kırmızı:** Aynı `JobID` ile tekrar gönderim ikinci sağlayıcı kabulü oluşturmasın. Mock `provider_receipts` yazmadan yanıt kaybını üretir; worker `Status` ile kabulü doğrular. Worker makbuz yazamadan durursa yeni bağlantıyla toparlanır; kabul edilen iş ikinci kez gönderilmez. Son belirsiz denemede `Status` hatası `uncertain` üretir.
+- [ ] **Yeşil:** `backend/internal/delivery/{handler,mock,worker,store}.go` içinde `Send` ve `Status` sözleşmesi. `backend/internal/storage` içinde kalıcı mock kabul tablosu ve mevcut kabul kayıtlarından başlangıç aktarımı. Kabul doğrulanınca worker makbuz ve terminal durumunu bir işlemde yazar. Toparlanma `processing` işleri için uygulama makbuzunu ve gerekiyorsa sağlayıcı durumunu kontrol eder; sonuç bilinmiyorsa kör yeniden gönderim yapmaz.
+- [ ] **429:** Sağlayıcının sadece yanıt döndürdüğünü sına. Dispatcher, yanıtı işleyince kanal ve iş beklemesini uygulama tarafında atomik kaydeder; başarısız yazımda aynı kanal açık kalmaz. Önceki kapanma testi kaydedilmiş beklemeyi, eski sağlayıcı yazım testi worker’ın yazım hatasını sınayacak. `SIGKILL` aralığını README ve iki karar kaydında açıkça belgeleyin.
+- [ ] **Doğrulama:** PostgreSQL yükseltme ve yeniden başlatma; `make check`, `make test-browser`, `go test -race` ve `none` modunda hız provası. Varsayılan hata profili, izin, sabit içerik ve kanal tavanı değişmez.
+
 ## Varsayılan mock’ta düşük oranlı hata
 
 - [x] Kırmızı: 1.000 işin tamamı başarı verdi; `none` tanınmadı ve hata mesajında bulunmadı. Yeşilde oran aralıkları, deterministik gecikme, `none` başarısı ve mevcut karma mod geçti.
