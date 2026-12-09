@@ -1,5 +1,10 @@
 # Gönderim uygulama planı
 
+## CI güvenilirlik testi ve hız provası
+
+- İlk GitHub Actions koşusunda iki test 16 saniyede 2.000 işi bitiremedi; 1.412 ve 1.330 iş tamamlandı, başarısız veya belirsiz iş yoktu. Donanımın hızını CI doğruluk koşulu yapma.
+- Go testinde 2.000 iş, tek deneme ve makbuz, 32 eşzamanlı çağrı ve kayan saniyede 100 başlangıç denetimi kalır. 90 saniye yalnız takılma sınırıdır. En az 90 kabul/sn hedefi ayrı `sh tests/compose/delivery-throughput.sh` provasında kalır.
+
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
 ## Gönderim işçisi sahipliği

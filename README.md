@@ -49,6 +49,8 @@ Yerelde Docker dışında Go veya Node kurulumu ve API anahtarı gerekmez.
 | `make check` | Testlere ek olarak biçim, lint, tip ve derleme kontrolleri. |
 | `make test-browser` | Yalıtılmış Docker Chromium ile brief → kitle → taslak → onay → sahte gönderim. Çalışan demo verisine ve portuna dokunmaz. |
 
+CI teslimatın tamamlanmasını, tek denemeyi ve kanal limitlerini sınar. Makineye bağlı asgari hız hedefi ayrı ölçülür: `sh tests/compose/delivery-throughput.sh`.
+
 [Hata yolları ve test kanıtları](docs/VERIFICATION.md) · [Case gereksinim haritası](docs/README.md) · [GitHub Actions workflow’u](.github/workflows/check.yml)
 
 <details>

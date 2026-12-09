@@ -25,7 +25,7 @@
 ## Etkin dilim: Kanal başına sınırlı paralel gönderim
 
 - Tek API sürecinde SMS ve e-posta ayrı dispatch edilir. Kanal başına en fazla 32 sağlayıcı çağrısı aynı anda çalışır; yeniden denemeler dahil, kayan hiçbir bir saniyede 100’den fazla çağrı başlamaz. Boşta kalan hız hakkı birikmez. Bir saniyelik açılış beklemesi korunur.
-- Varsayılan başarılı mock çağrısı iş/deneme kimliğine göre deterministik 50–300 ms sürer. Hata senaryolarının sonuçları korunur. Temiz Compose’da sürekli hazır 1.000’er SMS ve e-posta işiyle, hata olmadan kanal başına 90–100 başarılı mesaj/s hedeflenir. 50 ms gecikmeli regresyon eşiği her kanal için en az 80 çağrı/s; hız ve pencere ayrı ölçülür.
+- Varsayılan başarılı mock çağrısı iş/deneme kimliğine göre deterministik 50–300 ms sürer. Hata senaryolarının sonuçları korunur. Temiz Compose’da sürekli hazır 1.000’er SMS ve e-posta işiyle, hata olmadan kanal başına 90–100 başarılı mesaj/s hedeflenir. Minimum hız yalnız ayrı Compose ölçümünde değerlendirilir. Normal Go testinde 2.000 işin tamamlanması, tek deneme, kanal başına 32 eşzamanlı çağrı ve kayan bir saniyede 100 başlangıç üst sınırı doğrulanır; genel takılma sınırı performans hedefi değildir.
 - Aynı alıcı, kanal ve nihai içerik için iki iş eşzamanlı sağlayıcıya gitmez. Kabul varsa sonraki iş atlanır. Güncel izin, iş başına üç deneme, kalıcı kabul ve kanal bazlı `Retry-After` korunur. Bekleme kaydedildikten sonra yeni çağrı başlamaz; başlamış çağrılar geri alınmaz.
 - Depolama hatasından toparlanmadan önce dispatcher’lar durur ve devam eden çağrılar biter. Gerçek sağlayıcı, çoklu API süreci ve üretim kapasitesi garantisi kapsam dışı.
 
