@@ -85,5 +85,5 @@ Her dilimi ayrı kabul ölçütü, test planı ve doğrulama kaydıyla tamamla. 
 ## Yayın öncesi kontroller
 
 - [x] Git tarafından izlenen dosyaları ve yerel dallardan erişilebilen geçmişi ön taramadan geçir. `.env` kayıtlı değil. Anthropic anahtarı, GitHub belirteci, AWS erişim anahtarı, özel anahtar ve örnek dışı e-posta desenlerinde eşleşme bulunmadı. Bu sınırlı tarama, manuel gizlilik incelemesinin yerini tutmaz.
-- [ ] [AI oturum kayıtlarını](../ai-sessions/README.md) envanterle, yalnız hassas değerleri maskele ve yayımlanacak kopyayı incele. Son teslim değişikliklerini de oturum kapsamına al. Erişilemeyen kayıtların nedenini belgele.
+- [ ] [AI oturum kayıtlarını](../../ai-sessions/README.md) envanterle, yalnız hassas değerleri maskele ve yayımlanacak kopyayı incele. Son teslim değişikliklerini de oturum kapsamına al. Erişilemeyen kayıtların nedenini belgele.
 - [ ] Yayın içeriğini ve depo hedefini onayla. Herkese açık depo yok; yayın ve e-posta yanıtı ayrı onay gerektirir.

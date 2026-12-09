@@ -2,7 +2,7 @@
 
 ## Sıradaki
 
-- [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele. Oturum dizininin ve karar kaydının teslim konumunu netleştir.
+- [ ] Ham AI oturumlarını envanterle, hassas değerleri maskele ve yayımlanacak son kopyayı incele. Teslim konumu: kökteki [ai-sessions](../../ai-sessions/README.md); ana karar kaydı [docs/DECISIONS.md](../DECISIONS.md).
 - [ ] Yayımlanacak dosyaların son gizlilik kontrolünü yap. Depo hedefi ve yayın için onay al. Depo bağlantısını tüm alıcılarla paylaşmayı ayrı adımda onaylat.
 
 ## Tamamlananlar

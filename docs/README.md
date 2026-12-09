@@ -15,4 +15,4 @@
 ## Tasarım ve teslim
 
 - [Karar haritası](DECISIONS.md), uygulanan seçimleri, alternatifleri ve bedellerini açıklar. Alanların `SPEC.md` dosyaları kabul ölçütlerini, `PLAN.md` dosyaları test ve doğrulama kayıtlarını, `TASKS.md` dosyaları iş durumunu gösterir. İlk dilimlerin geçmiş kararları ve sınırları korunur; bugünkü davranış için ana README’yi kullan.
-- [Teslim kontrol listesi](handoff/TASKS.md), yayın öncesi açık adımları gösterir. [AI oturum dizini](ai-sessions/README.md), ham dışa aktarımlar için ayrılmıştır. İnceleme ve maskeleme bitmeden bu kayıtlar yayımlanmaz.
+- [Teslim kontrol listesi](handoff/TASKS.md), yayın öncesi açık adımları gösterir. [AI oturum dizini](../ai-sessions/README.md), ham dışa aktarımlar için ayrılmıştır. İnceleme ve maskeleme bitmeden bu kayıtlar yayımlanmaz.
