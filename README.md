@@ -169,6 +169,12 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 
 **Kurtarma sürümünde canlı prova:** [Haiku 5.5 low sonuçları](docs/content/PLAN.md#canlı-kitle-ve-taslak-kurtarma-sürümü-provası). Taze veride case brief’i `23/9/16` ve üç beklenen koşulu verdi. Türkçe B taslağı 7 parça, sıfır otomatik düzeltme ve doğrulanmış `done` ile tamamlandı; SMS 115, konu 47 karakterdi. Bu prova gerçek sağlayıcı bağlantısını doğruladı. Geçersiz çıktı kurtarması ayrı anahtarsız testlerde tetiklendi; canlı provada taslak kurtarması gerekmedi. Gönderim yapılmadı.
 
+### Eval
+
+`make eval` anahtarsız planı ve tahmini maliyeti gösterir. `.env` içinde `ANTHROPIC_API_KEY` varken `YES=1 EVAL_MAX_USD=1 make eval` canlı koşuyu başlatır. `EVAL_MODELS` ile virgülle ayrılmış `model:effort` çiftleri, `EVAL_LABEL` ile sonuç etiketi seçilebilir. Varsayılan üçlü Haiku 5.5 low/medium ve Sonnet 5.5 low; 14 sentetik brief için 69 işlem, düzeltmeler hariç yaklaşık **$0,18**. Komut gerçek token kullanımını kaynak fiyatlarla hesaplar; bu tutar fatura garantisi değildir.
+
+Tablo ve deneme kayıtları `eval/results/<tarih>-<etiket>.md` ve `.jsonl` dosyalarına yazılır. İlk canlı sonuç henüz yok. [Katalog vakaları ve yöntem](docs/content/PLAN.md#claude-katalog-evali).
+
 ## Bilinen sınırlamalar
 
 - Anahtarsız üretici tam eşleşen katalog örneklerinde hazır kuralı, diğer brief’lerde Kocaeli kuralını ve sahte metni kullanır. Serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.

@@ -1,0 +1,12 @@
+services:
+  eval:
+    image: smart-campaign-composer-test
+    command: [go, run, ./cmd/eval]
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      YES: ${YES:-0}
+      EVAL_MODELS: ${EVAL_MODELS:-}
+      EVAL_MAX_USD: ${EVAL_MAX_USD:-}
+      EVAL_LABEL: ${EVAL_LABEL:-}
+    volumes:
+      - ./eval/results:/results

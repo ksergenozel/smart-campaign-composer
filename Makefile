@@ -1,4 +1,12 @@
-.PHONY: test test-browser test-frontend lint typecheck format format-check check frontend-tools backend-tools
+.PHONY: test test-browser test-frontend lint typecheck format format-check check frontend-tools backend-tools eval
+
+eval: backend-tools
+	@mkdir -p eval/results
+	@set -eu; set -- --env-file /dev/null; \
+		if [ "$${YES:-}" = 1 ]; then \
+			if [ -f .env ]; then set -- --env-file .env; fi; \
+		else export ANTHROPIC_API_KEY=; fi; \
+		YES="$${YES:-0}" docker compose "$$@" -p scc-eval -f compose.eval.yaml run --rm --no-deps eval
 
 test: backend-tools test-frontend
 	@set -eu; project="scc-test-$$$$"; \

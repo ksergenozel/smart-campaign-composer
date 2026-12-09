@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+
 	"smart-campaign-composer/backend/internal/audience"
 )
 
@@ -48,7 +50,13 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 			return nil, classifyFailure(err)
 		}
 		started := time.Now()
-		candidate, err := c.generateSegmentOnce(ctx, brief, instruction)
+		p := c.params(brief, instruction, audienceSchema)
+		if err := c.beginAttempt(ctx, "audience", p); err != nil {
+			return nil, err
+		}
+		started = time.Now()
+		var usage Attempt
+		candidate, err := c.generateSegmentOnce(ctx, p, &usage)
 		if ctx.Err() != nil {
 			err = classifyFailure(ctx.Err())
 		}
@@ -56,7 +64,7 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 		if errors.Is(err, audience.ErrClarify) {
 			outcome = "clarify"
 		}
-		c.logCall(ctx, "audience", attempt+1, started, outcome)
+		c.logCall(ctx, "audience", attempt+1, started, outcome, usage)
 		var invalid audienceOutputError
 		if !errors.As(err, &invalid) {
 			return candidate, err
@@ -66,11 +74,14 @@ func (c *Client) GenerateSegment(ctx context.Context, brief string) ([]byte, err
 	return nil, audience.ErrRepairExhausted
 }
 
-func (c *Client) generateSegmentOnce(ctx context.Context, brief, instruction string) ([]byte, error) {
-	message, err := c.sdk.Messages.New(ctx, c.params(brief, instruction, audienceSchema))
+func (c *Client) generateSegmentOnce(ctx context.Context, p anthropic.MessageNewParams, usage *Attempt) ([]byte, error) {
+	message, err := c.sdk.Messages.New(ctx, p)
 	if err != nil {
 		return nil, classifyFailure(err)
 	}
+	usage.Input = message.Usage.InputTokens + message.Usage.CacheCreationInputTokens + message.Usage.CacheReadInputTokens
+	usage.Output = message.Usage.OutputTokens
+	usage.Known = usage.Input > 0 && message.Usage.JSON.OutputTokens.Valid()
 	if message.StopReason != "end_turn" {
 		return nil, errProvider
 	}

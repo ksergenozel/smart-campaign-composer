@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+
 	"smart-campaign-composer/backend/internal/draft"
 )
 
@@ -43,8 +45,13 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 		if err := ctx.Err(); err != nil {
 			return classifyFailure(err)
 		}
+		p := c.params(brief, prompt, draftSchema)
+		if err := c.beginAttempt(ctx, "draft", p); err != nil {
+			return err
+		}
 		started := time.Now()
-		err := c.generateDraftOnce(ctx, brief, prompt, output.Emit)
+		var usage Attempt
+		err := c.generateDraftOnce(ctx, p, output.Emit, started, &usage)
 		if ctx.Err() != nil {
 			err = classifyFailure(ctx.Err())
 		}
@@ -55,14 +62,14 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 		case errors.Is(err, errInvalidDraftJSON):
 			issue = errInvalidDraftJSON.Error()
 		default:
-			c.logCall(ctx, "draft", attempt+1, started, callOutcome(err))
+			c.logCall(ctx, "draft", attempt+1, started, callOutcome(err), usage)
 			return err
 		}
 		if issue == "" {
-			c.logCall(ctx, "draft", attempt+1, started, "ok")
+			c.logCall(ctx, "draft", attempt+1, started, "ok", usage)
 			return nil
 		}
-		c.logCall(ctx, "draft", attempt+1, started, "invalid_output")
+		c.logCall(ctx, "draft", attempt+1, started, "invalid_output", usage)
 		if attempt == 2 {
 			break
 		}
@@ -74,8 +81,8 @@ func (c *Client) GenerateDraft(ctx context.Context, brief, language, variant str
 	return draft.ErrRepairExhausted
 }
 
-func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction string, emit func(field, text string) error) error {
-	stream := c.sdk.Messages.NewStreaming(ctx, c.params(brief, instruction, draftSchema))
+func (c *Client) generateDraftOnce(ctx context.Context, p anthropic.MessageNewParams, emit func(field, text string) error, began time.Time, usage *Attempt) error {
+	stream := c.sdk.Messages.NewStreaming(ctx, p)
 	defer stream.Close()
 	var chunk strings.Reader
 	var reason string
@@ -102,6 +109,11 @@ func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction strin
 			}
 			event := stream.Current()
 			switch event.Type {
+			case "message_start":
+				if c.evaluation != nil {
+					start := event.AsMessageStart().Message.Usage
+					usage.Input = start.InputTokens + start.CacheCreationInputTokens + start.CacheReadInputTokens
+				}
 			case "content_block_start":
 				if event.ContentBlock.Type == "text" {
 					if started || reason != "" {
@@ -122,12 +134,20 @@ func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction strin
 					closed = true
 				}
 			case "message_delta":
+				if c.evaluation != nil {
+					delta := event.AsMessageDelta().Usage
+					usage.Output = delta.OutputTokens
+					usage.Known = usage.Input > 0 && delta.JSON.OutputTokens.Valid()
+				}
 				if event.Delta.StopReason != "" {
 					reason = string(event.Delta.StopReason)
 				}
 			case "message_stop":
 				stopped = true
 			}
+		}
+		if usage.FirstText == 0 {
+			usage.FirstText = time.Since(began)
 		}
 		return chunk.Read(p)
 	})
@@ -138,6 +158,7 @@ func (c *Client) generateDraftOnce(ctx context.Context, brief, instruction strin
 			return drainErr
 		}
 	}
+	usage.Known = usage.Known && stopped
 	return err
 }
 

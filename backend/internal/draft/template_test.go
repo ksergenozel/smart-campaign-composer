@@ -33,7 +33,7 @@ func TestTemplateSyntax(t *testing.T) {
 	} {
 		t.Run(tc.text, func(t *testing.T) {
 			d := Draft{SMS: tc.text, EmailSubject: "Subject", EmailBody: "Body"}
-			if got := d.generatedIssue("") == ""; got != tc.valid {
+			if got := d.GeneratedIssue("") == ""; got != tc.valid {
 				t.Fatalf("generated template valid = %v, want %v", got, tc.valid)
 			}
 		})

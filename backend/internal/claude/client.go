@@ -55,11 +55,12 @@ func classifyFailure(err error) error {
 }
 
 type Client struct {
-	sdk     anthropic.Client
-	timeout time.Duration
-	logger  *slog.Logger
-	model   string
-	effort  anthropic.OutputConfigEffort
+	sdk        anthropic.Client
+	timeout    time.Duration
+	logger     *slog.Logger
+	model      string
+	effort     anthropic.OutputConfigEffort
+	evaluation *Evaluation
 }
 
 // New reads model and effort from the environment-backed settings. Empty values use the defaults.
@@ -111,7 +112,49 @@ func newClient(logger *slog.Logger, apiKey, baseURL string, timeout time.Duratio
 	)}
 }
 
-func (c *Client) logCall(ctx context.Context, operation string, attempt int, started time.Time, outcome string) {
+// Evaluation observes paid attempts without changing prompts or retry behavior.
+type Evaluation struct {
+	Before func(context.Context, string, int64, func() (int64, error)) error
+	After  func(Attempt)
+}
+
+type Attempt struct {
+	Input, Output       int64
+	Known               bool
+	Duration, FirstText time.Duration
+	Outcome             string
+}
+
+func NewEvaluationClient(logger *slog.Logger, key, baseURL, model, effort string, hooks Evaluation) (*Client, error) {
+	c, err := newConfiguredClient(logger, key, baseURL, 45*time.Second, model, effort)
+	if err == nil {
+		c.evaluation = &hooks
+	}
+	return c, err
+}
+
+func (c *Client) beginAttempt(ctx context.Context, operation string, p anthropic.MessageNewParams) error {
+	if c.evaluation == nil {
+		return nil
+	}
+	return c.evaluation.Before(ctx, operation, p.MaxTokens, func() (int64, error) {
+		count, err := c.sdk.Messages.CountTokens(ctx, anthropic.MessageCountTokensParams{
+			Model: p.Model, Messages: p.Messages, OutputConfig: p.OutputConfig,
+			System: anthropic.MessageCountTokensParamsSystemUnion{OfTextBlockArray: p.System},
+		})
+		if err != nil {
+			return 0, classifyFailure(err)
+		}
+		return count.InputTokens, nil
+	})
+}
+
+func (c *Client) logCall(ctx context.Context, operation string, attempt int, started time.Time, outcome string, usage Attempt) {
+	if c.evaluation != nil {
+		usage.Duration = time.Since(started)
+		usage.Outcome = outcome
+		c.evaluation.After(usage)
+	}
 	level := slog.LevelInfo
 	if outcome != "ok" && outcome != "clarify" && outcome != "canceled" {
 		level = slog.LevelWarn

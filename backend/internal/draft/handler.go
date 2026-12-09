@@ -95,13 +95,13 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 				}
 				return nil
 			},
-			TemplateIssue: func() string { return result.generatedIssue(brief) },
+			TemplateIssue: func() string { return result.GeneratedIssue(brief) },
 		}
 		err := generate(ctx, brief, input.Language, input.Variant, stream)
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil || result.generatedIssue(brief) != "" {
+		if err != nil || result.GeneratedIssue(brief) != "" {
 			status, code := campaignhttp.LLMFailure(err)
 			if errors.Is(err, ErrRepairExhausted) {
 				status, code = http.StatusBadGateway, repairExhaustedCode
