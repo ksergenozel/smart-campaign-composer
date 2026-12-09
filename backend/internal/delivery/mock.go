@@ -35,6 +35,7 @@ type MockProvider struct {
 	variableDelay bool
 	scenario      func(Message) mockOutcome
 	random        bool
+	lowFailures   bool
 }
 
 func NewMockProvider(db *sql.DB) *MockProvider {
@@ -44,12 +45,10 @@ func NewMockProvider(db *sql.DB) *MockProvider {
 // ConfigureScenario selects the mock behavior before starting the worker.
 func (p *MockProvider) ConfigureScenario(name string) error {
 	switch name {
-	case "":
-		p.random, p.scenario = false, nil
-	case "random":
-		p.random, p.scenario = true, nil
+	case "", "none", "random":
+		p.random, p.lowFailures, p.scenario = name == "random", name == "", nil
 	case "retry-and-reject":
-		p.random = false
+		p.random, p.lowFailures = false, false
 		p.scenario = func(message Message) mockOutcome {
 			if message.Channel == "email" {
 				return mockRejected
@@ -60,7 +59,7 @@ func (p *MockProvider) ConfigureScenario(name string) error {
 			return mockSuccess
 		}
 	default:
-		return fmt.Errorf("MOCK_DELIVERY_SCENARIO must be empty, retry-and-reject, or random")
+		return fmt.Errorf("MOCK_DELIVERY_SCENARIO must be empty, none, retry-and-reject, or random")
 	}
 	return nil
 }
@@ -73,13 +72,7 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	if accepted {
 		return nil
 	}
-	delay, outcome := p.delay, mockSuccess
-	if p.random {
-		delay, outcome = randomMockResult(message)
-	} else if p.variableDelay {
-		hash := mockHash(message)
-		delay = time.Duration(50+binary.LittleEndian.Uint32(hash[4:8])%251) * time.Millisecond
-	}
+	delay, outcome := p.result(message)
 	if err := wait(ctx, delay); err != nil {
 		return err
 	}
@@ -123,6 +116,21 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	return nil
 }
 
+func (p *MockProvider) result(message Message) (time.Duration, mockOutcome) {
+	if p.random {
+		return randomMockResult(message)
+	}
+	if !p.variableDelay {
+		return p.delay, mockSuccess
+	}
+	hash := mockHash(message)
+	outcome := mockSuccess
+	if p.lowFailures {
+		outcome = simulatedOutcome(hash, defaultTemporaryPercent, defaultRateLimitPercent)
+	}
+	return time.Duration(50+binary.LittleEndian.Uint32(hash[4:8])%251) * time.Millisecond, outcome
+}
+
 // Base the simulated result on the persisted job and attempt, not call order.
 func mockHash(message Message) [sha256.Size]byte {
 	var key [16]byte
@@ -131,17 +139,28 @@ func mockHash(message Message) [sha256.Size]byte {
 	return sha256.Sum256(key[:])
 }
 
+const (
+	defaultTemporaryPercent = 3
+	defaultRateLimitPercent = 1
+	randomTemporaryPercent  = 5
+	randomRateLimitPercent  = 5
+)
+
 func randomMockResult(message Message) (time.Duration, mockOutcome) {
 	hash := mockHash(message)
-	slot := binary.LittleEndian.Uint32(hash[:4]) % 100
 	delay := time.Duration(200+binary.LittleEndian.Uint32(hash[4:8])%701) * time.Millisecond
+	return delay, simulatedOutcome(hash, randomTemporaryPercent, randomRateLimitPercent)
+}
+
+func simulatedOutcome(hash [sha256.Size]byte, temporary, limited uint32) mockOutcome {
+	slot := binary.LittleEndian.Uint32(hash[:4]) % 100
 	switch {
-	case slot < 5:
-		return delay, mockTemporaryFailure
-	case slot < 10:
-		return delay, mockRateLimited
+	case slot < temporary:
+		return mockTemporaryFailure
+	case slot < temporary+limited:
+		return mockRateLimited
 	default:
-		return delay, mockSuccess
+		return mockSuccess
 	}
 }
 

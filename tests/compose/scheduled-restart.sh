@@ -10,7 +10,7 @@ if [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$project")$(
 fi
 scratch=$(mktemp -d)
 stack() {
-  ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO= docker compose --env-file /dev/null \
+  ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=none docker compose --env-file /dev/null \
     -p "$project" -f compose.yaml -f "$scratch/compose.yaml" "$@"
 }
 cleanup() {

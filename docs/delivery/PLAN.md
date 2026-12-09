@@ -2,6 +2,12 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Varsayılan mock’ta düşük oranlı hata
+
+- [x] Kırmızı: 1.000 işin tamamı başarı verdi; `none` tanınmadı ve hata mesajında bulunmadı. Yeşilde oran aralıkları, deterministik gecikme, `none` başarısı ve mevcut karma mod geçti.
+- [x] `mock.go` ortak hash ve profil başına sabit oran kullanır. Üç sabit sonuçlu Compose provası açıkça `none` kullanır.
+- [x] Anahtarsız `make check`, `make test-browser` ve zamanlanmış yeniden başlatma geçti. Eşzamanlı tam test yükü altında ölçüm 90/s eşiğini geçemedi; tek başına yeniden çalıştırılan hız provası 97,55 SMS/s ve 97,90 e-posta/s ile geçti. Sağlayıcı idempotency ayrımı sonraki dilimdir.
+
 ## Kanal başına sınırlı paralel gönderim
 
 [Ölçütler](SPEC.md#etkin-dilim-kanal-başına-sınırlı-paralel-gönderim). Tek API süreci, iki kanal ve mevcut PostgreSQL kuyruğu.

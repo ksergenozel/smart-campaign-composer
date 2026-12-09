@@ -2,6 +2,8 @@
 
 ## Tamamlananlar
 
+- [x] Varsayılan mock’ta düşük oranlı hata üret ve `none` ile hatasız çalıştır. [Doğrulama](PLAN.md#varsayılan-mockta-düşük-oranlı-hata).
+
 - [x] Kanal başına sınırlı paralel gönderimi güvenlik regresyonları ve Compose ölçümüyle doğrula. [Kanıt](PLAN.md#kanal-başına-sınırlı-paralel-gönderim).
 
 - [x] `429` sonrasında yalnız etkilenen kanalı `Retry-After` boyunca beklet ve yeniden başlatmada süreyi koru. [Doğrulama](PLAN.md#kanal-bazlı-429-beklemesi).

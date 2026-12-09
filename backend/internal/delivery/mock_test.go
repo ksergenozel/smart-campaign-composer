@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -97,10 +98,37 @@ func TestRandomMockResultsUseStableVariation(t *testing.T) {
 	}
 }
 
+func TestDefaultMockDistribution(t *testing.T) {
+	for _, mode := range []string{"", "none"} {
+		t.Run(mode, func(t *testing.T) {
+			provider := NewMockProvider(nil)
+			if err := provider.ConfigureScenario(mode); err != nil {
+				t.Fatal(err)
+			}
+			outcomes := make(map[mockOutcome]int)
+			for id := int64(1); id <= 1000; id++ {
+				msg := Message{JobID: id, Attempt: 1}
+				delay, outcome := provider.result(msg)
+				if again, result := provider.result(msg); again != delay || result != outcome || delay < 50*time.Millisecond || delay > 300*time.Millisecond {
+					t.Fatalf("unstable or out-of-range result for %d: %v, %v", id, delay, outcome)
+				}
+				outcomes[outcome]++
+			}
+			if mode == "none" {
+				if outcomes[mockSuccess] != 1000 {
+					t.Fatalf("none simulated failures: %v", outcomes)
+				}
+			} else if failures, limited := outcomes[mockTemporaryFailure], outcomes[mockRateLimited]; failures < 20 || failures > 40 || limited < 5 || limited > 20 || len(outcomes) != 3 {
+				t.Fatalf("unexpected default distribution: %v", outcomes)
+			}
+		})
+	}
+}
+
 func TestMockDeliveryScenario(t *testing.T) {
 	t.Run("invalid", func(t *testing.T) {
-		if err := NewMockProvider(nil).ConfigureScenario("unknown"); err == nil {
-			t.Fatal("unknown scenario was accepted")
+		if err := NewMockProvider(nil).ConfigureScenario("unknown"); err == nil || !strings.Contains(err.Error(), "none") {
+			t.Fatalf("expected unknown scenario error listing none, got %v", err)
 		}
 	})
 
@@ -109,7 +137,7 @@ func TestMockDeliveryScenario(t *testing.T) {
 		counts        JobCounts
 		smsAttempts   int
 	}{
-		{"default", "", JobCounts{Sent: 2}, 1},
+		{"none", "none", JobCounts{Sent: 2}, 1},
 		{"retry and reject", "retry-and-reject", JobCounts{Sent: 1, Failed: 1}, 2},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
@@ -132,7 +160,7 @@ func TestMockDeliveryScenario(t *testing.T) {
 			})
 			id := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted).DeliveryID
 			runWorker(t, worker)
-			if scenario.setting != "" {
+			if scenario.setting == "retry-and-reject" {
 				waitForStatus(t, mux, Status{DeliveryID: id, JobCounts: JobCounts{Failed: 1, Retrying: 1}})
 			}
 			if got := waitForFinished(t, mux, id); got.JobCounts != scenario.counts {
@@ -156,7 +184,7 @@ func TestMockDeliveryScenario(t *testing.T) {
 					}
 				}
 				var want ProviderError
-				if scenario.setting != "" {
+				if scenario.setting == "retry-and-reject" {
 					switch {
 					case channel == "email":
 						want = ProviderError{Status: 400}

@@ -5,6 +5,11 @@
 - Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
 - Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
+## Etkin dilim: Varsayılan mock’ta düşük oranlı hata
+
+- Boş `MOCK_DELIVERY_SCENARIO`: iş ve deneme kimliğine göre yaklaşık %3 `503`, %1 `429`, kalanında başarı ve 50–300 ms gecikme. `none` aynı gecikmeyle hatasız çalışır. `random` ve `retry-and-reject` değişmez. Küçük kampanyada hata garantisi yoktur.
+- Sabit sonuç bekleyen tarayıcı, zamanlanmış yeniden başlatma ve hız provaları `none` kullanır. Yeni ortam değişkeni, sağlayıcı ayrımı veya yeniden deneme değişikliği yoktur.
+
 ## Etkin dilim: Kanal başına sınırlı paralel gönderim
 
 - Tek API sürecinde SMS ve e-posta ayrı dispatch edilir. Kanal başına en fazla 32 sağlayıcı çağrısı aynı anda çalışır; yeniden denemeler dahil, kayan hiçbir bir saniyede 100’den fazla çağrı başlamaz. Boşta kalan hız hakkı birikmez. Bir saniyelik açılış beklemesi korunur.
@@ -25,7 +30,7 @@ Kök karar özeti, yalnız kabul edilmiş aynı alıcı, kanal ve nihai içeriğ
 
 ## Gönderim dilimi: Tekrarlanabilir karma hata senaryosu
 
-`MOCK_DELIVERY_SCENARIO=random` yalnız isteğe bağlı demoda çalışır. İş kimliği ve deneme numarası sabitken sonuç ve 200–900 ms gecikme sabittir; çağrı sırası ve yeniden başlatma sonucu değiştirmez. Yaklaşık %5 geçici 503, %5 429, kalanında başarı vardır. 429 beklemesi, üç deneme sınırı ve kabul kaydı korunur. Boş ayar ve `retry-and-reject` değişmez. Küçük kampanyada hata görülmesi garanti edilmez; ağ sağlayıcısı veya paralel işçi eklenmez.
+`MOCK_DELIVERY_SCENARIO=random` yalnız isteğe bağlı demoda çalışır. İş kimliği ve deneme numarası sabitken sonuç ve 200–900 ms gecikme sabittir; çağrı sırası ve yeniden başlatma sonucu değiştirmez. Yaklaşık %5 geçici 503, %5 429, kalanında başarı vardır. 429 beklemesi, üç deneme sınırı ve kabul kaydı korunur. `retry-and-reject` değişmez; boş ayarın güncel davranışı [varsayılan mock diliminde](#etkin-dilim-varsayılan-mockta-düşük-oranlı-hata) tanımlanır. Küçük kampanyada hata görülmesi garanti edilmez; ağ sağlayıcısı veya paralel işçi eklenmez.
 
 ## İlk dilim: Onaylı kampanyayı sahte sağlayıcıya gönder
 

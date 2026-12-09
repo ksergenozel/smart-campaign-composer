@@ -58,7 +58,9 @@ Alıcılar ve kişiselleştirilmiş metin planlama anında sabitlenir. İşçi h
 
 ### Yeniden deneme ve kalıcı ret
 
-Normal demoyu `Ctrl+C` ile durdur. Aynı dizinde hata modunu başlat:
+Varsayılan demo 50–300 ms sahte gecikmeyle yaklaşık %3 geçici `503` ve %1 `429` üretir. Bazı işler **Yeniden deneme bekliyor** durumuna geçebilir; küçük kampanyada hata görülmesi garanti değildir. Hatasız akış için `ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=none docker compose up` çalıştır.
+
+Yeniden denemeyi ve kalıcı reddi kesin göstermek için demoyu `Ctrl+C` ile durdurup şu modu başlat:
 
 ```sh
 ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=retry-and-reject docker compose up
@@ -78,7 +80,7 @@ curl -fsS http://localhost:8080/api/metrics
 ```
 
 - **`/api/health`:** PostgreSQL erişilebiliyorsa `{"status":"ok"}` döner. Claude’a veya sahte sağlayıcıya istek göndermez.
-- **`/api/metrics`:** Kalıcı işlerden SMS ve e-posta için ayrı toplamlar üretir. `queued` ilk denemeyi, `processing` devam eden denemeyi, `retrying` sonraki denemeyi bekleyen işleri gösterir. `sent`, `failed`, `uncertain` ve `skipped` son durumlardır. `reserved_attempts` ayrılan denemelerin toplamıdır; kabul sayısı değildir. Taze veritabanında gönderim sayaçları sıfırdır. PostgreSQL erişilemezse iki uç nokta da `503` döner.
+- **`/api/metrics`:** Kalıcı işlerden SMS ve e-posta için ayrı toplamlar üretir. `queued` ilk denemeyi, `processing` devam eden denemeyi, `retrying` sonraki denemeyi bekleyen işleri gösterir. `sent`, `failed`, `uncertain` ve `skipped` son durumlardır. Varsayılan demoda geçici hata alan işler **Yeniden deneme bekliyor** olarak görünür ve `retrying` sayacına girer. `reserved_attempts` ayrılan denemelerin toplamıdır; kabul sayısı değildir. Taze veritabanında gönderim sayaçları sıfırdır. PostgreSQL erişilemezse iki uç nokta da `503` döner.
 - **Sayfa açılmıyorsa:** `docker compose ps` ve `docker compose logs api db web` ile servisleri kontrol et. `8080` doluysa, o portu kullanan uygulamayı durdurup tekrar dene. Demo yalnız yerel makineye açıktır.
 - **Durdurmak için:** `docker compose down` çalıştır. API yeni iş almayı durdurur ve devam eden sağlayıcı çağrılarına sonuçlarını kaydetmeleri için süre verir. PostgreSQL verileri `campaign-db` volume’unda kalır. Yalnızca tüm demo verilerini silip baştan başlamak istiyorsan `docker compose down -v` kullan. Eski bir volume’da örnek brief’in eşleşme sayısı, olayların tarihine göre değişebilir.
 
@@ -170,6 +172,6 @@ Tarayıcı → Nginx / Vue → Go API → PostgreSQL
 ## Bilinen sınırlamalar
 
 - Anahtarsız üretici tam eşleşen katalog örneklerinde hazır kuralı, diğer brief’lerde Kocaeli kuralını ve sahte metni kullanır. Serbest metni yorumlayan mod Claude’dur. Kural sözlüğü şehir ve son 1–365 gündeki sepet/satın alma olaylarıyla sınırlıdır. Koşullar **VE** ile birleşir, **VEYA** yalnız aynı şehir filtresindeki alternatiflerde vardır. Takvim pencereleri ve genel kural ağaçları yoktur.
-- Gönderim tek API sürecinde kanal başına en fazla 32 eşzamanlı çağrı kullanır. Varsayılan sahte gecikme deterministik 50–300 ms’dir. Temiz Compose’da `sh tests/compose/delivery-throughput.sh` ile 1.000 SMS ve 1.000 e-posta tek denemede tamamlandı. Kuyruk başlangıcından kanalın son kabulüne **96,62 SMS/s** ve **97,37 e-posta/s** ölçüldü; API başlatma isteğinden durum sorgusunda tamamlanmayı görmeye **10,356 sn** geçti. Go yük testi kayan bir saniyedeki **çağrı başlangıçlarını** ayrıca denetler; sağlayıcı kabullerinin zamanlaması farklıdır. Bu, gerçek sağlayıcı kapasite garantisi değildir. Bilinçli tekrar gönderme, gerçek sağlayıcı, birden çok API süreci, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
+- Gönderim tek API sürecinde kanal başına en fazla 32 eşzamanlı çağrı kullanır. Varsayılan sahte gecikme deterministik 50–300 ms’dir. Hata içermeyen `none` modunda temiz Compose ile `sh tests/compose/delivery-throughput.sh` ile 1.000 SMS ve 1.000 e-posta tek denemede tamamlandı. Kuyruk başlangıcından kanalın son kabulüne **96,62 SMS/s** ve **97,37 e-posta/s** ölçüldü; API başlatma isteğinden durum sorgusunda tamamlanmayı görmeye **10,356 sn** geçti. Go yük testi kayan bir saniyedeki **çağrı başlangıçlarını** ayrıca denetler; sağlayıcı kabullerinin zamanlaması farklıdır. Bu, gerçek sağlayıcı kapasite garantisi değildir. Bilinçli tekrar gönderme, gerçek sağlayıcı, birden çok API süreci, kullanıcı hesabı ve çok kiracılı kullanım kapsam dışıdır. Sağlık kontrolü işçinin ilerlemesini ölçmez; JSON ölçümleri zaman serisi veya uyarı üretmez.
 - Case’in SMS sınırını Unicode kod noktasıyla ölçülen 160 karakter olarak uygular. Gerçek SMS’te GSM-7 dışı karakterler kodlamayı değiştirebilir; örneğin UCS-2’de tek parçanın sınırı 70 kod birimidir. Demo SMS parça sayısı veya ücret hesaplamaz. Seed telefonları yalnız mock’ta kullanılabilen `demo-sms:` hedefleridir.
 - A/B için özel dağılım oranı, etkileşim takibi veya kazanan seçimi yoktur. Alıcı dili için tek açık yedek dil seçilebilir. Sunucu taslak yapısını, alanları ve uzunlukları doğrular; metnin dilini pazarlamacı onayda kontrol eder. [Teslim kontrol listesi](docs/handoff/TASKS.md) ürün dışındaki açık adımları ayrıca gösterir.

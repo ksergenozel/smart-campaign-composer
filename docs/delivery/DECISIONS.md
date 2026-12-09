@@ -2,6 +2,12 @@
 
 Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
+## Varsayılan mock’ta ara sıra geçici hata göster
+
+**Durum:** Uygulandı. İlk demonun hatasız varsayılanının yerini aldı.
+
+**Seçim ve gerekçe:** Boş ayar, mevcut iş/deneme karmasına göre yaklaşık %3 `503`, %1 `429` ve 50–300 ms gecikme üretir. Böylece ayrıca ayar yapmadan yeniden deneme görülebilir. `none` sabit sonuç gerektiren provaları korur; `random` ve `retry-and-reject` profilleri değişmez.
+
 ## İlk sahte gönderimi süreç içi kuyrukla çalıştır
 
 **Durum:** İlk demoda uygulandı. Kalıcılık diliminde [yerini yeni karar aldı](#onay-gönderim-ve-işi-ayrı-kaydet).

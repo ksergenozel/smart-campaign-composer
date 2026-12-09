@@ -10,7 +10,7 @@ fi
 scratch=$(mktemp -d)
 printf 'services:\n  web:\n    ports: !reset []\n' > "$scratch/compose.yaml"
 stack() {
-  ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO= docker compose --env-file /dev/null \
+  ANTHROPIC_API_KEY= MOCK_DELIVERY_SCENARIO=none docker compose --env-file /dev/null \
     -p "$project" -f compose.yaml -f "$scratch/compose.yaml" "$@"
 }
 cleanup() {
