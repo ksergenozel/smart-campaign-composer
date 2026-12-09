@@ -187,6 +187,10 @@ func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Messa
 		FROM delivery_jobs j
 		WHERE j.status = 'queued' AND j.next_attempt_at <= clock_timestamp()
 		  AND (j.channel = 'sms' AND $1 OR j.channel = 'email' AND $2)
+		  AND NOT EXISTS (
+		      SELECT 1 FROM delivery_channel_cooldowns c
+		      WHERE c.channel = j.channel AND c.blocked_until > clock_timestamp()
+		  )
 		ORDER BY j.id LIMIT 1`, smsReady, emailReady).
 		Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body)
 	return msg, err

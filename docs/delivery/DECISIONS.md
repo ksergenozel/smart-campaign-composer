@@ -68,7 +68,7 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 ## Sağlayıcının 429 beklemesini kanal başına sakla
 
-**Durum:** Yaklaşım kabul edildi; uygulama planı incelemede. [Ölçütler](SPEC.md#etkin-dilim-429-beklemesini-kanal-genelinde-uygula).
+**Durum:** Kabul edildi ve uygulandı. [Ölçütler](SPEC.md#etkin-dilim-429-beklemesini-kanal-genelinde-uygula).
 
 **Seçim ve gerekçe:** İşin kendi yeniden deneme tarihini koru; tüm kampanyaların paylaştığı sağlayıcı beklemesini ayrıca kanal başına PostgreSQL’de tut. Aynı işlemde yazmak, sahte sağlayıcı yanıtı ile işçi sonucu arasındaki kapanma aralığında iki süreyi de korur.
 

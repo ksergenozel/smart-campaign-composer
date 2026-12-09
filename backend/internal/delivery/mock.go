@@ -89,11 +89,18 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 		return &ProviderError{Status: 400}
 	case mockRateLimited:
 		const retryAfter = 2 * time.Second
-		// Save the provider's deadline even if the worker stops before recording the result.
+		// Persist both deadlines before returning 429, even if the worker stops before saving the result.
 		result, err := p.db.ExecContext(ctx, `
-			UPDATE delivery_jobs
-			SET next_attempt_at = GREATEST(next_attempt_at, clock_timestamp() + $3 * interval '1 microsecond')
-			WHERE id = $1 AND status = 'processing' AND attempts = $2`,
+			WITH deadline AS (SELECT clock_timestamp() + $3 * interval '1 microsecond' AS until),
+			     limited_job AS (
+			         UPDATE delivery_jobs SET next_attempt_at = GREATEST(next_attempt_at, deadline.until)
+			         FROM deadline WHERE id = $1 AND status = 'processing' AND attempts = $2
+			         RETURNING channel, deadline.until
+			     )
+			INSERT INTO delivery_channel_cooldowns (channel, blocked_until)
+			SELECT channel, until FROM limited_job
+			ON CONFLICT (channel) DO UPDATE
+			SET blocked_until = GREATEST(delivery_channel_cooldowns.blocked_until, EXCLUDED.blocked_until)`,
 			message.JobID, message.Attempt, retryAfter.Microseconds())
 		if err != nil {
 			return &ProviderError{Status: 503, Retryable: true}

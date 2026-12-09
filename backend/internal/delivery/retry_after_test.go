@@ -5,11 +5,104 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	"smart-campaign-composer/backend/internal/storage"
 	"smart-campaign-composer/backend/internal/testdb"
 )
+
+func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
+	for _, mode := range []string{"running", "restart", "final attempt"} {
+		t.Run(mode, func(t *testing.T) {
+			dsn := testdb.New(t)
+			db := testdb.Connect(t, dsn)
+			provider := NewMockProvider(db)
+			provider.delay = 0
+			provider.scenario = func(msg Message) mockOutcome {
+				if msg.UserID == "buyer" && (msg.Attempt == 1 || mode == "final attempt") {
+					return mockRateLimited
+				}
+				return mockSuccess
+			}
+			users := append(reliabilityUsers(), fixtureUser{ID: "other", City: "Ankara", SMSConsent: true, EmailConsent: true})
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			type providerCall struct {
+				Message
+				at time.Time
+			}
+			calls := make(chan providerCall, 4)
+			var deadline time.Time
+			send := func(ctx context.Context, msg Message) error {
+				var at time.Time
+				if err := db.QueryRowContext(ctx, `SELECT clock_timestamp()`).Scan(&at); err != nil {
+					t.Error(err)
+					return err
+				}
+				err := provider.Send(ctx, msg)
+				if deadline.IsZero() {
+					var limited *ProviderError
+					if msg.UserID != "buyer" || msg.Channel != "sms" || !errors.As(err, &limited) || limited.Status != 429 {
+						t.Errorf("first call did not return SMS 429: %+v (%v)", msg, err)
+					}
+					deadline = at.Add(2 * time.Second)
+					if mode != "final attempt" {
+						_, _, deadline = readRetryJob(t, db, msg.JobID)
+					}
+					if mode == "restart" {
+						cancel()
+					}
+				}
+				calls <- providerCall{msg, at}
+				return err
+			}
+			worker, mux := testServer(t, db, users, send)
+			first := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted).DeliveryID
+			second := readStatus(t, start(mux, approve(t, mux, strings.Replace(approvalBody, `"istanbul"`, `"ankara"`, 1))), http.StatusAccepted).DeliveryID
+			if mode == "final attempt" {
+				if _, err := db.ExecContext(t.Context(), `UPDATE delivery_jobs SET attempts=2 WHERE delivery_id=$1`, first); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if mode == "restart" {
+				worker.Run(ctx)
+				worker, mux = testServer(t, testdb.Connect(t, dsn), nil, send)
+				if err := worker.Recover(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			runWorker(t, worker)
+			if got := waitForFinished(t, mux, second); got.Sent != 2 {
+				t.Fatalf("second campaign did not send both channels: %+v", got)
+			}
+			got := waitForFinished(t, mux, first)
+			wantCalls := 4
+			if mode == "final attempt" {
+				wantCalls = 3
+				if got.Failed != 1 {
+					t.Fatalf("final attempt did not exhaust the job: %+v", got)
+				}
+			} else if got.Sent != 1 {
+				t.Fatalf("retry did not succeed: %+v", got)
+			}
+			if len(calls) != wantCalls {
+				t.Fatalf("want %d provider calls, got %d", wantCalls, len(calls))
+			}
+			<-calls // First call establishes the deadline.
+			for range wantCalls - 1 {
+				call := <-calls
+				if call.Channel == "sms" && call.at.Before(deadline) {
+					t.Errorf("SMS %s called before channel deadline: %s < %s", call.UserID, call.at, deadline)
+				}
+				if call.Channel == "email" && !call.at.Before(deadline) {
+					t.Errorf("email waited for SMS deadline: %s >= %s", call.at, deadline)
+				}
+			}
+		})
+	}
+}
 
 func TestRetryAfterSurvivesWorkerStop(t *testing.T) {
 	dsn := testdb.New(t)
@@ -144,6 +237,106 @@ func TestMockRateLimitRequiresDurableDeadline(t *testing.T) {
 		t.Fatalf("failed deadline write changed the job: %s, %d attempts, due %s", state, attempts, due)
 	}
 	assertReceiptCount(t, db, 0)
+}
+
+func TestMockRateLimitPreservesChannelDeadline(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	_, msg := reserveSMSForRateLimitTest(t, db)
+	var deadline time.Time
+	if err := db.QueryRowContext(t.Context(), `INSERT INTO delivery_channel_cooldowns (channel, blocked_until)
+		VALUES ('sms', clock_timestamp()+interval '1 minute') RETURNING blocked_until`).Scan(&deadline); err != nil {
+		t.Fatal(err)
+	}
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
+	var limited *ProviderError
+	if err := provider.Send(t.Context(), msg); !errors.As(err, &limited) || limited.Status != 429 {
+		t.Fatalf("expected a rate limit response, got %v", err)
+	}
+	var got time.Time
+	if err := db.QueryRowContext(t.Context(), `SELECT blocked_until FROM delivery_channel_cooldowns WHERE channel='sms'`).Scan(&got); err != nil || !got.Equal(deadline) {
+		t.Fatalf("channel deadline changed: got %s, want %s (%v)", got, deadline, err)
+	}
+}
+
+func TestMockRateLimitRollsBackIfChannelWriteFails(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	_, msg := reserveSMSForRateLimitTest(t, db)
+	_, _, deadline := readRetryJob(t, db, msg.JobID)
+	if _, err := db.ExecContext(t.Context(), `ALTER TABLE delivery_channel_cooldowns ADD CONSTRAINT reject_sms_cooldown CHECK (channel <> 'sms')`); err != nil {
+		t.Fatal(err)
+	}
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
+	var unavailable *ProviderError
+	if err := provider.Send(t.Context(), msg); !errors.As(err, &unavailable) || unavailable.Status != 503 || !unavailable.Retryable || unavailable.RetryAfter != 0 {
+		t.Fatalf("expected retryable storage error, got %v", err)
+	}
+	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "processing" || attempts != 1 || !due.Equal(deadline) {
+		t.Fatalf("failed channel write changed the job: %s, %d attempts, due %s", state, attempts, due)
+	}
+	assertReceiptCount(t, db, 0)
+}
+
+func TestNon429OutcomesLeaveChannelOpen(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	_, msg := reserveSMSForRateLimitTest(t, db)
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	provider.scenario = func(Message) mockOutcome { return mockTemporaryFailure }
+	var unavailable *ProviderError
+	if err := provider.Send(t.Context(), msg); !errors.As(err, &unavailable) || unavailable.Status != 503 {
+		t.Fatalf("expected temporary failure, got %v", err)
+	}
+	provider.scenario = nil
+	if err := provider.Send(t.Context(), msg); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM delivery_channel_cooldowns`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("non-429 response created a cooldown: %d (%v)", count, err)
+	}
+}
+
+func TestChannelCooldownMigrationPreservesQueue(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if _, err := db.ExecContext(t.Context(), `DROP TABLE delivery_channel_cooldowns; DELETE FROM schema_migrations WHERE version=13;`); err != nil {
+		t.Fatal(err)
+	}
+	provider := NewMockProvider(db)
+	provider.delay = 0
+	worker, mux := testServer(t, db, reliabilityUsers(), provider.Send)
+	readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
+	var msg Message
+	if err := db.QueryRowContext(t.Context(), `SELECT id, recipient_id, channel, subject, body FROM delivery_jobs`).Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body); err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := worker.reserveAttempt(t.Context(), msg.JobID)
+	if err != nil || attempt != 1 {
+		t.Fatalf("expected first attempt, got %d (%v)", attempt, err)
+	}
+	msg.Attempt = attempt
+	if err := provider.Send(t.Context(), msg); err != nil {
+		t.Fatal(err)
+	}
+	_, _, deadline := readRetryJob(t, db, msg.JobID)
+	for range 2 {
+		if err := storage.Migrate(t.Context(), db); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if state, attempts, due := readRetryJob(t, db, msg.JobID); state != "processing" || attempts != 1 || !due.Equal(deadline) {
+		t.Fatalf("upgrade changed the existing job: %s, %d attempts, due %s", state, attempts, due)
+	}
+	if err := worker.Recover(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if state, _, _ := readRetryJob(t, db, msg.JobID); state != "sent" {
+		t.Fatalf("upgrade lost the accepted state: %s", state)
+	}
+	assertReceiptCount(t, db, 1)
 }
 
 func reserveSMSForRateLimitTest(t *testing.T, db *sql.DB) (*Handler, Message) {

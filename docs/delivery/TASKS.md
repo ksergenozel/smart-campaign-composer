@@ -1,10 +1,8 @@
 # Gönderim görevleri
 
-## Etkin görev
-
-- [ ] `429` sonrasında yalnız etkilenen kanalı `Retry-After` boyunca beklet ve yeniden başlatmada süreyi koru. [Plan](PLAN.md#kanal-bazlı-429-beklemesi).
-
 ## Tamamlananlar
+
+- [x] `429` sonrasında yalnız etkilenen kanalı `Retry-After` boyunca beklet ve yeniden başlatmada süreyi koru. [Doğrulama](PLAN.md#kanal-bazlı-429-beklemesi).
 
 - [x] Gerçek API süreci planlanan anda kapalıyken zamanlanmış gönderimin kurtarıldığını doğrula. [Kanıt](PLAN.md#plan-saati-api-kapalıyken-geçerse).
 
