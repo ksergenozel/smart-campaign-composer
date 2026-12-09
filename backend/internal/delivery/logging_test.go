@@ -37,6 +37,7 @@ func TestCampaignLogsContainOnlyOperationalMetadata(t *testing.T) {
 	var logs logBuffer
 	logger := slog.New(slog.NewJSONHandler(&logs, nil)).With("service", "api")
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(msg Message) mockOutcome {
 		if msg.Channel == "sms" && msg.Attempt == 1 {

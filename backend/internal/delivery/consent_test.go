@@ -25,6 +25,7 @@ func TestWorkerRechecksQueuedChannelEligibility(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			db := testdb.Connect(t, testdb.New(t))
 			provider := NewMockProvider(db)
+			provider.variableDelay = false
 			provider.delay = 0
 			var calls atomic.Int32
 			worker, mux := testServer(t, db, []fixtureUser{
@@ -68,6 +69,7 @@ func TestWorkerRechecksQueuedChannelEligibility(t *testing.T) {
 func TestWorkerRechecksConsentBeforeRetry(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(msg Message) mockOutcome {
 		if msg.Channel == "sms" && msg.Attempt == 1 {
@@ -100,9 +102,7 @@ func TestWorkerRechecksConsentBeforeRetry(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("email did not start while SMS was waiting for retry")
 	}
-	if got := status(t, mux, id).JobCounts; got != (JobCounts{Processing: 1, Retrying: 1}) {
-		t.Fatalf("want a pending SMS retry and processing email, got %+v", got)
-	}
+	waitForStatus(t, mux, Status{DeliveryID: id, JobCounts: JobCounts{Processing: 1, Retrying: 1}})
 	setBuyerSMSConsent(t, db, false)
 	close(releaseEmail)
 	want := Status{DeliveryID: id, JobCounts: JobCounts{Sent: 1, Skipped: 1}}
@@ -125,6 +125,7 @@ func TestWorkerRechecksConsentBeforeRetry(t *testing.T) {
 func TestWorkerKeepsAcceptedDeliveryAfterConsentRevocation(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockLostResponse }
 	ctx, cancel := context.WithCancel(t.Context())

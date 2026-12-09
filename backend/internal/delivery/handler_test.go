@@ -55,15 +55,18 @@ func TestStartQueuesOnlyConsentingMatchesFromApprovedSnapshot(t *testing.T) {
 	}
 	close(release)
 	waitForStatus(t, mux, Status{DeliveryID: initial.DeliveryID, JobCounts: JobCounts{Sent: 2}})
-	for _, want := range []Message{
-		{UserID: "email-user", Channel: "email", Subject: "Approved subject", Body: "Approved body"},
-		{UserID: "sms-user", Channel: "sms", Body: "Approved SMS"},
-	} {
+	wants := map[string]Message{
+		"email": {UserID: "email-user", Channel: "email", Subject: "Approved subject", Body: "Approved body"},
+		"sms":   {UserID: "sms-user", Channel: "sms", Body: "Approved SMS"},
+	}
+	for range 2 {
 		select {
 		case got := <-sent:
 			if got.JobID <= 0 {
 				t.Fatalf("missing delivery key: %+v", got)
 			}
+			want := wants[got.Channel]
+			delete(wants, got.Channel)
 			want.JobID = got.JobID
 			want.Attempt = 1
 			if got != want {

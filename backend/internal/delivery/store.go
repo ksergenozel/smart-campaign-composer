@@ -217,6 +217,12 @@ func (h *Handler) nextJob(ctx context.Context, smsReady, emailReady bool) (Messa
 		      SELECT 1 FROM delivery_channel_cooldowns c
 		      WHERE c.channel = j.channel AND c.blocked_until > clock_timestamp()
 		  )
+		  AND NOT EXISTS (
+		      SELECT 1 FROM delivery_jobs active
+		      WHERE active.status = 'processing' AND active.channel = j.channel
+		        AND active.recipient_id = j.recipient_id
+		        AND active.subject COLLATE "C" = j.subject AND active.body COLLATE "C" = j.body
+		  )
 		ORDER BY j.id LIMIT 1`, smsReady, emailReady).
 		Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body)
 	return msg, err
@@ -242,6 +248,10 @@ func (h *Handler) reserveAttempt(ctx context.Context, id int64) (int, error) {
 		                           ELSE j.next_attempt_at END
 		FROM candidate c
 		WHERE j.id = c.id AND j.status = 'queued' AND j.attempts < 3
+		  AND NOT EXISTS (
+		      SELECT 1 FROM delivery_channel_cooldowns cooldown
+		      WHERE cooldown.channel = j.channel AND cooldown.blocked_until > clock_timestamp()
+		  )
 		RETURNING CASE WHEN c.eligible THEN j.attempts ELSE 0 END, j.attempts, j.channel`, id).Scan(&attempt, &attempts, &channel)
 	if err == nil && attempt == 0 {
 		h.logJobFinished(ctx, id, channel, "skipped", attempts)

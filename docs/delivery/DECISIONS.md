@@ -46,9 +46,9 @@ Bkz. [Karar haritası ve kayıt biçimi](../DECISIONS.md).
 
 **Durum:** Kabul edildi.
 
-**Seçim ve gerekçe:** Sağlayıcı çağrısından önce ayrılan denemeyi ve en erken tekrar zamanını tek iş kaydına yaz. Geçici hatada 1 ve 2 saniye bekle; `429` daha uzun bekleme istiyorsa bu süreyi kaydet. Yeniden başlatmada önce kabul kaydına bak, sonra kalan bütçeyi kullan. Yeni işçi ilk çağrıdan önce bir saniye bekler; çağrılar tamamlandıktan sonra aynı kanalda en az 10 ms ara verir. Böylece tek işçiyle çağrı sınırı yeniden başlatmada da korunur.
+**Seçim ve gerekçe:** Sağlayıcı çağrısından önce ayrılan denemeyi ve en erken tekrar zamanını tek iş kaydına yaz. Geçici hatada 1 ve 2 saniye bekle; `429` daha uzun bekleme istiyorsa bu süreyi kaydet. Yeniden başlatmada önce kabul kaydına bak, sonra kalan bütçeyi kullan. Tek API süreci, kanal başına ayrı dispatcher ve en fazla 32 devam eden çağrı kullanır. Son 100 çağrı başlangıcını kanal içinde tut ve kayan bir saniyelik üst sınırı aşma. Başlangıçları yay; 10 ms sabit aralık üzerine PostgreSQL sorgu süresi eklemek yerine halka pencereyi sınırın kaynağı olarak kullan. İşçi açılışta ve toparlanma sonrasında bir saniye bekler. Toparlanmadan önce devam eden çağrılar biter.
 
-**Alternatif ve bedeli:** Sayacı yalnızca çağrıdan sonra artırmak, belirsiz bir kapanmada üç çağrı sınırını aşabilir. Önceden ayırmak, çağrı başlamadan kapanırsa bir hakkı tüketebilir. Kalıcı hız sayacı, birden fazla işçi için gerekli olabilir; şu an tek işçinin bir saniye beklemesi daha basit ve güvenli.
+**Alternatif ve bedeli:** Sayacı yalnızca çağrıdan sonra artırmak, belirsiz bir kapanmada üç çağrı sınırını aşabilir. Önceden ayırmak, çağrı başlamadan kapanırsa bir hakkı tüketebilir. Süreçler arası hız sayacı ve iş sahipliği, birden fazla API süreci için gerekir; mevcut yapıda ayrı kanal dispatcher’ları yalnız tek süreçte çalışır.
 
 ## Kanal uygunluğunu her denemede yeniden denetle
 

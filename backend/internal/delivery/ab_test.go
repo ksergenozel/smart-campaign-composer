@@ -94,6 +94,7 @@ func TestABAssignmentSurvivesRestartAndRetry(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	if err := provider.ConfigureScenario("retry-and-reject"); err != nil {
 		t.Fatal(err)
@@ -132,6 +133,7 @@ func TestABAssignmentSurvivesRestartAndRetry(t *testing.T) {
 	}
 	secondDB := testdb.Connect(t, dsn)
 	restartedProvider := NewMockProvider(secondDB)
+	restartedProvider.variableDelay = false
 	restartedProvider.delay = 0
 	calls := make(chan Message, 1)
 	worker, restarted := testServer(t, secondDB, nil, func(ctx context.Context, m Message) error { calls <- m; return restartedProvider.Send(ctx, m) })
@@ -195,6 +197,7 @@ func abCounts(t *testing.T, r *httptest.ResponseRecorder) map[string]JobCounts {
 func TestABVariantDoesNotBypassDeduplication(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	worker, mux := testServer(t, db, []fixtureUser{{ID: "only", City: "İstanbul", AddedToCartAt: fixtureTime, SMSConsent: true}}, provider.Send)
 	first := readStatus(t, start(mux, approve(t, mux, approvalBody)), 202)

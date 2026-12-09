@@ -19,6 +19,7 @@ func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
 			dsn := testdb.New(t)
 			db := testdb.Connect(t, dsn)
 			provider := NewMockProvider(db)
+			provider.variableDelay = false
 			provider.delay = 0
 			provider.scenario = func(msg Message) mockOutcome {
 				if msg.UserID == "buyer" && (msg.Attempt == 1 || mode == "final attempt") {
@@ -42,7 +43,7 @@ func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
 					return err
 				}
 				err := provider.Send(ctx, msg)
-				if deadline.IsZero() {
+				if msg.UserID == "buyer" && (mode == "final attempt" || msg.Attempt == 1) {
 					var limited *ProviderError
 					if msg.UserID != "buyer" || msg.Channel != "sms" || !errors.As(err, &limited) || limited.Status != 429 {
 						t.Errorf("first call did not return SMS 429: %+v (%v)", msg, err)
@@ -50,6 +51,9 @@ func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
 					deadline = at.Add(2 * time.Second)
 					if mode != "final attempt" {
 						_, _, deadline = readRetryJob(t, db, msg.JobID)
+					}
+					if _, updateErr := db.ExecContext(ctx, `UPDATE delivery_jobs SET next_attempt_at=clock_timestamp() WHERE recipient_id='other' AND channel='sms'`); updateErr != nil {
+						t.Error(updateErr)
 					}
 					if mode == "restart" {
 						cancel()
@@ -61,6 +65,9 @@ func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
 			worker, mux := testServer(t, db, users, send)
 			first := readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted).DeliveryID
 			second := readStatus(t, start(mux, approve(t, mux, strings.Replace(approvalBody, `"istanbul"`, `"ankara"`, 1))), http.StatusAccepted).DeliveryID
+			if _, err := db.ExecContext(t.Context(), `UPDATE delivery_jobs SET next_attempt_at=clock_timestamp()+interval '1 minute' WHERE recipient_id='other' AND channel='sms'`); err != nil {
+				t.Fatal(err)
+			}
 			if mode == "final attempt" {
 				if _, err := db.ExecContext(t.Context(), `UPDATE delivery_jobs SET attempts=2 WHERE delivery_id=$1`, first); err != nil {
 					t.Fatal(err)
@@ -90,10 +97,9 @@ func TestRetryAfterPausesOnlyAffectedChannel(t *testing.T) {
 			if len(calls) != wantCalls {
 				t.Fatalf("want %d provider calls, got %d", wantCalls, len(calls))
 			}
-			<-calls // First call establishes the deadline.
-			for range wantCalls - 1 {
+			for range wantCalls {
 				call := <-calls
-				if call.Channel == "sms" && call.at.Before(deadline) {
+				if call.Channel == "sms" && (call.UserID != "buyer" || call.Attempt == 2) && call.at.Before(deadline) {
 					t.Errorf("SMS %s called before channel deadline: %s < %s", call.UserID, call.at, deadline)
 				}
 				if call.Channel == "email" && !call.at.Before(deadline) {
@@ -108,6 +114,7 @@ func TestRetryAfterSurvivesWorkerStop(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	if err := provider.ConfigureScenario("retry-and-reject"); err != nil {
 		t.Fatal(err)
@@ -153,6 +160,7 @@ func TestRetryAfterSurvivesWorkerStop(t *testing.T) {
 
 	restartedDB := testdb.Connect(t, dsn)
 	restartedProvider := NewMockProvider(restartedDB)
+	restartedProvider.variableDelay = false
 	restartedProvider.delay = 0
 	if err := restartedProvider.ConfigureScenario("retry-and-reject"); err != nil {
 		t.Fatal(err)
@@ -196,6 +204,7 @@ func TestRetryResultDoesNotShortenPersistedDeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
 	var limited *ProviderError
@@ -227,6 +236,7 @@ func TestMockRateLimitRequiresDurableDeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
 	var unavailable *ProviderError
@@ -248,6 +258,7 @@ func TestMockRateLimitPreservesChannelDeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
 	var limited *ProviderError
@@ -268,6 +279,7 @@ func TestMockRateLimitRollsBackIfChannelWriteFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockRateLimited }
 	var unavailable *ProviderError
@@ -284,6 +296,7 @@ func TestNon429OutcomesLeaveChannelOpen(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	_, msg := reserveSMSForRateLimitTest(t, db)
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockTemporaryFailure }
 	var unavailable *ProviderError
@@ -306,6 +319,7 @@ func TestChannelCooldownMigrationPreservesQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	worker, mux := testServer(t, db, reliabilityUsers(), provider.Send)
 	readStatus(t, start(mux, approve(t, mux, approvalBody)), http.StatusAccepted)
@@ -313,11 +327,10 @@ func TestChannelCooldownMigrationPreservesQueue(t *testing.T) {
 	if err := db.QueryRowContext(t.Context(), `SELECT id, recipient_id, channel, subject, body FROM delivery_jobs`).Scan(&msg.JobID, &msg.UserID, &msg.Channel, &msg.Subject, &msg.Body); err != nil {
 		t.Fatal(err)
 	}
-	attempt, err := worker.reserveAttempt(t.Context(), msg.JobID)
-	if err != nil || attempt != 1 {
-		t.Fatalf("expected first attempt, got %d (%v)", attempt, err)
+	if _, err := db.ExecContext(t.Context(), `UPDATE delivery_jobs SET status='processing', attempts=1 WHERE id=$1`, msg.JobID); err != nil {
+		t.Fatal(err)
 	}
-	msg.Attempt = attempt
+	msg.Attempt = 1
 	if err := provider.Send(t.Context(), msg); err != nil {
 		t.Fatal(err)
 	}

@@ -82,6 +82,7 @@ func TestMetricsCountPersistedJobs(t *testing.T) {
 func TestTrackingShowsRetryThenTerminalOutcomes(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	entered, release := make(chan struct{}), make(chan struct{})
 	var attempted bool
@@ -137,7 +138,7 @@ func TestTrackingShowsRetryThenTerminalOutcomes(t *testing.T) {
 			time.Sleep(20 * time.Millisecond)
 		}
 	}
-	assertCounts(`{"queued":1,"processing":1,"retrying":0,"sent":0,"failed":0,"uncertain":0,"skipped":0}`)
+	assertCounts(`{"queued":0,"processing":1,"retrying":0,"sent":0,"failed":1,"uncertain":0,"skipped":0}`)
 	close(release)
 	assertCounts(`{"queued":0,"processing":0,"retrying":1,"sent":0,"failed":1,"uncertain":0,"skipped":0}`)
 	assertCounts(`{"queued":0,"processing":0,"retrying":0,"sent":1,"failed":1,"uncertain":0,"skipped":0}`)

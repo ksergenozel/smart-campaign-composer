@@ -4,111 +4,146 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sync"
 	"time"
 )
 
-func (h *Handler) Run(ctx context.Context) {
-	// A full quiet window prevents a new worker from overlapping the old rate window.
-	if wait(ctx, time.Second) != nil {
-		return
-	}
-	var smsAfter, emailAfter time.Time
-	recovering := false
-	for ctx.Err() == nil {
-		if recovering {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Second):
-			}
-			if err := h.Recover(ctx); err != nil {
-				continue
-			}
-			recovering = false
-		}
-		now := time.Now()
-		smsReady, emailReady := !now.Before(smsAfter), !now.Before(emailAfter)
-		message, err := h.nextJob(ctx, smsReady, emailReady)
-		if errors.Is(err, sql.ErrNoRows) {
-			pause := 100 * time.Millisecond
-			if !smsReady {
-				pause = min(pause, time.Until(smsAfter))
-			}
-			if !emailReady {
-				pause = min(pause, time.Until(emailAfter))
-			}
-			if wait(ctx, pause) != nil {
-				return
-			}
-			continue
-		}
-		if err != nil {
-			if ctx.Err() != nil {
-				return
-			}
-			h.logger.ErrorContext(ctx, "delivery job claim failed; recovering queue")
-			recovering = true
-			continue
-		}
+const channelConcurrency = 32
 
-		state, err := h.acceptedStatus(ctx, message)
+func (h *Handler) Run(ctx context.Context) {
+	for wait(ctx, time.Second) == nil {
+		dispatch, stop := context.WithCancel(ctx)
+		var channels sync.WaitGroup
+		for _, channel := range []string{"sms", "email"} {
+			channels.Go(func() { h.dispatchChannel(dispatch, ctx, channel, stop) })
+		}
+		channels.Wait()
+		stop()
+		if ctx.Err() != nil {
+			return
+		}
+		// No live call can still own a processing job during recovery.
+		for h.Recover(ctx) != nil {
+			if wait(ctx, time.Second) != nil {
+				return
+			}
+		}
+	}
+}
+
+func (h *Handler) dispatchChannel(dispatch, ctx context.Context, channel string, stop context.CancelFunc) {
+	var calls sync.WaitGroup
+	defer calls.Wait()
+	slots := make(chan struct{}, channelConcurrency)
+	var next time.Time
+	var starts [100]time.Time
+	cursor := 0
+	for dispatch.Err() == nil {
+		select {
+		case slots <- struct{}{}:
+		case <-dispatch.Done():
+			return
+		}
+		message, err := h.nextJob(dispatch, channel == "sms", channel == "email")
+		if errors.Is(err, sql.ErrNoRows) {
+			<-slots
+			if wait(dispatch, 20*time.Millisecond) != nil {
+				return
+			}
+			continue
+		}
 		if err != nil {
-			if ctx.Err() == nil {
+			if dispatch.Err() == nil {
+				h.logger.ErrorContext(ctx, "delivery job claim failed; recovering queue")
+			}
+			stop()
+			return
+		}
+		state, err := h.acceptedStatus(dispatch, message)
+		if err != nil {
+			if dispatch.Err() == nil {
 				h.logger.ErrorContext(ctx, "delivery receipt lookup failed; recovering queue")
 			}
-			recovering = true
+			stop()
+			return
+		}
+		if state != "" {
+			<-slots
+			if !h.recordAttempt(ctx, message.JobID, state, 0) {
+				stop()
+				return
+			}
 			continue
 		}
-		var delay time.Duration
-		if state == "" {
-			attempt, err := h.reserveAttempt(ctx, message.JobID)
-			if err != nil {
-				if ctx.Err() == nil {
-					h.logger.ErrorContext(ctx, "delivery attempt reservation failed; recovering queue")
-				}
-				recovering = true
-				continue
+		// Smooth starts without accumulating credit; the ring enforces the sliding ceiling.
+		ready := next
+		if oldest := starts[cursor]; !oldest.IsZero() && oldest.Add(time.Second+time.Millisecond).After(ready) {
+			ready = oldest.Add(time.Second + time.Millisecond)
+		}
+		if delay := time.Until(ready); delay > 0 && wait(dispatch, delay) != nil {
+			return
+		}
+		attempt, err := h.reserveAttempt(dispatch, message.JobID)
+		if errors.Is(err, sql.ErrNoRows) {
+			<-slots
+			continue // A channel cooldown may have begun since selection.
+		}
+		if err != nil {
+			if dispatch.Err() == nil {
+				h.logger.ErrorContext(ctx, "delivery attempt reservation failed; recovering queue")
 			}
-			if attempt == 0 {
-				continue
-			}
-			message.Attempt = attempt
+			stop()
+			return
+		}
+		if attempt == 0 {
+			<-slots
+			continue
+		}
+		message.Attempt = attempt
+		started := make(chan time.Time, 1)
+		calls.Go(func() {
+			defer func() { <-slots }()
 			callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			// The dispatcher cannot issue the next call until this goroutine reaches the call boundary.
+			started <- time.Now()
 			sendErr := h.send(callCtx, message)
 			cancel()
-			// Pace from completion so actual call starts are always at least 10 ms apart.
-			next := time.Now().Add(10 * time.Millisecond)
-			if message.Channel == "sms" {
-				smsAfter = next
-			} else {
-				emailAfter = next
-			}
 			if ctx.Err() != nil {
 				return
 			}
-			state, delay = attemptResult(attempt, sendErr)
+			state, delay := attemptResult(attempt, sendErr)
 			if state == "failed" && sendErr != nil {
 				accepted, err := h.acceptedStatus(ctx, message)
 				if err != nil {
 					if ctx.Err() == nil {
 						h.logger.ErrorContext(ctx, "final delivery receipt lookup failed; recovering queue")
 					}
-					recovering = true
-					continue
+					stop()
+					return
 				}
 				if accepted != "" {
 					state = accepted
 				}
 			}
-		}
-		if err := h.finishAttempt(ctx, message.JobID, state, delay); err != nil {
-			if ctx.Err() != nil {
-				return
+			if !h.recordAttempt(ctx, message.JobID, state, delay) {
+				stop()
 			}
-			h.logger.ErrorContext(ctx, "delivery result write failed; recovering queue")
-			recovering = true
-		}
+		})
+		at := <-started
+		starts[cursor] = at
+		cursor = (cursor + 1) % len(starts)
+		next = at.Add(4 * time.Millisecond)
 	}
+}
+
+func (h *Handler) recordAttempt(ctx context.Context, id int64, state string, delay time.Duration) bool {
+	if err := h.finishAttempt(ctx, id, state, delay); err != nil {
+		if ctx.Err() == nil {
+			h.logger.ErrorContext(ctx, "delivery result write failed; recovering queue")
+		}
+		return false
+	}
+	return true
 }
 
 func attemptResult(attempt int, err error) (string, time.Duration) {

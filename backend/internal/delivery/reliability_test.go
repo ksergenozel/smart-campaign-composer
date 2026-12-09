@@ -8,8 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,6 +22,7 @@ import (
 func TestAcceptedContentIsSkippedAcrossApprovals(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	worker, mux := testServer(t, db, []fixtureUser{
 		{ID: "buyer", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true, SMSConsent: true},
@@ -56,6 +59,7 @@ func TestQueuedPersonalizedContentStaysFixedAndDeduplicates(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	observed := make(chan Message, 6)
 	var retried bool
@@ -148,6 +152,7 @@ func TestProviderAcceptanceIsIdempotent(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockLostResponse }
 	_, mux := testServer(t, db, []fixtureUser{
@@ -162,6 +167,7 @@ func TestProviderAcceptanceIsIdempotent(t *testing.T) {
 		t.Fatalf("expected lost response: %v", err)
 	}
 	restarted := NewMockProvider(testdb.Connect(t, dsn))
+	restarted.variableDelay = false
 	restarted.delay = 0
 	if err := restarted.Send(t.Context(), message); err != nil {
 		t.Fatal(err)
@@ -193,6 +199,7 @@ func TestRetriesHonorBackoffAndLimit(t *testing.T) {
 func TestMockProvider429DoesNotBlockReadyEmail(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	var smsAttempts int
 	provider.scenario = func(msg Message) mockOutcome {
@@ -224,7 +231,11 @@ func TestMockProvider429DoesNotBlockReadyEmail(t *testing.T) {
 	if len(calls) != 3 {
 		t.Fatalf("want three calls, got %d", len(calls))
 	}
-	first, email, retry := <-calls, <-calls, <-calls
+	first, email := <-calls, <-calls
+	if first.channel == "email" {
+		first, email = email, first
+	}
+	retry := <-calls
 	var limited *ProviderError
 	if first.channel != "sms" || !errors.As(first.err, &limited) || limited.Status != 429 || limited.RetryAfter != 2*time.Second {
 		t.Fatalf("missing 429 from mock: %+v", first)
@@ -238,6 +249,7 @@ func TestMockProvider429DoesNotBlockReadyEmail(t *testing.T) {
 func TestPermanentRejectionDoesNotSuppressLaterApprovedMessage(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	outcomes := make(chan mockOutcome, 1)
 	outcomes <- mockRejected
@@ -266,6 +278,7 @@ func TestRetriesSurviveRestart(t *testing.T) {
 	dsn := testdb.New(t)
 	db := testdb.Connect(t, dsn)
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
 	provider.scenario = func(Message) mockOutcome { return mockLostResponse }
 	_, mux := testServer(t, db, reliabilityUsers(), provider.Send)
@@ -328,11 +341,11 @@ func TestChannelRateLimit(t *testing.T) {
 	}
 	users = append(users, fixtureUser{ID: "last-email", City: "İstanbul", AddedToCartAt: fixtureTime, EmailConsent: true})
 	provider := NewMockProvider(db)
+	provider.variableDelay = false
 	provider.delay = 0
-	firstSMS := true
+	var firstSMS atomic.Bool
 	provider.scenario = func(msg Message) mockOutcome {
-		if msg.Channel == "sms" && firstSMS {
-			firstSMS = false
+		if msg.Channel == "sms" && firstSMS.CompareAndSwap(false, true) {
 			return mockTemporaryFailure
 		}
 		return mockSuccess
@@ -366,6 +379,7 @@ func TestChannelRateLimit(t *testing.T) {
 		byChannel[call.channel] = append(byChannel[call.channel], call)
 	}
 	for channel, events := range byChannel {
+		sort.Slice(events, func(i, j int) bool { return events[i].at.Before(events[j].at) })
 		for i := 100; i < len(events); i++ {
 			if events[i].at.Sub(events[i-100].at) < time.Second {
 				t.Fatalf("over 100 %s calls in one second", channel)

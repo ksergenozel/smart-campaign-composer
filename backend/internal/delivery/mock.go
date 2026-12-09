@@ -30,14 +30,15 @@ func (e *ProviderError) Error() string {
 }
 
 type MockProvider struct {
-	db       *sql.DB
-	delay    time.Duration
-	scenario func(Message) mockOutcome
-	random   bool
+	db            *sql.DB
+	delay         time.Duration
+	variableDelay bool
+	scenario      func(Message) mockOutcome
+	random        bool
 }
 
 func NewMockProvider(db *sql.DB) *MockProvider {
-	return &MockProvider{db: db, delay: 600 * time.Millisecond}
+	return &MockProvider{db: db, variableDelay: true}
 }
 
 // ConfigureScenario selects the mock behavior before starting the worker.
@@ -75,6 +76,9 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 	delay, outcome := p.delay, mockSuccess
 	if p.random {
 		delay, outcome = randomMockResult(message)
+	} else if p.variableDelay {
+		hash := mockHash(message)
+		delay = time.Duration(50+binary.LittleEndian.Uint32(hash[4:8])%251) * time.Millisecond
 	}
 	if err := wait(ctx, delay); err != nil {
 		return err
@@ -120,11 +124,15 @@ func (p *MockProvider) Send(ctx context.Context, message Message) error {
 }
 
 // Base the simulated result on the persisted job and attempt, not call order.
-func randomMockResult(message Message) (time.Duration, mockOutcome) {
+func mockHash(message Message) [sha256.Size]byte {
 	var key [16]byte
 	binary.LittleEndian.PutUint64(key[:8], uint64(message.JobID))
 	binary.LittleEndian.PutUint64(key[8:], uint64(message.Attempt))
-	hash := sha256.Sum256(key[:])
+	return sha256.Sum256(key[:])
+}
+
+func randomMockResult(message Message) (time.Duration, mockOutcome) {
+	hash := mockHash(message)
 	slot := binary.LittleEndian.Uint32(hash[:4]) % 100
 	delay := time.Duration(200+binary.LittleEndian.Uint32(hash[4:8])%701) * time.Millisecond
 	switch {

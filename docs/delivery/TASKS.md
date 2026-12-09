@@ -1,10 +1,8 @@
 # Gönderim görevleri
 
-## Etkin görev
-
-- [ ] Kanal başına sınırlı paralel gönderimi güvenlik regresyonları ve Compose ölçümüyle doğrula. [Plan](PLAN.md#kanal-başına-sınırlı-paralel-gönderim).
-
 ## Tamamlananlar
+
+- [x] Kanal başına sınırlı paralel gönderimi güvenlik regresyonları ve Compose ölçümüyle doğrula. [Kanıt](PLAN.md#kanal-başına-sınırlı-paralel-gönderim).
 
 - [x] `429` sonrasında yalnız etkilenen kanalı `Retry-After` boyunca beklet ve yeniden başlatmada süreyi koru. [Doğrulama](PLAN.md#kanal-bazlı-429-beklemesi).
 
