@@ -33,16 +33,14 @@ type ChannelCounts struct {
 }
 
 type LanguageCount struct {
-	Language *string `json:"language"`
+	Language   *string `json:"language"`
+	MatchCount int     `json:"match_count"`
 	ChannelCounts
 }
 
 func CountByLanguage(recipients []Recipient) []LanguageCount {
 	counts := make(map[string]*LanguageCount)
 	for _, recipient := range recipients {
-		if !recipient.SMS && !recipient.Email {
-			continue
-		}
 		language := recipient.Language
 		count := counts[language]
 		if count == nil {
@@ -52,6 +50,7 @@ func CountByLanguage(recipients []Recipient) []LanguageCount {
 			}
 			counts[language] = count
 		}
+		count.MatchCount++
 		if recipient.SMS {
 			count.SMS++
 		}

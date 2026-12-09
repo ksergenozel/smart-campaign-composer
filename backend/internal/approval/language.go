@@ -134,6 +134,9 @@ func (r Routing) routes(users []audience.Recipient) ([]LanguageRoute, error) {
 	counts := audience.CountByLanguage(users)
 	result := make([]LanguageRoute, 0, len(counts))
 	for _, count := range counts {
+		if count.SMS == 0 && count.Email == 0 {
+			continue
+		}
 		language := ""
 		if count.Language != nil {
 			language = *count.Language

@@ -2,6 +2,12 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Dil dağılımını ve gönderim kararını birleştir
+
+- Kırmızı: gerçek PostgreSQL önizlemesi izinsiz kişiyi dil dağılımında ve tekil kişi sayısında göstermeli. Chromium, seçim tablosunu ve değişen üretim özetini doğrulamalı.
+- Yeşil: `preview.go` ortak gruplamada tekil kişi sayısını çıkarır; onay mevcut uygun grupları yönlendirir. `LanguageSelection.vue` tek tablo, kalan gruplar için görünür seçimler ve canlı özet sunar.
+- Doğrulama: PostgreSQL testi önce uygun kanalı olmayan dil grubunun kaybolduğunu, Chromium önce dil özetinin bulunmadığını gösterdi. `make check` ve `make test-browser` geçti. Tarayıcı seçilmeyenlere gönderme ve yedek dil seçimlerini, bilinmeyenlerin sayaçlara eklenip çıkarılmasını ve 44 mock gönderimi doğruladı.
+
 ## Kanal kitlesi büyürse yeniden önizle
 
 - Kırmızı: gerçek önizleme ve PostgreSQL ile önce SMS, sonra e-posta artışını onay ve başlatmada üret. Her artışta 409, küçülmede başarılı gönderim ve kayıtlı gönderime dönüş bekle.

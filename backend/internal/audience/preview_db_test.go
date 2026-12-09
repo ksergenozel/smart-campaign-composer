@@ -96,8 +96,8 @@ func TestPreviewCountsByPreferredLanguage(t *testing.T) {
 	for _, tc := range []struct {
 		brief, want string
 	}{
-		{"Ankara'daki kullanıcılara kısa bir tanıtım gönder.", `[]`},
-		{"İstanbul test grubu", `[{"language":"es","sms_eligible_count":1,"email_eligible_count":0},{"language":"fr","sms_eligible_count":1,"email_eligible_count":0},{"language":"it","sms_eligible_count":0,"email_eligible_count":1},{"language":"tr","sms_eligible_count":1,"email_eligible_count":1},{"language":null,"sms_eligible_count":0,"email_eligible_count":1}]`},
+		{"Ankara'daki kullanıcılara kısa bir tanıtım gönder.", `[{"language":"en","match_count":1,"sms_eligible_count":0,"email_eligible_count":0}]`},
+		{"İstanbul test grubu", `[{"language":"de","match_count":1,"sms_eligible_count":0,"email_eligible_count":0},{"language":"es","match_count":1,"sms_eligible_count":1,"email_eligible_count":0},{"language":"fr","match_count":1,"sms_eligible_count":1,"email_eligible_count":0},{"language":"it","match_count":1,"sms_eligible_count":0,"email_eligible_count":1},{"language":"tr","match_count":1,"sms_eligible_count":1,"email_eligible_count":1},{"language":null,"match_count":1,"sms_eligible_count":0,"email_eligible_count":1}]`},
 	} {
 		generate := func(ctx context.Context, brief string) ([]byte, error) {
 			if brief == "İstanbul test grubu" {

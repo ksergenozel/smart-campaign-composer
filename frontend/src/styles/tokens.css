@@ -115,6 +115,18 @@ main.app-shell {
   text-decoration: none;
   font-weight: 650;
 }
+.language-table-wrap {
+  overflow-x: auto;
+}
+.language-plan-table caption {
+  text-align: left;
+  font-weight: 700;
+}
+.language-plan-table td label {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-inline-end: 0.5rem;
+}
 .variant-delivery caption {
   text-align: left;
   font-weight: 750;

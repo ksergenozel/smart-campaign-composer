@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import type { LanguageCount } from '../api/audience'
 import {
+  channelEligible,
   deliveryLanguage,
+  generationTargets,
   languageLabel,
   languages,
   routedChannelCounts,
@@ -11,27 +13,25 @@ import {
 
 const props = defineProps<{ groups: LanguageCount[]; routing: Routing }>()
 const emit = defineEmits<{ change: [routing: Routing] }>()
-const directChoices = computed(() =>
-  props.groups
-    .map((group) => group.language)
-    .filter(
-      (language): language is string =>
-        language !== null && Object.hasOwn(languages, language),
-    ),
+const known = computed(() =>
+  props.groups.filter(({ language }) => language !== null),
 )
-const singleDirect = computed(
-  () => props.groups.length === 1 && directChoices.value.length === 1,
+const unknown = computed(() =>
+  props.groups.find(({ language }) => language === null),
 )
 const hasRemaining = computed(() =>
-  props.groups.some(
-    ({ language }) =>
-      language && !props.routing.direct_languages.includes(language),
+  known.value.some(
+    (group) =>
+      channelEligible(group) &&
+      !props.routing.direct_languages.includes(group.language ?? ''),
   ),
 )
-const hasUnknown = computed(() =>
-  props.groups.some(({ language }) => language === null),
+const unknownEligible = computed(
+  () => !!unknown.value && channelEligible(unknown.value),
 )
-
+const completeDistribution = computed(() =>
+  props.groups.every((group) => Number.isInteger(group.match_count)),
+)
 const counts = computed(() =>
   routedChannelCounts(
     props.groups.map((group) => ({
@@ -40,19 +40,30 @@ const counts = computed(() =>
     })),
   ),
 )
+const targets = computed(() =>
+  generationTargets(props.routing).map(languageLabel).join(', '),
+)
 
-function changeDirect(code: string, event: Event) {
-  const selected = (event.currentTarget as HTMLInputElement).checked
+function changeDirect(code: string, selected: boolean) {
   const direct = props.routing.direct_languages.filter(
     (language) => language !== code,
   )
   if (selected) direct.push(code)
-  emit('change', { ...props.routing, direct_languages: direct })
+  const noRemainder =
+    !unknownEligible.value &&
+    known.value.every(
+      (group) =>
+        !channelEligible(group) || direct.includes(group.language ?? ''),
+    )
+  emit(
+    'change',
+    noRemainder
+      ? { direct_languages: direct, remaining: '', include_unknown: false }
+      : { ...props.routing, direct_languages: direct },
+  )
 }
 
-function changeRemaining(event: Event) {
-  const remaining = (event.currentTarget as HTMLSelectElement)
-    .value as Routing['remaining']
+function changeRemaining(remaining: Routing['remaining']) {
   emit('change', {
     ...props.routing,
     remaining,
@@ -60,90 +71,164 @@ function changeRemaining(event: Event) {
     include_unknown: false,
   })
 }
+
+function destination(group: LanguageCount) {
+  if (!channelEligible(group)) return 'Uygun kanal yok'
+  const target = deliveryLanguage(group.language, props.routing)
+  if (target)
+    return target === group.language
+      ? languageLabel(target)
+      : `Yedek: ${languageLabel(target)}`
+  if (group.language !== null && props.routing.remaining !== 'skip')
+    return 'Karar bekliyor'
+  return 'Gönderilmeyecek'
+}
 </script>
 
 <template>
-  <p v-if="singleDirect">
-    <strong>Gönderim dili:</strong> {{ languageLabel(directChoices[0]) }}
-  </p>
-  <fieldset v-else-if="directChoices.length">
-    <legend>Kendi dilinde gönderilecek gruplar</legend>
-    <label v-for="code in directChoices" :key="code" :for="`language-${code}`">
-      <input
-        :id="`language-${code}`"
-        type="checkbox"
-        :checked="routing.direct_languages.includes(code)"
-        @change="changeDirect(code, $event)"
-      />
-      {{ languageLabel(code) }}
-    </label>
-  </fieldset>
-  <template v-if="hasRemaining || hasUnknown || routing.remaining">
-    <label for="remaining-languages">Seçilmeyen diller</label>
-    <select
-      id="remaining-languages"
-      :value="routing.remaining"
-      @change="changeRemaining"
-    >
-      <option value="">Karar seç</option>
-      <option value="skip">Gönderme</option>
-      <option value="fallback">Yedek dilde gönder</option>
-    </select>
-    <p v-if="hasUnknown">
-      Dili bilinmeyen alıcılar varsayılan olarak kapsam dışıdır.
+  <section v-if="groups.length" aria-labelledby="language-plan-heading">
+    <h3 id="language-plan-heading">Gönderim dillerini seç</h3>
+    <p v-if="completeDistribution">
+      <strong>{{ known.length }} farklı tercih dili</strong> ·
+      {{ unknown?.match_count ?? 0 }} kişinin dili bilinmiyor.
     </p>
-    <template v-if="routing.remaining === 'fallback'">
-      <label for="fallback-language">Yedek dil</label>
-      <select
-        id="fallback-language"
-        :value="routing.fallback_language ?? ''"
-        @change="
-          emit('change', {
-            ...routing,
-            fallback_language: ($event.currentTarget as HTMLSelectElement)
-              .value,
-          })
-        "
+    <p v-else>
+      Bu önizlemede kişi bazında dil dağılımı kayıtlı değil. Güncel dağılım için
+      kitleyi yeniden bul.
+    </p>
+    <div
+      class="language-table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Dil tablosu"
+    >
+      <table class="language-plan-table">
+        <caption>
+          Dil dağılımı ve gönderim seçimi
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Tercih dili</th>
+            <th scope="col">Kişi</th>
+            <th scope="col">SMS’e uygun</th>
+            <th scope="col">E-postaya uygun</th>
+            <th scope="col">Gönderim dili</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="group in groups" :key="group.language ?? ''">
+            <th scope="row">{{ languageLabel(group.language) }}</th>
+            <td>{{ group.match_count ?? '—' }}</td>
+            <td>{{ group.sms_eligible_count }}</td>
+            <td>{{ group.email_eligible_count }}</td>
+            <td>
+              <label
+                v-if="
+                  group.language &&
+                  Object.hasOwn(languages, group.language) &&
+                  channelEligible(group)
+                "
+              >
+                <input
+                  type="checkbox"
+                  :aria-label="languageLabel(group.language)"
+                  :checked="routing.direct_languages.includes(group.language)"
+                  @change="
+                    changeDirect(
+                      group.language,
+                      ($event.currentTarget as HTMLInputElement).checked,
+                    )
+                  "
+                />
+                Kendi dilinde gönder
+              </label>
+              <small
+                v-if="
+                  group.language &&
+                  !Object.hasOwn(languages, group.language) &&
+                  channelEligible(group)
+                "
+                >Kendi dilinde üretim yok ·
+              </small>
+              <span>{{ destination(group) }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <fieldset v-if="hasRemaining || unknownEligible">
+      <legend>Seçilmeyen gruplara ne yapalım?</legend>
+      <label
+        ><input
+          type="radio"
+          name="remaining-languages"
+          :checked="routing.remaining === 'skip'"
+          @change="changeRemaining('skip')"
+        />
+        Gönderme</label
       >
-        <option value="">Yedek dil seç</option>
-        <option v-for="(label, code) in languages" :key="code" :value="code">
-          {{ label }}
-        </option>
-      </select>
-      <label v-if="hasUnknown" for="include-unknown">
-        <input
-          id="include-unknown"
-          type="checkbox"
-          :checked="routing.include_unknown"
+      <label
+        ><input
+          type="radio"
+          name="remaining-languages"
+          :checked="routing.remaining === 'fallback'"
+          @change="changeRemaining('fallback')"
+        />
+        Yedek dilde gönder</label
+      >
+      <template v-if="routing.remaining === 'fallback'">
+        <label for="fallback-language">Yedek dil</label>
+        <select
+          id="fallback-language"
+          :value="routing.fallback_language ?? ''"
           @change="
             emit('change', {
               ...routing,
-              include_unknown: ($event.currentTarget as HTMLInputElement)
-                .checked,
+              fallback_language: ($event.currentTarget as HTMLSelectElement)
+                .value,
             })
           "
-        />
-        Dili bilinmeyen alıcıları yedek dile dahil et
-      </label>
-    </template>
-  </template>
-  <dl
-    v-if="groups.length"
-    class="audience-counts"
-    aria-label="Dil seçimine göre gönderim"
-    aria-live="polite"
-  >
-    <div>
-      <dt>Gönderime dahil</dt>
-      <dd>
-        {{ counts.included.sms }} SMS · {{ counts.included.email }} e-posta
-      </dd>
-    </div>
-    <div>
-      <dt>Gönderim dışında</dt>
-      <dd>
-        {{ counts.excluded.sms }} SMS · {{ counts.excluded.email }} e-posta
-      </dd>
-    </div>
-  </dl>
+        >
+          <option value="">Yedek dil seç</option>
+          <option v-for="(label, code) in languages" :key="code" :value="code">
+            {{ label }}
+          </option>
+        </select>
+        <label v-if="unknownEligible">
+          <input
+            type="checkbox"
+            :disabled="!routing.fallback_language"
+            :checked="routing.include_unknown"
+            @change="
+              emit('change', {
+                ...routing,
+                include_unknown: ($event.currentTarget as HTMLInputElement)
+                  .checked,
+              })
+            "
+          />
+          Dili bilinmeyen alıcıları yedek dile dahil et
+        </label>
+      </template>
+    </fieldset>
+  </section>
+  <div v-if="groups.length" aria-live="polite">
+    <p>
+      <strong>Üretilecek diller:</strong> {{ targets || 'Henüz seçilmedi' }}
+    </p>
+    <dl class="audience-counts" aria-label="Dil seçimine göre gönderim">
+      <div>
+        <dt>Gönderime dahil</dt>
+        <dd>
+          {{ counts.included.sms }} SMS · {{ counts.included.email }} e-posta
+        </dd>
+      </div>
+      <div>
+        <dt>Gönderim dışında</dt>
+        <dd>
+          {{ counts.excluded.sms }} SMS · {{ counts.excluded.email }} e-posta
+        </dd>
+      </div>
+    </dl>
+  </div>
 </template>

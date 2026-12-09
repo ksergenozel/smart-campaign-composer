@@ -11,6 +11,8 @@
 
 ## Tamamlananlar
 
+- [x] Dil dağılımını, gönderim seçimini ve canlı sayaçları tek akışta göster. [Doğrulama](PLAN.md#dil-dağılımını-ve-gönderim-kararını-birleştir).
+
 - [x] Önizlemeye göre büyüyen kanal kitlesini onayda ve başlatmada engelle. [Doğrulama](PLAN.md#kanal-kitlesi-büyürse-yeniden-önizle).
 
 - [x] Kitle önizlemesinde geçen süreyi göster ve iptal etmeye izin ver. [Doğrulama](PLAN.md#kitle-önizlemesini-iptal-et).

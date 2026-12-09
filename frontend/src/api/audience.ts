@@ -2,6 +2,7 @@ import { LLMFailure } from './llm'
 
 export type LanguageCount = {
   language: string | null
+  match_count: number
   sms_eligible_count: number
   email_eligible_count: number
 }

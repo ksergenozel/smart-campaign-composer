@@ -27,6 +27,10 @@ export function generationTargets(routing: Routing): string[] {
   ]
 }
 
+export function channelEligible(group: LanguageCount): boolean {
+  return group.sms_eligible_count > 0 || group.email_eligible_count > 0
+}
+
 export function routedChannelCounts(
   groups: (LanguageCount & { target_language: string | null })[],
 ) {

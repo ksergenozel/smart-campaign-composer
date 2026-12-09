@@ -49,10 +49,12 @@ async function main() {
     await activate('Tekrar dene')
     await expect(page.getByRole('heading', { name: 'Kitle', exact: true })).toBeFocused()
     await expect(page.getByText('144', { exact: true })).toBeVisible()
+    await expect(page.getByText('4 farklı tercih dili', { exact: false })).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Dil dağılımı ve gönderim seçimi' }).getByRole('row', { name: /Dili bilinmeyen/ })).toBeVisible()
     for (const language of ['Fransızca', 'İtalyanca', 'Almanca']) {
       await page.getByRole('checkbox', { name: language, exact: true }).press('Space')
     }
-    await page.getByLabel('Seçilmeyen diller').selectOption('fallback')
+    await page.getByRole('radio', { name: 'Yedek dilde gönder', exact: true }).check()
     await page.getByLabel('Yedek dil', { exact: true }).selectOption('tr')
     const included = page.locator('dl[aria-label="Dil seçimine göre gönderim"] dd').first()
     const beforeUnknown = await included.textContent()
@@ -60,7 +62,8 @@ async function main() {
     await expect(included).not.toHaveText(beforeUnknown)
     await page.getByRole('checkbox', { name: 'Dili bilinmeyen alıcıları yedek dile dahil et' }).press('Space')
     await expect(included).toHaveText(beforeUnknown)
-    await page.getByLabel('Seçilmeyen diller').selectOption('skip')
+    await page.getByRole('radio', { name: 'Gönderme', exact: true }).check()
+    await expect(page.getByText('Üretilecek diller: Türkçe', { exact: true })).toBeVisible()
     await activate('İçeriği oluştur')
     await expect(page.getByText(/taslak oluşturuluyor\. Metin geçici\./)).toBeVisible()
     await expect(page.getByText('Yeni koleksiyon yayında. Favorilerini keşfet!', { exact: true })).toBeVisible()

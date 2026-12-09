@@ -5,6 +5,12 @@
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
 - Desteklenmeyen kuralları reddet. Sorguyu sunucu oluşturur; modelin ürettiği SQL çalıştırılmaz. Eşleşen herkesi gönderime uygun sayma; uygunluğu kanal bazında belirle.
 
+## Etkin dilim: Dil dağılımını ve gönderim kararını birleştir
+
+- Kitle tablosu eşleşen her kişiyi dil grubunda bir kez sayar. Dil bilinmeyenler ayrı grup; SMS ve e-posta uygunluğu ayrı sütunlardır. Uygun kanalı olmayan grup görünür, ancak üretim zorunluluğu doğurmaz.
+- Kendi dilinde üretim aynı tabloda seçilir. Diğer uygun gruplar için gönderme veya yedek dilde gönder kararı açıkça gösterilir. Bilinmeyenler, yedek dil seçilip ayrıca dahil edilmedikçe kapsam dışı kalır.
+- Üretilecek diller ve dahil/hariç kanal sayaçları canlı güncellenir. Onay ve gönderim kuralları korunur.
+
 ## Etkin dilim: Kanal kitlesi büyürse yeniden önizle
 
 - Önizlemede gösterilen SMS ve e-posta uygunluk sayılarını sunucuda sakla. Onay ve yeni gönderim başlatma aynı kural ve referansla yeniden hesaplar; herhangi bir kanal büyürse `409 audience_growth` döner. Eşit veya daha küçük sayı geçer. İzin kontrolü değişmez.

@@ -26,6 +26,7 @@ import AudienceSummary from './components/AudienceSummary.vue'
 import DeliveryStep from './components/DeliveryStep.vue'
 import LanguageSelection from './components/LanguageSelection.vue'
 import {
+  channelEligible,
   generationTargets,
   languageLabel,
   languages,
@@ -311,7 +312,8 @@ async function submit() {
     if (request.signal.aborted) return
     preview.value = result
     abTest.value = false
-    const known = result.language_counts
+    const eligible = result.language_counts.filter(channelEligible)
+    const known = eligible
       .map((group) => group.language)
       .filter((language): language is string => language !== null)
     const supported = known.filter((language) =>
@@ -319,7 +321,7 @@ async function submit() {
     )
     changeRouting({
       direct_languages:
-        supported.length || result.language_counts.length ? supported : ['tr'],
+        supported.length || eligible.length ? supported : ['tr'],
       remaining: '',
       include_unknown: false,
     })
@@ -376,7 +378,10 @@ async function openContent() {
   const plan = routing.value
   if (
     preview.value?.language_counts.some(
-      ({ language }) => language && !plan.direct_languages.includes(language),
+      (group) =>
+        channelEligible(group) &&
+        group.language &&
+        !plan.direct_languages.includes(group.language),
     ) &&
     !plan.remaining
   ) {

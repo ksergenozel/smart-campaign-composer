@@ -38,7 +38,7 @@ docker compose up
 
 ### Alıcının diline göre içerik
 
-Anahtarsız modda `Yeni koleksiyon için kısa bir tanıtım hazırla.` brief’ini kullan. Kitle ekranında **144 eşleşme**, kayıtlı diller ve dili bilinmeyen alıcıların kanal sayılarını gör. Kendi dilinde gönderilecek gruplardan yalnız **Türkçe** ve **Fransızca** kalsın. **Seçilmeyen diller** için **Yedek dilde gönder** seçip yedeği **İngilizce** yap. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
+Anahtarsız modda `Yeni koleksiyon için kısa bir tanıtım hazırla.` brief’ini kullan. Kitle ekranında **144 eşleşme** ile dil tablosundaki kişi ve kanal sayılarını gör. Tabloda yalnız **Türkçe** ve **Fransızca** için **Kendi dilinde gönder** işaretli kalsın. **Seçilmeyen gruplara ne yapalım?** bölümünde **Yedek dilde gönder** seçip yedeği **İngilizce** yap. Gönderime dahil ve hariç sayılarını alttaki özetten kontrol et. **İçeriği oluştur** düğmesi üç dilde taslak üretir. Arayüz her metni düzenleme ve onay ekranına taşır. Anahtar varsa modeli Claude çalıştırır; anahtarsız demo hazır sahte metinler kullanır.
 
 Onay ekranında İtalyanca ve Almanca grupların İngilizce alacağını ve bilinmeyenlerin kapsam dışında kaldığını kontrol et. **Gönderme** seçersen yalnız kendi dilinde gönderilecek gruplara iş açılır. Yedek dil seçip bilinmeyenleri ayrıca dahil edersen onlar da kapsama girer. Aynı veritabanında provayı tekrar edersen tekilleştirme birebir aynı nihai metni atlayabilir.
 
