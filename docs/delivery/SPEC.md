@@ -5,6 +5,13 @@
 - Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
 - Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
+## Etkin dilim: Kanal başına sınırlı paralel gönderim
+
+- Tek API sürecinde SMS ve e-posta ayrı dispatch edilir. Kanal başına en fazla 32 sağlayıcı çağrısı aynı anda çalışır; yeniden denemeler dahil, kayan hiçbir bir saniyede 100’den fazla çağrı başlamaz. Boşta kalan hız hakkı birikmez. Bir saniyelik açılış beklemesi korunur.
+- Varsayılan başarılı mock çağrısı iş/deneme kimliğine göre deterministik 50–300 ms sürer. Hata senaryolarının sonuçları korunur. Temiz Compose’da sürekli hazır 1.000’er SMS ve e-posta işiyle, hata olmadan kanal başına 90–100 başarılı mesaj/s hedeflenir. 50 ms gecikmeli regresyon eşiği her kanal için en az 80 çağrı/s; hız ve pencere ayrı ölçülür.
+- Aynı alıcı, kanal ve nihai içerik için iki iş eşzamanlı sağlayıcıya gitmez. Kabul varsa sonraki iş atlanır. Güncel izin, iş başına üç deneme, kalıcı kabul ve kanal bazlı `Retry-After` korunur. Bekleme kaydedildikten sonra yeni çağrı başlamaz; başlamış çağrılar geri alınmaz.
+- Depolama hatasından toparlanmadan önce dispatcher’lar durur ve devam eden çağrılar biter. Gerçek sağlayıcı, çoklu API süreci ve üretim kapasitesi garantisi kapsam dışı.
+
 ## Etkin dilim: 429 beklemesini kanal genelinde uygula
 
 - Sahte sağlayıcı pozitif `Retry-After` içeren `429` döndürdüğünde, o kanalda hiçbir kampanya yeni sağlayıcı çağrısı başlatmaz. Diğer kanal bekleme sürerken hazır işlerini normal hız sınırıyla işler. Süre dolduğunda bekleyen işler normal akışa döner.

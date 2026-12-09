@@ -2,6 +2,15 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Kanal başına sınırlı paralel gönderim
+
+[Ölçütler](SPEC.md#etkin-dilim-kanal-başına-sınırlı-paralel-gönderim). Tek API süreci, iki kanal ve mevcut PostgreSQL kuyruğu.
+
+- [ ] **Kırmızı:** Gerçek PostgreSQL’de 1.000 SMS ve 1.000 e-posta işi, 50 ms sağlayıcı gecikmesiyle çalışsın. Üst süre sınırı koy; kanal başına çağrı başlangıç zamanlarını sırala, her `i` ve `i-100` arasındaki fark en az bir saniye, ortalama başlangıç hızı en az 80/s ve en çok 32 devam eden çağrı olsun. Eski seri işçi süre/hız eşiğini geçemez. Ayrı testte iki onayın aynı içeriği kabul kaydından önce paralel çağrıya dönüşmesin. Depolama toparlanması sürerken devam eden bir çağrı tekrar sahiplenilmesin.
+- [ ] **Yeşil:** `backend/internal/delivery/worker.go` kanal başına tek dispatcher çalıştırır. Başlangıç hızını sağlayıcı çağrısı girişinde sınırla; 32 yuvası doluysa yeni iş ayırma. `store.go` kanal filtresiyle hazır işi seçer, devam eden eş içerikli işi sıralar, mevcut atomik izin/deneme ayırmasını korur. İki dispatcher ve çağrılar bitmeden `Recover` yapma. `429` kaydını iş seçimi dışında, deneme ayırma sırasında da denetle. Kontrol ile çağrı arasında bekleyen bir iş varsa `429` kaydından sonra çağrıya girmesin. Mevcut çalışmaya başlamış çağrıları geri almaya çalışma.
+- [ ] **Sahte gecikme:** `mock.go` iş/deneme hash’ini paylaşır. Varsayılan başarı 50–300 ms; `random` ve `retry-and-reject` sonuç dağılımları aynı. Test yardımcılarındaki çağrı kayıtlarını eşzamanlı kullanıma uygun yap; tamamlanma sırasını çağrı başlangıcı sırası sayma.
+- [ ] **Doğrulama:** Anahtarsız `make check`, tarayıcı provası, PostgreSQL ile `go test -race` (gerekirse yalnız geçici Docker test imajında C araç zinciri). Temiz ve portsuz Compose projesinde 2.000 işin kanal başına çağrı hızını, en yüksek kayan pencereyi ve başarılı mesaj hızını ölç. İlk çağrıdan son kabule ve gönderim başlangıcından tüm işlerin tamamlanmasına kadar süreleri ayrı yaz. README ve iki karar kaydını yalnız ölçülen değerlerle güncelle. 8080 demosunu değiştirme.
+
 ## Kanal bazlı 429 beklemesi
 
 [Ölçütler](SPEC.md#etkin-dilim-429-beklemesini-kanal-genelinde-uygula). Tek Go işçisi, gerçek PostgreSQL ve mevcut sahte sağlayıcı korunur.
