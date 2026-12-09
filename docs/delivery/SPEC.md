@@ -5,6 +5,12 @@
 - Onaylı mesajları bir kuyruk üzerinden asenkron olarak sahte sağlayıcıya gönder. Yalnızca ilgili kanalda izni olan kullanıcıları dahil et.
 - Kanal başına saniyede en fazla 100 mesaj gönder. Yeniden deneme davranışını tanımla ve yinelenen gönderimleri önle. Sahte sağlayıcı hata, gecikme ve `429` üretebilmeli.
 
+## Etkin dilim: Gönderim işçisi sahipliği
+
+- Aynı PostgreSQL veritabanında yalnız advisory lock sahibi süreç kuyruk toparlanması ve yeni sağlayıcı çağrısı başlatır. Diğer süreçler yaklaşık saniyede bir dener ve API isteklerini işlemeye devam eder. Normal kapanmada sahip yeni iş almayı bırakır, devam eden çağrıları ve sonuç yazımlarını bekler, sonra kilidi bırakır.
+- Kilit özel PostgreSQL oturumunda tutulur. Ping bağlantı kaybını tespit edince eski süreç yeni iş almayı durdurur ve tekrar kilit arar. Zorunlu bağlantı kaybında daha önce başlamış çağrı geri alınamaz; yeni sahip devralırken bu çağrı hâlâ bitebilir. Aynı iş için sağlayıcı idempotency anahtarı korunur. Geç sonuç, yeni sahibin tamamladığı işi geri açmamalıdır.
+- Kilit bekleyen sağlıklı süreç kendi bekleme döngüsünü canlı bildirir; bu, uzaktaki sahibin gönderimleri ilerlettiğinin kanıtı değildir. Süreçler arası heartbeat ve harici sağlayıcıya uzanan fencing kapsam dışıdır.
+
 ## Etkin dilim: Sağlayıcı idempotency sınırı
 
 - Sağlayıcı aynı `JobID` için yalnız bir kabul kaydeder. Mock’un kabul tablosu kalıcıdır ve uygulama kuyruk tablolarından ayrıdır. Sağlayıcı uygulama makbuzu veya kuyruk durumu yazmaz. `Status(ctx, jobID)` kabulü, kabul bulunmamasını ve sorgu hatasını ayırır.

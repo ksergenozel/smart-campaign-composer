@@ -2,6 +2,12 @@
 
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
+## Gönderim işçisi sahipliği
+
+- [ ] **Kırmızı:** PostgreSQL’de iki ayrı bağlantı havuzu ve iki worker kullan. Birinci worker sağlayıcıda blokluyken ikinci worker’ın ne başka bir işi başlattığını ne `processing` işi kurtardığını doğrula. Normal durdurmada ilk worker çağrıyı bitirene kadar ikinci başlayamasın; bırakınca kalan işi alsın. Ayrı test `pg_terminate_backend` ile yalnız kilit oturumunu keser; eski sahibin yeni çağrı başlatmayı bıraktığını ve devralmayı doğrular. Geç sonuç yazımı, ikinci sahibin terminal durumunu değiştirmemeli.
+- [ ] **Yeşil:** `backend/internal/delivery/worker.go` ve aynı pakette küçük bir sahiplik yardımcısı: `db.Conn` üzerinde `pg_try_advisory_lock` ve sınırlı ping. Kilit almadan `Recover` veya dispatch yok. Normal kapanmada dispatcher ve devam eden çağrılar bitince aynı oturumda `pg_advisory_unlock`; başarısız unlock’ta oturumu havuza kilitli iade etme. `main.go` kilitsiz açılış `Recover` çağrısını kaldırır. `store.go` eski tek işçi yorumunu kaldırır; sonuç yazımı beklenen iş durumu ve deneme numarasıyla sınırlandırılır.
+- [ ] **Doğrulama:** Odak PostgreSQL testleri, anahtarsız `make check`, `go test -race` ve izole Compose yeniden başlatma/hız provaları. README ile iki karar kaydında normal devir garantisi ve zorunlu bağlantı kaybı sınırı ayrı anlatılır. Çalışan 8080 demosu değişmez.
+
 ## Sağlayıcı idempotency sınırı
 
 - [x] **Kırmızı:** Aynı `JobID` ile tekrar gönderim ikinci sağlayıcı kabulü oluşturmasın. Mock `provider_receipts` yazmadan yanıt kaybını üretir; worker `Status` ile kabulü doğrular. Worker makbuz yazamadan durursa yeni bağlantıyla toparlanır; kabul edilen iş ikinci kez gönderilmez. Son belirsiz denemede `Status` hatası `uncertain` üretir.
