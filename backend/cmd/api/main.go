@@ -63,6 +63,7 @@ func main() {
 	workspace.Register(mux, db, key != "")
 	mux.Handle("POST /api/drafts", draft.NewHandler(generateDraft))
 	mux.Handle("POST /api/audience/preview", previewHandler)
+	audience.RegisterExamples(mux)
 	approvals := approval.NewHandler(logger, db)
 	mux.Handle("POST /api/approvals", approvals)
 	mux.HandleFunc("POST /api/approvals/check", approvals.Check)

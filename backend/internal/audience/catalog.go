@@ -13,12 +13,15 @@ var catalogJSON []byte
 
 var ErrClarify = errors.New("clarify the audience brief")
 
+func normalizeBrief(s string) string {
+	return strings.Join(strings.Fields(strings.ReplaceAll(s, "’", "'")), " ")
+}
+
 func GenerateCatalogSegment(_ context.Context, brief string) (Candidate, error) {
-	normalize := func(s string) string { return strings.Join(strings.Fields(strings.ReplaceAll(s, "’", "'")), " ") }
-	text := normalize(brief)
-	if text == "Samsun'daki müşterilere yeni koleksiyonu duyur." {
-		return Candidate{Segment: json.RawMessage(`{"conditions":[{"field":"city","op":"eq","values":["Samsun"]}]}`)}, nil
+	if segment, ok := exampleSegment(brief); ok {
+		return Candidate{Segment: segment}, nil
 	}
+	text := normalizeBrief(brief)
 	var catalog []struct {
 		Brief   string          `json:"brief"`
 		Outcome string          `json:"expected_outcome"`
@@ -28,7 +31,7 @@ func GenerateCatalogSegment(_ context.Context, brief string) (Candidate, error) 
 		return Candidate{}, err
 	}
 	for _, entry := range catalog {
-		if normalize(entry.Brief) == text && entry.Outcome == "accepted" {
+		if normalizeBrief(entry.Brief) == text && entry.Outcome == "accepted" {
 			return Candidate{Segment: entry.Segment}, nil
 		}
 	}

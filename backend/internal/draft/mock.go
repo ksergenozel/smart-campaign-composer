@@ -23,6 +23,30 @@ var mockCollections = map[string]Draft{
 	"de": {"Entdecke die neue Kollektion und finde deine Favoriten!", "Die neue Kollektion ist da", "Hallo! Entdecke die Neuheiten unserer Kollektion."},
 }
 
+var mockWinBack = map[string]Draft{
+	"tr": {"Seni özledik! Bir sonraki siparişinde ücretsiz kargo seni bekliyor.", "Seni özledik: ücretsiz kargo", "Merhaba! Bir süredir görüşemedik. Bir sonraki siparişinde ücretsiz kargo fırsatını kaçırma."},
+	"en": {"We miss you! Free shipping is waiting on your next order.", "We miss you: free shipping", "Hello! It has been a while. Enjoy free shipping on your next order."},
+	"fr": {"Vous nous manquez ! La livraison gratuite vous attend pour votre prochaine commande.", "Vous nous manquez : livraison gratuite", "Bonjour ! Cela fait un moment. Profitez de la livraison gratuite sur votre prochaine commande."},
+	"it": {"Ci manchi! La spedizione gratuita ti aspetta sul prossimo ordine.", "Ci manchi: spedizione gratuita", "Ciao! È passato un po’ di tempo. Approfitta della spedizione gratuita sul prossimo ordine."},
+	"de": {"Wir vermissen dich! Kostenloser Versand wartet auf deine nächste Bestellung.", "Wir vermissen dich: kostenloser Versand", "Hallo! Es ist eine Weile her. Genieße kostenlosen Versand bei deiner nächsten Bestellung."},
+}
+
+var mockThankYou = map[string]Draft{
+	"tr": {"Alışverişin için teşekkür ederiz! Yeni ürünlerimize de göz at.", "Teşekkür ederiz", "Merhaba! Son alışverişin için teşekkür ederiz. Yeni ürünlerimizi keşfetmeyi unutma."},
+	"en": {"Thank you for shopping with us! Take a look at our new products.", "Thank you", "Hello! Thank you for your recent order. Don't miss our new products."},
+	"fr": {"Merci pour votre achat ! Découvrez aussi nos nouveaux produits.", "Merci", "Bonjour ! Merci pour votre récente commande. Ne manquez pas nos nouveaux produits."},
+	"it": {"Grazie per il tuo acquisto! Dai un’occhiata ai nostri nuovi prodotti.", "Grazie", "Ciao! Grazie per il tuo ultimo ordine. Non perdere i nostri nuovi prodotti."},
+	"de": {"Danke für deinen Einkauf! Schau dir auch unsere neuen Produkte an.", "Vielen Dank", "Hallo! Danke für deine letzte Bestellung. Verpasse nicht unsere neuen Produkte."},
+}
+
+var mockEarlyAccess = map[string]Draft{
+	"tr": {"Sadık müşterimiz olduğun için teşekkürler! Yeni koleksiyona erken erişimin açıldı.", "Yeni koleksiyona erken erişim", "Merhaba! Bizi tercih ettiğin için teşekkür ederiz. Yeni koleksiyonu herkesten önce keşfetmen için erken erişimin açıldı."},
+	"en": {"Thank you for being a loyal customer! Your early access to the new collection is open.", "Early access to the new collection", "Hello! Thank you for choosing us. Your early access is open so you can explore the new collection before anyone else."},
+	"fr": {"Merci de votre fidélité ! Votre accès anticipé à la nouvelle collection est ouvert.", "Accès anticipé à la nouvelle collection", "Bonjour ! Merci de nous faire confiance. Votre accès anticipé est ouvert pour découvrir la nouvelle collection avant tout le monde."},
+	"it": {"Grazie per la tua fedeltà! Il tuo accesso anticipato alla nuova collezione è attivo.", "Accesso anticipato alla nuova collezione", "Ciao! Grazie per averci scelto. Il tuo accesso anticipato è attivo: scopri la nuova collezione prima di tutti."},
+	"de": {"Danke für deine Treue! Dein früher Zugang zur neuen Kollektion ist freigeschaltet.", "Früher Zugang zur neuen Kollektion", "Hallo! Danke, dass du uns wählst. Dein früher Zugang ist freigeschaltet, damit du die neue Kollektion vor allen anderen entdeckst."},
+}
+
 var mockGeneral = map[string]Draft{
 	"tr": {"Yeni duyurumuzu keşfet!", "Yeni duyurumuz", "Merhaba! Yeni duyurumuzun ayrıntılarını keşfet."},
 	"en": {"Discover our latest announcement!", "Our latest announcement", "Hello! Explore the details of our latest announcement."},
@@ -40,8 +64,14 @@ func MockGenerate(ctx context.Context, brief, language, variant string, stream S
 	drafts := mockGeneral
 	lower := strings.ToLower(brief)
 	switch {
-	case strings.Contains(lower, "yeni koleksiyon"):
+	case strings.Contains(lower, "erken erişim"):
+		drafts = mockEarlyAccess
+	case strings.Contains(lower, "koleksiyon"):
 		drafts = mockCollections
+	case strings.Contains(lower, "ücretsiz kargo"):
+		drafts = mockWinBack
+	case strings.Contains(lower, "teşekkür"):
+		drafts = mockThankYou
 	case strings.Contains(lower, "sepet") && strings.Contains(lower, "%30"):
 		drafts = mockReminders
 	}
