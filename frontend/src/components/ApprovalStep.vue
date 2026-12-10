@@ -133,10 +133,12 @@ function submitSchedule() {
   emit('send', utc)
 }
 
+const sampleRecipient = { firstName: 'Ahmet', lastName: 'Yılmaz' }
+
 function sample(text: string) {
   return text
-    .replaceAll('{{first_name}}', 'Deniz')
-    .replaceAll('{{last_name}}', 'Yılmaz')
+    .replaceAll('{{first_name}}', sampleRecipient.firstName)
+    .replaceAll('{{last_name}}', sampleRecipient.lastName)
 }
 
 onMounted(() => heading.value?.focus())
@@ -288,7 +290,8 @@ function renderedMax(key: string) {
         </div>
       </div>
       <p class="muted approval-context">
-        {{ selectedCount }} uygun kanal işi · Örnek alıcı: Deniz Yılmaz
+        {{ selectedCount }} uygun kanal işi · Örnek alıcı:
+        {{ sampleRecipient.firstName }} {{ sampleRecipient.lastName }}
       </p>
       <div
         ref="comparison"
