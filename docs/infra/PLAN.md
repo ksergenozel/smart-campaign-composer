@@ -117,3 +117,40 @@ Veritabanı kararı, şema geçişleri ve tekrar çalıştırılabilir başlang�
 - [x] Anahtarsız `make test` ve `make check` çalıştır. `make test` ile doğrudan Compose test çıktılarında aynı Go paketleri olmalı. Sonuçları burada kaydet, [görevi](TASKS.md) kapat ve yalnız ilgili dosyaları commit et. Yayın, birleştirme veya oturum kaydı değişikliği yapma.
 
 **Sonuç:** Temiz klonda bulunmayan test imajı kırmızıda derlenemedi. Compose’a derleme hedefi eklenince aynı komut imajı üretti ve süit `0` döndürdü. Yalnız geçici klondaki kasıtlı Go hatasında Compose `1` döndürdü. README’nin ek dosyasız komutu ve `make test` aynı dokuz Go paketini çalıştırdı; `make check` geçti. Beklenen veritabanı hata testlerinin logları doğrudan komutta test çıktısına karışmaz; gerekirse `logs db` ile okunur. Prova kaynakları kaldırıldı ve çalışan demonun kapsayıcı kimlikleri, başlangıç zamanları ve PostgreSQL volume’u değişmedi.
+
+## Kampanya durumları ve örnek brief’ler
+
+- `workspace/handler_test.go` altı durum için PostgreSQL kayıtları kurar ve listenin her kampanya için doğru durumu döndürmesini bekler. `audience/examples_test.go` her örneğin anahtarsız modda kendi kuralını açtığını ve demo verisinde en az bir kişi eşleştirdiğini; `draft/handler_test.go` geri kazanım, teşekkür ve çok dilli örneklerin konuya uygun sahte taslak aldığını doğrular.
+- Chromium, örnek kartıyla brief’in dolduğunu, girilen kampanya adının korunduğunu, 550 teslimatlı akışta yedi sayaç kartının sabit kaldığını ve tamamlanan kampanyanın **Tamamlandı** göründüğünü doğrular.
+
+**Sonuç:** Üç yeni sunucu testi önce beklenen nedenle başarısız oldu: durum alanı boştu, katalog ve sahte taslak şablonları yoktu. Uygulamadan sonra `make check` (21 Vitest testi dahil) ve `make test-browser` geçti.
+
+## İçerik ilerlemesi ve kampanya özeti
+
+- İçerik adımı ilerleme çubuğu, hazır taslak sayısı ve yazılan alanı gösterir; her dil/varyant kartı **Sırada**, **Yazılıyor**, **Düzeltiliyor** veya **Hazır** durumundadır. Gönderilen kampanyada gönderim ekranının altında brief, kitle, gönderim ayarları ve onaylanan metinler salt okunur bir özet olarak görünür. Her adım **Adım X / 5** etiketi taşır.
+- **+ Ad** ve **+ Soyad**, metin alanının kaydırma konumunu korur.
+
+**Sonuç:** Uzun bir e-posta gövdesinde **+ Ad** önce kaydırmayı 0’dan 620 px’e (en alta) taşıdı; düzeltmeden sonra 0’da kaldı ve imleç eklenen yer tutucunun sonuna geldi. Chromium provası kaydırma konumunu, ilerleme çubuğunu, adım etiketlerini ve kampanya özetini doğrular. `make check` ve `make test-browser` geçti.
+
+## Eşzamanlı taslaklar ve örnek kataloğu
+
+- `concurrency.test.ts`, `runLimited` için üç sınırını, sırayı ve ilk hatadan sonra yeni iş başlamadığını doğrular. Chromium, dört taslaklı kampanyada üç kartın **Yazılıyor**, birinin **Sırada** olduğunu ve dördünün hazır olduğunu doğrular.
+- `audience/examples_test.go` her örneğin en az iki koşul içerdiğini ve en az iki örneğin dört veya daha fazla koşul kullandığını bekler. Segment kartları listenin kendi genişliğine göre 3, 2 veya 1 sütun olur; böylece kitle adımı ve daha dar kampanya özeti aynı düzeni kullanır. **VE** etiketi satır içinde iki kartın arasındaki boşlukta, yeni satıra geçen kartın ve mobilde alt alta kartların ise tam ortasında durur. Chromium 1200, 820 ve 390 px genişlikte her etiketin beklenen yerde, kartlardan en az 8 px uzakta ve üstte çizildiğini denetler. Etiketin boyutu sabittir ve oluğu ona göre hesaplanır; 320–1440 px arasında sekiz genişlikte etiketle kartlar arasındaki boşluk dört yönde de 12 px ölçüldü.
+- Taslak ve onaylanan metin kartları her kanal için ayrı bir blok gösterir: **SMS** ve **E-posta** (altında **Konu** ve **Gövde**). Kanal başlıkları `--accent-strong` (#c8261f) rengindedir; parlak marka turuncusu (#f4482b) kart zemininde 3,41:1 kontrast verir ve küçük metin için WCAG AA sınırı olan 4,5:1’in altında kalır, koyu ton 5,28:1 verir. Chromium bu yapıyı ve rengi iki kanallı akışta, yalnız SMS akışında e-posta bloğunun olmadığını denetler.
+- Önizleme ve Onay ekranında e-posta düzenleyicisi zaten **Türkçe · E-posta** başlığı taşır; alan etiketleri bu yüzden **Konu** ve **Gövde** olur. Metin alanları ve **+ Ad/+ Soyad** düğmeleri ekran okuyucu için tam adlarını korur (“E-posta konusu”, “E-posta konusu alanına ad ekle”). Hata ve uzunluk mesajları bağlamdan bağımsız okunduğu için “e-posta konusu” ifadesini korur.
+- **VE** etiketi açık gri (`--paper` zemin, `--ink-soft` yazı, 6,31:1) ve ince bir kenarlık taşır; zemin beyaz panele yakın olduğu için şeklini kenarlık belli eder. Etiket 36×24 px; yazının iki yanında yaklaşık 10 px boşluk kalır.
+- Önizleme ve Onay ekranında yalnız bir dil üretildiyse **Önizleme dili** seçicisi görünür kalır ama devre dışıdır (salt okunur). Chromium tek dilli akışta seçicinin devre dışı ve `tr` değerinde, iki dilli akışta etkin olduğunu denetler. Başlık niteliğindeki metinler (başlıklar, tablo başlıkları, alan grupları) Title Case yazılır. Kampanya özetindeki **Gönderilen kampanya** üst etiketi kaldırıldı. Kampanya kartlarındaki **Devam Et** ve **Gönderimi İzle** ikincil (kenarlıklı) stildedir; birincil düğme yalnız **+ Yeni Kampanya**’dır. Chromium bu stilleri ve erişilebilir adları denetler; anahtarsız `make check` (23 Vitest testi, yedi Go paketi) ve `make test-browser` geçti.
+
+**Negatif kontrol (2026-12-11):** `runLimited` geçici olarak tek işçiye indirildiğinde iki `concurrency.test.ts` testi de kırmızı oldu (`[0]` başladı, `[0, 1, 2]` bekleniyordu). Sınır yok sayılıp her iş aynı anda başlatıldığında da kırmızı oldu (`[0, 1, 2, 3, 4]` başladı). İki değişiklik geri alındı, dosya özgün hâliyle aynı ve testler yeşil.
+
+**İki sekme ölçümü (2026-12-11, anahtarsız, yalıtılmış Compose):** Aynı tarayıcıda iki sekme, sekizer taslaklı kampanyayı aynı anda üretti; toplam 16 istek. Her sekmede en çok 3 kart **Yazılıyor** durumundaydı. Ağ düzeyinde sekme başına 4 istek yalnız 3–8 ms görüldü: taslak `done` olayıyla tamamlanınca sıradaki istek başlar, önceki yanıtın bağlantısı bu sürede kapanır; Claude çağrısı o anda bitmiştir. İki sekme birlikte yaklaşık 2,5 saniye 6 eşzamanlı istek, 11 ms 7 istek açtı. Sınır sekme başınadır; sunucu toplam eşzamanlı taslak sayısını sınırlamaz.
+
+**Sonuç:** Katalog testi eski örneklerde iki tek koşullu örnek ve sıfır karmaşık örnekle kırmızıydı; erken erişim örneği önce genel koleksiyon metnini aldı. Uygulamadan sonra anahtarsız `make check` (23 Vitest testi, yedi Go paketi) ve `make test-browser` geçti.
+
+**Canlı Claude (2026-12-11, `claude-haiku-5-5`, `low`):** Beş örneğin hepsinde Claude anahtarsız kataloğun kuralını ve sayısını verdi: sepet hatırlatması 23, geri kazanım 16/6/16 (5 koşul), erken erişim 54, çok dilli 81/69/81 (4 koşul), lansman 325. Çok dilli örnekte Türkçe, Fransızca, Almanca ve A/B ile 8 taslak 13 saniyede bitti; aynı anda en çok 3 taslak yazıldı, 5’i sırada bekledi. Geri kazanımın 3 taslağı birlikte 5 saniyede bitti. Gönderimler 126 ve 22 sahte mesajla hatasız tamamlandı. API logunda 16 başarılı ilk deneme Claude çağrısı (5 kitle, 11 taslak) var; uyarı, hata veya anahtar yok.
+
+## Insider One görsel dili
+
+- `frontend/src/styles/tokens.css` paleti, boşluk ölçeğini, yazı tiplerini, kartları, düğmeleri, adım göstergesini ve gönderim sayaçlarını tanımlar. `SampleText.vue`, önizlemede örnek adı değişken etiketi olarak gösterir. Kitle adımı segment, kanal, dil ve varyant bölümlerine ayrılır. `describeSegment` her koşul için başlık, değer ve açıklama döndürür. Onay ekranında dil yönlendirmesi her zaman görünen bir tablodur. Erişilebilir adlar ve test edilen metinler değişmez.
+
+**Sonuç:** Chromium’da kampanya listesi, kitle, onay, gönderim ve 390 px mobil görünüm ekran görüntüsüyle incelendi. `make check` ve `make test-browser` geçti; kullanıcı akışı ve 550 sahte teslimat değişmeden tamamlandı.

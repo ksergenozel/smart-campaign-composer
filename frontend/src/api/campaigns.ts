@@ -22,7 +22,15 @@ export type CampaignDraft = {
   edited?: Record<string, Draft>
 }
 
-export type CampaignSummary = {
+export type CampaignStatus =
+  | 'draft'
+  | 'approved'
+  | 'scheduled'
+  | 'sending'
+  | 'completed'
+  | 'completed_with_issues'
+
+type CampaignRecord = {
   id: string
   title: string
   step: Step
@@ -32,7 +40,8 @@ export type CampaignSummary = {
   approval_id?: string
   delivery_id?: string
 }
-export type Campaign = CampaignSummary & { draft: CampaignDraft }
+export type CampaignSummary = CampaignRecord & { status: CampaignStatus }
+export type Campaign = CampaignRecord & { draft: CampaignDraft }
 
 async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options)

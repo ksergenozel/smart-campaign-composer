@@ -21,6 +21,7 @@ import {
 } from '../channels'
 import { nextScheduleMinute, scheduleUTC } from '../schedule'
 import MessageField from './MessageField.vue'
+import SampleText from './SampleText.vue'
 
 const props = defineProps<{
   audience: AudiencePreview
@@ -135,12 +136,6 @@ function submitSchedule() {
 
 const sampleRecipient = { firstName: 'Ahmet', lastName: 'Yılmaz' }
 
-function sample(text: string) {
-  return text
-    .replaceAll('{{first_name}}', sampleRecipient.firstName)
-    .replaceAll('{{last_name}}', sampleRecipient.lastName)
-}
-
 onMounted(() => heading.value?.focus())
 
 const routes = computed(
@@ -189,12 +184,19 @@ const fields = [
   {
     key: 'email_subject',
     id: 'subject',
-    label: 'E-posta konusu',
+    label: 'Konu',
+    name: 'E-posta konusu',
     rows: 2,
     limit: 80,
     length: 'max_email_subject_chars',
   },
-  { key: 'email_body', id: 'body', label: 'E-posta gövdesi', rows: 5 },
+  {
+    key: 'email_body',
+    id: 'body',
+    label: 'Gövde',
+    name: 'E-posta gövdesi',
+    rows: 5,
+  },
 ] as const
 const channelFields = computed(() =>
   fields.filter((field) =>
@@ -204,6 +206,9 @@ const channelFields = computed(() =>
 const editingEntry = computed(() =>
   entries.value.find((entry) => entry.key === editing.value),
 )
+
+// The approval returns final lengths; before that, show the pre-check's.
+const resultLengths = computed(() => props.lengths ?? props.draftCheck)
 
 function renderedMax(key: string) {
   const lengths = props.draftCheck?.lengths_by_draft?.[key]
@@ -216,9 +221,9 @@ function renderedMax(key: string) {
 <template>
   <section class="panel approval" aria-labelledby="approval-heading">
     <div class="approval-intro">
-      <p class="eyebrow">Adım 4 · İçerik kontrolü</p>
+      <p class="eyebrow">Adım 4 / 5</p>
       <h2 id="approval-heading" ref="heading" tabindex="-1">
-        Önizleme ve onay
+        Önizleme ve Onay
       </h2>
       <p class="muted">
         Bir dil ve kanal seç. Mesajları incele, gerekirse yalnız seçtiğin metni
@@ -235,34 +240,67 @@ function renderedMax(key: string) {
           ><strong>{{ counts.included.email }}</strong> e-posta</span
         >
       </div>
-      <details class="approval-routing">
-        <summary>Dil yönlendirmesi ve kapsam</summary>
-        <ul v-if="routes.length">
-          <li v-for="group in routes" :key="group.language ?? ''">
-            {{ languageLabel(group.language) }} →
-            {{
-              group.target_language
-                ? languageLabel(group.target_language)
-                : 'Gönderme'
-            }}
-            ({{ group.sms_eligible_count }} SMS,
-            {{ group.email_eligible_count }} e-posta)
-          </li>
-        </ul>
-        <p>
+      <section
+        v-if="routes.length"
+        class="approval-routing"
+        aria-labelledby="approval-routing-heading"
+      >
+        <h3 id="approval-routing-heading">Dil Yönlendirmesi ve Kapsam</h3>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Alıcı dili</th>
+              <th scope="col">Gönderilecek metin</th>
+              <th scope="col" class="number">SMS</th>
+              <th scope="col" class="number">E-posta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="group in routes"
+              :key="group.language ?? ''"
+              :class="{ 'route-excluded': !group.target_language }"
+            >
+              <th scope="row">{{ languageLabel(group.language) }}</th>
+              <td>
+                <span
+                  class="route-badge"
+                  :class="
+                    !group.target_language
+                      ? 'route-off'
+                      : group.target_language === group.language
+                        ? 'route-own'
+                        : 'route-fallback'
+                  "
+                  >{{
+                    !group.target_language
+                      ? 'Gönderilmeyecek'
+                      : group.target_language === group.language
+                        ? `${languageLabel(group.target_language)} metin`
+                        : `Yedek: ${languageLabel(group.target_language)}`
+                  }}</span
+                >
+              </td>
+              <td class="number">{{ group.sms_eligible_count }}</td>
+              <td class="number">{{ group.email_eligible_count }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="muted hint">
           Kapsam dışında: {{ counts.excluded.sms }} SMS,
           {{ counts.excluded.email }} e-posta. Kanal sayıları aynı kişiyi
           içerebilir.
         </p>
-      </details>
+      </section>
     </div>
     <form class="approval-form" novalidate @submit.prevent="emit('approve')">
       <div class="approval-tools">
-        <div v-if="availableLanguages.length > 1" class="approval-language">
+        <div class="approval-language">
           <label for="approval-language">Önizleme dili</label>
           <select
             id="approval-language"
             v-model="language"
+            :disabled="availableLanguages.length < 2"
             @change="closeEditor(false)"
           >
             <option
@@ -274,9 +312,6 @@ function renderedMax(key: string) {
             </option>
           </select>
         </div>
-        <p v-else class="approval-language">
-          <strong>{{ languageLabel(language) }}</strong>
-        </p>
         <div class="channel-switch" role="group" aria-label="Önizleme kanalı">
           <button
             v-for="item in visibleChannels"
@@ -302,12 +337,15 @@ function renderedMax(key: string) {
           v-for="entry in entries"
           :key="entry.key"
           class="preview-card"
-          :class="{ 'variant-b': entry.variant === 'B' }"
+          :class="entry.variant && `variant-${entry.variant.toLowerCase()}`"
         >
           <div class="preview-card-heading">
             <h3>
+              <span v-if="entry.variant" class="variant-badge">{{
+                entry.variant
+              }}</span>
               {{
-                entry.variant ? `Varyant ${entry.variant}` : 'Mesaj önizlemesi'
+                entry.variant ? `Varyant ${entry.variant}` : 'Mesaj Önizlemesi'
               }}
             </h3>
             <button
@@ -324,12 +362,21 @@ function renderedMax(key: string) {
             </button>
           </div>
           <div :lang="entry.language" class="preview-message" :class="channel">
-            <p v-if="channel === 'sms'">{{ sample(entry.draft.sms) }}</p>
+            <p v-if="channel === 'sms'">
+              <SampleText :text="entry.draft.sms" v-bind="sampleRecipient" />
+            </p>
             <template v-else>
-              <strong class="preview-subject">{{
-                sample(entry.draft.email_subject)
-              }}</strong>
-              <p>{{ sample(entry.draft.email_body) }}</p>
+              <strong class="preview-subject"
+                ><SampleText
+                  :text="entry.draft.email_subject"
+                  v-bind="sampleRecipient"
+              /></strong>
+              <p>
+                <SampleText
+                  :text="entry.draft.email_body"
+                  v-bind="sampleRecipient"
+                />
+              </p>
             </template>
           </div>
           <p
@@ -350,16 +397,23 @@ function renderedMax(key: string) {
         v-if="editingEntry"
         ref="editor"
         class="approval-edit"
+        :class="
+          editingEntry.variant &&
+          `variant-${editingEntry.variant.toLowerCase()}`
+        "
         aria-labelledby="approval-edit-heading"
       >
         <div class="preview-card-heading">
           <h3 id="approval-edit-heading">
+            <span v-if="editingEntry.variant" class="variant-badge">{{
+              editingEntry.variant
+            }}</span>
             {{ languageLabel(editingEntry.language) }} ·
             {{ channel === 'sms' ? 'SMS' : 'E-posta'
             }}{{ editingEntry.variant ? ` · ${editingEntry.variant}` : '' }}
           </h3>
           <button type="button" class="secondary" @click="closeEditor()">
-            Önizlemeye dön
+            Önizlemeye Dön
           </button>
         </div>
         <MessageField
@@ -367,6 +421,7 @@ function renderedMax(key: string) {
           :key="field.key"
           :id="`approval-${field.id}-${editingEntry.key}`"
           :label="field.label"
+          :name="'name' in field ? field.name : undefined"
           :language="editingEntry.language"
           :value="editingEntry.draft[field.key]"
           :error="
@@ -390,27 +445,44 @@ function renderedMax(key: string) {
       </section>
       <p v-if="error" role="alert">{{ error }}</p>
       <p v-if="!approved && checkError" role="alert">{{ checkError }}</p>
-      <p v-else-if="!approved && draftCheck" role="status">
-        Uzunluklar kontrol edildi. Bu kontrol onay oluşturmaz.
-      </p>
-      <div v-if="lengths" aria-live="polite">
-        <p v-if="lengths.max_sms_chars != null">
-          En uzun SMS: {{ lengths.max_sms_chars }}/160 karakter
-        </p>
-        <p v-if="lengths.max_email_subject_chars != null">
-          En uzun e-posta konusu: {{ lengths.max_email_subject_chars }}/80
-          karakter
-        </p>
+      <div
+        v-else-if="approved || (draftCheck && !fieldError)"
+        class="check-result"
+        :class="approved ? 'is-approved' : 'is-checked'"
+        role="status"
+      >
+        <span class="check-icon" aria-hidden="true">✓</span>
+        <div class="check-body">
+          <p class="check-title">
+            {{
+              !approved
+                ? 'Uzunluklar kontrol edildi'
+                : dispatched
+                  ? 'Onaylandı ve gönderim başlatıldı'
+                  : 'Onaylandı'
+            }}
+          </p>
+          <p class="check-detail">
+            {{
+              !approved
+                ? 'Tüm alıcılar için sınırlar aşılmıyor. Bu kontrol onay oluşturmaz.'
+                : dispatched
+                  ? 'Bu onay için gönderim başlatıldı.'
+                  : 'Alıcıya göre uzunluklar doğrulandı. Henüz gönderim yapılmadı.'
+            }}
+          </p>
+          <dl v-if="resultLengths" class="check-lengths">
+            <div v-if="resultLengths.max_sms_chars != null">
+              <dt>En uzun SMS</dt>
+              <dd>{{ resultLengths.max_sms_chars }}/160</dd>
+            </div>
+            <div v-if="resultLengths.max_email_subject_chars != null">
+              <dt>En uzun e-posta konusu</dt>
+              <dd>{{ resultLengths.max_email_subject_chars }}/80</dd>
+            </div>
+          </dl>
+        </div>
       </div>
-      <p v-if="approved" role="status">
-        <span>Alıcıya göre uzunluklar onayda doğrulandı.</span>
-        <br />
-        {{
-          dispatched
-            ? 'Bu onay için gönderim başlatıldı.'
-            : 'Onay kaydedildi. Henüz gönderim yapılmadı.'
-        }}
-      </p>
       <div class="approval-actions">
         <button
           type="button"
@@ -430,8 +502,8 @@ function renderedMax(key: string) {
           >
             {{
               checkPending
-                ? 'Uzunluklar hesaplanıyor…'
-                : 'Uzunlukları önceden kontrol et'
+                ? 'Uzunluklar Hesaplanıyor…'
+                : 'Uzunlukları Önceden Kontrol Et'
             }}
           </button>
           <button v-if="!approved" type="submit" :disabled="working">
@@ -445,10 +517,10 @@ function renderedMax(key: string) {
           >
             {{
               startingDelivery
-                ? 'Gönderim açılıyor…'
+                ? 'Gönderim Açılıyor…'
                 : dispatched
-                  ? 'Gönderimi izle'
-                  : 'Gönderimi başlat'
+                  ? 'Gönderimi İzle'
+                  : 'Gönderimi Başlat'
             }}
           </button>
           <button
@@ -459,7 +531,7 @@ function renderedMax(key: string) {
             :disabled="working"
             @click="toggleSchedule"
           >
-            {{ showSchedule ? 'Zamanlamayı kapat' : 'Zaman seç' }}
+            {{ showSchedule ? 'Zamanlamayı Kapat' : 'Zaman Seç' }}
           </button>
         </div>
       </div>
@@ -467,30 +539,39 @@ function renderedMax(key: string) {
         v-if="approved && !dispatched && showSchedule"
         class="approval-schedule"
       >
-        <label for="delivery-schedule"
-          >Gönderim tarihi ve saati ({{ timeZone }})</label
-        >
-        <input
-          id="delivery-schedule"
-          v-model="schedule"
-          type="datetime-local"
-          :min="scheduleMin"
-          :readonly="startingDelivery"
-          :aria-invalid="scheduleError ? 'true' : undefined"
-          :aria-describedby="scheduleError ? 'schedule-error' : undefined"
-          @input="scheduleError = ''"
-          @keydown.enter.prevent="submitSchedule"
-        />
+        <h3>Zamanlanmış Gönderim</h3>
+        <p class="muted hint">
+          Saat, tarayıcının saat diliminde ({{ timeZone }}) girilir; sunucuya
+          UTC olarak gönderilir.
+        </p>
+        <div class="schedule-row">
+          <div class="schedule-field">
+            <label for="delivery-schedule"
+              >Gönderim tarihi ve saati ({{ timeZone }})</label
+            >
+            <input
+              id="delivery-schedule"
+              v-model="schedule"
+              type="datetime-local"
+              :min="scheduleMin"
+              :readonly="startingDelivery"
+              :aria-invalid="scheduleError ? 'true' : undefined"
+              :aria-describedby="scheduleError ? 'schedule-error' : undefined"
+              @input="scheduleError = ''"
+              @keydown.enter.prevent="submitSchedule"
+            />
+          </div>
+          <button
+            type="button"
+            :disabled="startingDelivery"
+            @click="submitSchedule"
+          >
+            Gönderimi Zamanla
+          </button>
+        </div>
         <p v-if="scheduleError" id="schedule-error" role="alert">
           {{ scheduleError }}
         </p>
-        <button
-          type="button"
-          :disabled="startingDelivery"
-          @click="submitSchedule"
-        >
-          Gönderimi zamanla
-        </button>
       </div>
     </form>
   </section>

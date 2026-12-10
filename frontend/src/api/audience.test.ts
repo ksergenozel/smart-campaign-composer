@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { previewAudience } from './audience'
+import { describeSegment, previewAudience } from './audience'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -38,6 +38,53 @@ test.each([
 ])('maps HTTP %i to safe guidance', async (status, body, message) => {
   vi.stubGlobal('fetch', async () => Response.json(body, { status }))
   await expect(previewAudience('Demo brief')).rejects.toThrow(message)
+})
+
+test('explains each segment condition in plain language', () => {
+  expect(
+    describeSegment({
+      conditions: [
+        { field: 'city', op: 'in', values: ['Ankara', 'İzmir'] },
+        {
+          event: 'cart_add',
+          op: 'exists',
+          window: { type: 'last_days', days: 30 },
+        },
+        {
+          event: 'purchase',
+          op: 'not_exists',
+          window: { type: 'last_days', days: 30 },
+        },
+      ],
+    }),
+  ).toEqual([
+    {
+      kind: 'city',
+      title: 'Konum',
+      value: 'Ankara veya İzmir',
+      detail: 'Kayıtlı şehri bu listedeki kişiler',
+    },
+    {
+      kind: 'include',
+      title: 'Sepete ekleme',
+      value: 'Son 30 günde var',
+      detail: 'Bu sürede en az bir kez sepete ürün ekleyenler',
+    },
+    {
+      kind: 'exclude',
+      title: 'Satın alma',
+      value: 'Son 30 günde yok',
+      detail: 'Bu sürede satın alma yapanlar dışarıda kalır',
+    },
+  ])
+})
+
+test('describes a single city without a list', () => {
+  expect(
+    describeSegment({
+      conditions: [{ field: 'city', op: 'eq', values: ['Kocaeli'] }],
+    })[0],
+  ).toMatchObject({ value: 'Kocaeli', detail: 'Kayıtlı şehri Kocaeli olanlar' })
 })
 
 test('cancels the preview at the HTTP boundary', async () => {

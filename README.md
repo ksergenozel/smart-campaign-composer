@@ -28,25 +28,26 @@ Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutl
 
 ## Beş adımda dene
 
-**+ Yeni kampanya** seç ve aşağıdaki case brief’ini kullan. Üst çubuktaki **Claude devre dışı** rozeti anahtarsız demoyu, **Claude aktif** rozeti Claude için bir anahtar ayarlandığını gösterir. Rozet bir bağlantı testi değildir.
+**+ Yeni Kampanya** seç. Brief ekranındaki **Örnek Brief’ler** listesinden **Sepet hatırlatması** kartını seç ya da aşağıdaki case brief’ini kendin yaz. Üst çubuktaki **Claude: Devre Dışı** rozeti anahtarsız demoyu, **Claude: Aktif** rozeti Claude için bir anahtar ayarlandığını gösterir. Rozet bir bağlantı testi değildir.
 
 > Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.
 
 | Adım | Ne yapacaksın? |
 | --- | --- |
-| **1. Brief** | Kampanyaya ad ver, örnek brief’i yapıştır ve **Kitleyi bul** seç. |
-| **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. SMS ve e-posta seçeneklerinden en az birini seç. Claude brief’te istenen kanalları önerebilir; son seçim sana aittir. Dil tablosundan kendi dilinde içerik alacak grupları seç; seçilmeyen gruplara varsayılan olarak gönderim yapılmaz. İstersen onları yedek dile yönlendir. **İçeriği oluştur** ile ilerle. |
-| **3. İçerik** | Yalnız seçilen kanalların taslak alanları ekranda parça parça görünür. **Taslaklar doğrulandı** yazısından sonra **Önizlemeye geç**. |
-| **4. Önizleme ve onay** | Dil ve kanal seç, **Düzenle** ile metni değiştir. **+ Ad** veya **+ Soyad** ile yer tutucu ekleyebilirsin. **Onayla** seçilen kanalları ve metinlerini doğrular ve kaydeder; gönderim başlatmaz. |
-| **5. Gönderim** | **Gönderimi başlat** ile sahte gönderimi kuyruğa al. Kampanya kartındaki **Gönderimi izle** aynı gönderime döner; yeni iş oluşturmaz. |
+| **1. Brief** | Kampanyaya ad ver, bir örnek seç veya brief’i yaz ve **Kitleyi Bul** seç. Örnek seçildiğinde kampanya adı boşsa örneğin adı kullanılır. |
+| **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. SMS ve e-posta seçeneklerinden en az birini seç. Claude brief’te istenen kanalları önerebilir; son seçim sana aittir. Dil tablosundan kendi dilinde içerik alacak grupları seç; seçilmeyen gruplara varsayılan olarak gönderim yapılmaz. İstersen onları yedek dile yönlendir. **İçeriği Oluştur** ile ilerle. |
+| **3. İçerik** | Yalnız seçilen kanalların taslak alanları ekranda parça parça görünür. Her dil/varyant ayrı istekle yazılır; aynı anda en fazla üç taslak yazılır, diğerleri **Sırada** bekler. **Taslaklar doğrulandı** yazısından sonra **Önizlemeye Geç**. |
+| **4. Önizleme ve Onay** | Dil ve kanal seç, **Düzenle** ile metni değiştir. **+ Ad** veya **+ Soyad** ile yer tutucu ekleyebilirsin. **Onayla** seçilen kanalları ve metinlerini doğrular ve kaydeder; gönderim başlatmaz. |
+| **5. Gönderim** | **Gönderimi Başlat** ile sahte gönderimi kuyruğa al. Yedi durum sayacı sabit kalır; değeri 0 olanlar soluk görünür. Kampanya kartındaki **Gönderimi İzle** aynı gönderime döner; yeni iş oluşturmaz. |
 
-`Tab` ve `Enter` ile ilerleyebilirsin. **Taslak kaydedildi** durumunda sayfayı yenile veya kampanya kartından **Devam et** ile geri dön. Kartlar ekran genişliğine göre üç, iki veya tek sütunda görünür. Onaylanmamış taslağı **Sil** ile kaldırabilirsin. Mevcut veritabanındaki kullanıcılar ve kayan 30 günlük pencere nedeniyle örnek sayılar zamanla değişebilir.
+`Tab` ve `Enter` ile ilerleyebilirsin. **Taslak kaydedildi** durumunda sayfayı yenile veya kampanya kartından **Devam Et** ile geri dön. Kartlar ekran genişliğine göre üç, iki veya tek sütunda görünür. Kart durumu **Taslak**, **Onaylandı**, **Zamanlandı**, **Gönderiliyor**, **Tamamlandı** veya **Sorunlarla Tamamlandı** olur; sunucu bunu onay, plan saati ve iş durumlarından hesaplar. Onaylanmamış taslağı **Sil** ile kaldırabilirsin. Mevcut veritabanındaki kullanıcılar ve kayan 30 günlük pencere nedeniyle örnek sayılar zamanla değişebilir.
 
 ### Bir de şunları dene
 
-- **Geniş kitle:** Anahtarsız modda `Samsun’daki müşterilere yeni koleksiyonu duyur.` brief’ini kullan. Taze kurulum **350 kişi** eşleştirir: **250 SMS**, **300 e-posta**. Türkçeyi ve iki kanalı seçtiğinde kuyruk **550 sahte mesaj** işler. Bir kişi iki kanala da uygun olabilir. Bu uçtan uca demo, aşağıdaki 2.000 işlik yük ölçümünden ayrıdır.
-- **Dil ve A/B:** Anahtarsız modda `Yeni koleksiyon için kısa bir tanıtım hazırla.` brief’i Kocaeli örneğini açar. Türkçe ve Fransızcayı seç, diğerleri için İngilizceyi yedek yap. **A/B varyantları oluştur** açıkken üç dilde toplam altı taslak oluşur. Dili bilinmeyenler ayrıca dahil edilmedikçe kapsam dışıdır.
-- **Zamanlama:** Onaydan sonra **Zaman seç** ile tarayıcının saat diliminde bir gelecek tarih ve saat gir. Saat dilimi giriş etiketinde görünür. **Gönderimi zamanla** seçtiğinde tarayıcı `POST /api/deliveries` isteğinde `approval_id` ve UTC’ye çevrilmiş `scheduled_at` gönderir. Örneğin, İstanbul’da `10 Aralık 2026 12:45`, API’ye `2026-12-10T09:45:00.000Z` olarak gider; durum ekranında önce `10.12.2026 12:45 · Europe/Istanbul`, altında `2026-12-10 09:45 UTC` görünür.
+- **Geniş kitle:** Anahtarsız modda `Samsun’daki müşterilere yeni koleksiyonu duyur.` brief’ini yaz. Taze kurulum **350 kişi** eşleştirir: **250 SMS**, **300 e-posta**. Türkçeyi ve iki kanalı seçtiğinde kuyruk **550 sahte mesaj** işler. Bir kişi iki kanala da uygun olabilir. Bu uçtan uca demo, aşağıdaki 2.000 işlik yük ölçümünden ayrıdır.
+- **Dil ve A/B:** **Çok dilli sepet hatırlatması** örneği Kocaeli’de sepetini unutan, beş dil grubuna dağılmış bir kitle açar (4 koşul). Türkçe ve Fransızcayı seç, diğerleri için İngilizceyi yedek yap. **A/B varyantları oluştur** seçiliyken üç dilde toplam altı taslak oluşur. Dili bilinmeyenler ayrıca dahil edilmedikçe kapsam dışıdır.
+- **Diğer örnekler:** **Kayıp müşteriyi geri kazan** üç şehri ve dört davranış koşulunu birleştirir (5 koşul: son 90 günde alan, son 30 günde almayan, son 45 günde sepete ekleyen, son 7 günde sepete dönmeyen). **Sadık müşteriye erken erişim** son 30 günde hem alışveriş hem sepet hareketi olanları, **Yeni koleksiyon lansmanı** yakın zamanda alışveriş veya sepet hareketi olmayan geniş Samsun kitlesini seçer. Her örnek anahtarsız modda kendi kuralını ve taslak şablonunu açar; Claude modunda brief’i Claude yorumlar.
+- **Zamanlama:** Onaydan sonra **Zaman Seç** ile tarayıcının saat diliminde bir gelecek tarih ve saat gir. Saat dilimi giriş etiketinde görünür. **Gönderimi Zamanla** seçtiğinde tarayıcı `POST /api/deliveries` isteğinde `approval_id` ve UTC’ye çevrilmiş `scheduled_at` gönderir. Örneğin, İstanbul’da `10 Aralık 2026 12:45`, API’ye `2026-12-10T09:45:00.000Z` olarak gider; durum ekranında önce `10.12.2026 12:45 · Europe/Istanbul`, altında `2026-12-10 09:45 UTC` görünür.
   - Sunucu, yeni planın gelecekte olduğunu PostgreSQL saatiyle doğrular. Alıcıları ve kişiselleştirilmiş metinleri planlama anında belirler; planı ve işlerin ilk deneme zamanını `timestamptz` olarak aynı işlemde kaydeder. İşçi planlanan andan önce işe başlamaz ve her denemeden önce kanal iznini yeniden kontrol eder. API kapalıyken saat geçerse bekleyen işler yeniden başlatıldıktan sonra işlenir. [Zamanlama kuralları](docs/delivery/SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim) · [Yeniden başlatma provası](tests/compose/scheduled-restart.sh).
 - **Hata provası:** [Geçersiz metin ve sağlayıcı hatası örnekleri](#hata-senaryoları) onay ve teslimatın nasıl davrandığını gösterir.
 
@@ -109,7 +110,7 @@ ANTHROPIC_EFFORT=low
 
 Varsayılan model **Haiku 5.5**, effort **`low`**. Modeli değiştirmek için `ANTHROPIC_MODEL` değerine hesabının erişebildiği bir model kimliği yaz (ör. `claude-sonnet-5-5`). `ANTHROPIC_EFFORT` için `low`, `medium` veya `high` seç ve Compose’u yeniden başlat. [Varsayılanın gerekçesi](#eval-ve-ölçümler) ölçüm sonuçlarında.
 
-**Mesaj dili ayrı bir seçimdir.** Uygulamada kitle önizlemesinden sonra **Gönderim dillerini seç** bölümünden Türkçe, İngilizce, Fransızca, İtalyanca veya Almancayı seç. Kalan grupları hariç tutabilir ya da bir yedek dile yönlendirebilirsin. Dil kampanyaya göre belirlenir; `.env` ile ayarlanmaz.
+**Mesaj dili ayrı bir seçimdir.** Uygulamada kitle önizlemesinden sonra **Gönderim Dillerini Seç** bölümünden Türkçe, İngilizce, Fransızca, İtalyanca veya Almancayı seç. Kalan grupları hariç tutabilir ya da bir yedek dile yönlendirebilirsin. Dil kampanyaya göre belirlenir; `.env` ile ayarlanmaz.
 
 Claude’a brief ve üretim yönergeleri gider; alıcı kayıtları gönderilmez. Canlı denemede sentetik brief kullan.
 
@@ -176,7 +177,7 @@ YES=1 EVAL_MAX_USD=1 make eval     # .env anahtarıyla ücretli çağrılara izi
 
 | Prova | Gözlenen sonuç |
 | --- | --- |
-| [Canlı Claude API](docs/VERIFICATION.md#canlı-claude-provaları) | İstanbul brief’i **23 kişi / 9 SMS / 16 e-posta** verdi. Türkçe taslak 7 parça ve doğrulanmış `done` ile tamamlandı. Bu provada teslimat çalıştırılmadı. |
+| [Canlı Claude API](docs/VERIFICATION.md#canlı-claude-provaları) | Beş örnek brief, anahtarsız modla aynı kuralları ve sayıları verdi (İstanbul **23 kişi / 9 SMS / 16 e-posta**). Kocaeli’de Fransızca ve Türkçe A/B taslakları 17 sn’de üretildi; 10 Claude çağrısının hepsi ilk denemede geçerliydi. Onaydan sonra **91 sahte teslimat** tamamlandı. |
 | [Geniş demo](docs/audience/PLAN.md#geniş-demo-kitlesi) | Chromium, 350 kişilik segmentten **250 SMS ve 300 e-posta** teslimatını doğruladı. Her iş tek denemede tamamlandı. |
 | [Sahte sağlayıcı yük ölçümü](docs/VERIFICATION.md#sahte-sağlayıcı-kapasite-ölçümü) | Hatasız koşuda 1.000 SMS ve 1.000 e-posta tek denemede başarıyla tamamlandı. **96,44 SMS/sn**, **97,36 e-posta/sn**, toplam **10,414 sn**. Yerel ölçüm, gerçek operatör kapasitesini temsil etmez. |
 
@@ -188,7 +189,7 @@ YES=1 EVAL_MAX_USD=1 make eval     # .env anahtarıyla ücretli çağrılara izi
 | Claude normal biçimde bitirir ama çıktı geçersizdir | En fazla iki düzeltme istenir. Ağ hatası, sağlayıcı reddi ve iptal bu döngüyü başlatmaz. Kesik akış tamamlanmış taslak sayılmaz; sağlayıcı hatasında demo moduna gizli geçiş yoktur. |
 | Düzenleme geçersizdir veya kişiselleştirme sınırı aşar | Onay durur ve ilgili alan hata gösterir. Denemek için SMS’e `{{city}}` ekle, onayla, sonra düzelt. |
 | Sağlayıcı `429` veya kalıcı ret döndürür | Geçici hata süre ve deneme bütçesiyle yeniden denenir. Kalıcı ret sonlandırılır. İşçi her denemeden önce kanal iznini yeniden denetler. |
-| Gönderim zaten açılmıştır veya önceki denemenin sonucu belirsizdir | Aynı onayı tekrar başlatmak yeni iş üretmez. İşçi kalıcı sağlayıcı kabulünü denetler; doğrulanamayan son deneme **Sonucu belirsiz** kalır. |
+| Gönderim zaten açılmıştır veya önceki denemenin sonucu belirsizdir | Aynı onayı tekrar başlatmak yeni iş üretmez. İşçi kalıcı sağlayıcı kabulünü denetler; doğrulanamayan son deneme **Sonucu Belirsiz** kalır. |
 
 Sağlayıcı hatasını tekrarlanabilir biçimde görmek için demoyu şu komutla yeniden aç:
 

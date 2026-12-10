@@ -9,15 +9,14 @@ import {
 const states: [keyof JobCounts, string][] = [
   ['queued', 'Kuyrukta'],
   ['processing', 'İşleniyor'],
-  ['retrying', 'Yeniden deneme bekliyor'],
+  ['retrying', 'Yeniden Deneme Bekliyor'],
   ['sent', 'Gönderildi'],
   ['failed', 'Başarısız'],
-  ['uncertain', 'Sonucu belirsiz'],
+  ['uncertain', 'Sonucu Belirsiz'],
   ['skipped', 'Atlandı'],
 ]
 
 const props = defineProps<{ initialStatus: DeliveryStatus }>()
-const emit = defineEmits<{ back: [] }>()
 const heading = ref<HTMLHeadingElement>()
 const status = ref(props.initialStatus)
 const error = ref(false)
@@ -92,8 +91,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section aria-labelledby="delivery-heading">
-    <p>Adım 5 / 5</p>
+  <section class="panel" aria-labelledby="delivery-heading">
+    <p class="eyebrow">Adım 5 / 5</p>
     <h2 id="delivery-heading" ref="heading" tabindex="-1">Gönderim</h2>
     <p>Bu bir sahte gönderimdir. Gerçek mesaj gönderilmez.</p>
     <p v-if="plan">
@@ -109,27 +108,47 @@ onUnmounted(() => {
     </p>
     <div role="status">
       <p v-if="scheduled">Zamanlandı</p>
-      <template v-for="[state, label] in states" :key="state">
-        <p v-if="state === 'queued' || state === 'sent' || status[state]">
-          {{ label }}: {{ status[state] }}
+      <!-- Every state keeps its tile so the layout does not jump while polling. -->
+      <div class="delivery-stats">
+        <p
+          v-for="[state, label] in states"
+          :key="state"
+          :class="[`stat-${state}`, { 'stat-empty': !status[state] }]"
+        >
+          <span class="stat-label">{{ label }}</span><span
+            class="visually-hidden"
+            >: </span
+          ><span class="stat-value">{{ status[state] }}</span>
         </p>
-      </template>
+      </div>
       <table v-if="status.variant_counts" class="variant-delivery">
         <caption>
-          Varyant bazında gönderim durumu
+          Varyant Bazında Gönderim Durumu
         </caption>
         <thead>
           <tr>
             <th scope="col">Durum</th>
-            <th scope="col">A</th>
-            <th scope="col">B</th>
+            <th scope="col" class="number">
+              <span class="variant-badge variant-a">A</span>Varyant A
+            </th>
+            <th scope="col" class="number">
+              <span class="variant-badge variant-b">B</span>Varyant B
+            </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="[state, label] in states" :key="state">
+          <tr
+            v-for="[state, label] in states"
+            :key="state"
+            :class="{
+              'stat-empty':
+                !status.variant_counts.A[state] &&
+                !status.variant_counts.B[state],
+            }"
+          >
             <th scope="row">{{ label }}</th>
-            <td>{{ status.variant_counts.A[state] }}</td>
-            <td>{{ status.variant_counts.B[state] }}</td>
+            <td class="number">{{ status.variant_counts.A[state] }}</td>
+            <td class="number">{{ status.variant_counts.B[state] }}</td>
           </tr>
         </tbody>
       </table>
@@ -143,9 +162,10 @@ onUnmounted(() => {
     <p v-if="error" role="alert">
       Gönderim durumu güncellenemedi. Son bilinen sayaçlar gösteriliyor.
     </p>
-    <button v-if="error" type="button" :disabled="polling" @click="retry">
-      Durumu tekrar al
-    </button>
-    <button type="button" @click="emit('back')">Geri</button>
+    <div v-if="error" class="step-actions">
+      <button type="button" :disabled="polling" @click="retry">
+        Durumu Tekrar Al
+      </button>
+    </div>
   </section>
 </template>

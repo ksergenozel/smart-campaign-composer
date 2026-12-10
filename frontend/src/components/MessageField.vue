@@ -4,6 +4,8 @@ import { nextTick, ref } from 'vue'
 const props = defineProps<{
   id: string
   label: string
+  // Full accessible name when the visible label relies on its section heading.
+  name?: string
   language: string
   value: string
   locked: boolean
@@ -18,7 +20,12 @@ const field = ref<HTMLTextAreaElement>()
 
 async function insert(token: string) {
   if (props.locked || !field.value) return
-  const { selectionStart: start, selectionEnd: end, value } = field.value
+  const {
+    selectionStart: start,
+    selectionEnd: end,
+    value,
+    scrollTop,
+  } = field.value
   const before = value.slice(0, start)
   const after = value.slice(end)
   const separator = /[\p{White_Space},.!?:;()]/u
@@ -26,9 +33,12 @@ async function insert(token: string) {
   const suffix = after && !separator.test(after[0] ?? '') ? ' ' : ''
   emit('edit', before + prefix + token + suffix + after)
   await nextTick()
-  field.value?.focus()
+  // Replacing the value moves the caret to the end and scrolls there;
+  // restore the reader's position after placing the caret.
+  field.value?.focus({ preventScroll: true })
   const caret = start + prefix.length + token.length
   field.value?.setSelectionRange(caret, caret)
+  if (field.value) field.value.scrollTop = scrollTop
 }
 </script>
 
@@ -38,6 +48,7 @@ async function insert(token: string) {
     <textarea
       :id="id"
       ref="field"
+      :aria-label="name"
       :lang="language"
       :value="value"
       :readonly="locked"
@@ -56,7 +67,7 @@ async function insert(token: string) {
         type="button"
         class="secondary"
         :disabled="locked"
-        :aria-label="`${label} alanına ad ekle`"
+        :aria-label="`${name ?? label} alanına ad ekle`"
         @click="insert('{{first_name}}')"
       >
         + Ad
@@ -65,7 +76,7 @@ async function insert(token: string) {
         type="button"
         class="secondary"
         :disabled="locked"
-        :aria-label="`${label} alanına soyad ekle`"
+        :aria-label="`${name ?? label} alanına soyad ekle`"
         @click="insert('{{last_name}}')"
       >
         + Soyad

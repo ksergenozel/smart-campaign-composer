@@ -28,12 +28,54 @@ export type AudiencePreview = {
   requested_channels?: Channel[]
 }
 
-export function describeSegment(segment: AudiencePreview['segment']): string[] {
+export type BriefExample = {
+  id: string
+  title: string
+  summary: string
+  brief: string
+}
+
+export async function listBriefExamples(): Promise<BriefExample[]> {
+  const response = await fetch('/api/audience/examples')
+  if (!response.ok) return []
+  const result = await response.json()
+  return result.examples ?? []
+}
+
+export type SegmentCondition = {
+  kind: 'city' | 'include' | 'exclude'
+  title: string
+  value: string
+  detail: string
+}
+
+export function describeSegment(
+  segment: AudiencePreview['segment'],
+): SegmentCondition[] {
   return segment.conditions.map((condition) => {
-    if ('field' in condition) return `Şehir: ${condition.values.join(' veya ')}`
-    const event =
-      condition.event === 'cart_add' ? 'Sepete ekleme' : 'Satın alma'
-    return `${event} ${condition.op === 'exists' ? 'var' : 'yok'} · Son ${condition.window.days} gün`
+    if ('field' in condition) {
+      const value = condition.values.join(' veya ')
+      return {
+        kind: 'city',
+        title: 'Konum',
+        value,
+        detail:
+          condition.values.length > 1
+            ? 'Kayıtlı şehri bu listedeki kişiler'
+            : `Kayıtlı şehri ${value} olanlar`,
+      }
+    }
+    const cart = condition.event === 'cart_add'
+    const exists = condition.op === 'exists'
+    const days = condition.window.days
+    return {
+      kind: exists ? 'include' : 'exclude',
+      title: cart ? 'Sepete ekleme' : 'Satın alma',
+      value: `Son ${days} günde ${exists ? 'var' : 'yok'}`,
+      detail: exists
+        ? `Bu sürede en az bir kez ${cart ? 'sepete ürün ekleyenler' : 'satın alma yapanlar'}`
+        : `Bu sürede ${cart ? 'sepete ürün ekleyenler' : 'satın alma yapanlar'} dışarıda kalır`,
+    }
   })
 }
 

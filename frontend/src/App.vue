@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
-import { deleteDraft, type CampaignSummary } from './api/campaigns'
+import {
+  deleteDraft,
+  type CampaignStatus,
+  type CampaignSummary,
+} from './api/campaigns'
 import CampaignEditor from './CampaignEditor.vue'
+import DateTimeStamp from './components/DateTimeStamp.vue'
 import { stepLabels, useWorkspace } from './workspace'
 import { steps } from './api/campaigns'
 
@@ -17,11 +22,26 @@ const {
   readPath,
 } = useWorkspace()
 
+const statusLabels: Record<CampaignStatus, string> = {
+  draft: 'Taslak',
+  approved: 'Onaylandı',
+  scheduled: 'Zamanlandı',
+  sending: 'Gönderiliyor',
+  completed: 'Tamamlandı',
+  completed_with_issues: 'Sorunlarla Tamamlandı',
+}
+
 const deleteTarget = ref<CampaignSummary>()
 const deleteDialog = ref<HTMLDialogElement>()
 const deleting = ref(false)
 const deleteError = ref('')
 const campaignsHeading = ref<HTMLHeadingElement>()
+const editor = ref<InstanceType<typeof CampaignEditor>>()
+
+function goHome() {
+  if (editor.value) void editor.value.leave()
+  else open()
+}
 
 async function confirmDelete(item: CampaignSummary) {
   deleteTarget.value = item
@@ -53,7 +73,9 @@ async function removeDraft() {
 <template>
   <header class="app-header">
     <div class="app-shell app-bar">
-      <span class="brand">Smart Campaign Composer</span>
+      <a class="brand" href="/" @click.prevent="goHome"
+        >Smart Campaign Composer</a
+      >
       <span
         class="mode"
         role="status"
@@ -62,10 +84,10 @@ async function removeDraft() {
         <span v-if="mode" class="mode-dot" aria-hidden="true"></span>
         {{
           mode === 'claude'
-            ? 'Claude aktif'
+            ? 'Claude: Aktif'
             : mode === 'demo'
-              ? 'Claude devre dışı'
-              : 'Üretim modu okunuyor'
+              ? 'Claude: Devre Dışı'
+              : 'Claude: Okunuyor'
         }}
       </span>
     </div>
@@ -74,13 +96,16 @@ async function removeDraft() {
     <p v-if="loading" role="status">Kampanyalar yükleniyor…</p>
     <div v-else-if="error" class="panel">
       <p role="alert">{{ error }}</p>
-      <button type="button" @click="readPath">Tekrar dene</button>
-      <button type="button" class="secondary" @click="open()">
-        Kampanyalara dön
-      </button>
+      <div class="form-actions">
+        <button type="button" @click="readPath">Tekrar Dene</button>
+        <button type="button" class="secondary" @click="open()">
+          Kampanyalara Dön
+        </button>
+      </div>
     </div>
     <CampaignEditor
       v-else-if="campaign"
+      ref="editor"
       :key="campaign.id"
       :initial="campaign"
       :requested-step="requestedStep"
@@ -95,10 +120,10 @@ async function removeDraft() {
             Kampanyalar
           </h1>
           <p class="muted">
-            Kampanya hazırla, taslağına dön ve sahte gönderimleri takip et.
+            Kampanyalarını oluştur, onayla ve gönderim sonuçlarını takip et.
           </p>
         </div>
-        <button type="button" @click="create">+ Yeni kampanya</button>
+        <button type="button" @click="create">+ Yeni Kampanya</button>
       </div>
       <ul v-if="campaigns.length" class="campaign-list">
         <li
@@ -107,40 +132,31 @@ async function removeDraft() {
           class="panel campaign-item"
         >
           <div>
-            <h2>{{ item.title || 'Adsız kampanya' }}</h2>
-            <span
-              class="chip"
-              :class="{
-                'campaign-confirmed': item.approval_id || item.delivery_id,
-              }"
-            >
-              {{
-                item.delivery_id
-                  ? 'Gönderim başlatıldı'
-                  : item.approval_id
-                    ? 'Onaylandı'
-                    : 'Taslak'
-              }}
-            </span>
-            <p>
-              Adım {{ steps.indexOf(item.step) + 1 }}/{{ steps.length }} ·
-              {{ stepLabels[item.step] }}
-            </p>
+            <h2>{{ item.title || 'Adsız Kampanya' }}</h2>
+            <div class="campaign-meta">
+              <span class="chip" :class="`status-${item.status}`">
+                {{ statusLabels[item.status] }}
+              </span>
+              <!-- Only drafts need the step; later states already say where the campaign is. -->
+              <span v-if="item.status === 'draft'" class="muted">
+                Adım {{ steps.indexOf(item.step) + 1 }}/{{ steps.length }} ·
+                {{ stepLabels[item.step] }}
+              </span>
+            </div>
             <dl class="campaign-dates muted">
               <div>
                 <dt>Oluşturuldu</dt>
                 <dd>
-                  <time v-if="item.created_at" :datetime="item.created_at">{{
-                    new Date(item.created_at).toLocaleString('tr-TR')
-                  }}</time><span v-else>Kayıt yok</span>
+                  <DateTimeStamp
+                    v-if="item.created_at"
+                    :value="item.created_at"
+                  /><span v-else>Kayıt yok</span>
                 </dd>
               </div>
               <div>
                 <dt>Son güncelleme</dt>
                 <dd>
-                  <time :datetime="item.updated_at">{{
-                    new Date(item.updated_at).toLocaleString('tr-TR')
-                  }}</time>
+                  <DateTimeStamp :value="item.updated_at" />
                 </dd>
               </div>
             </dl>
@@ -150,7 +166,7 @@ async function removeDraft() {
               class="campaign-open"
               :href="`/kampanyalar/${item.id}`"
               @click.prevent="open(item.id)"
-              >{{ item.delivery_id ? 'Gönderimi izle' : 'Devam et' }}</a
+              >{{ item.delivery_id ? 'Gönderimi İzle' : 'Devam Et' }}</a
             >
             <button
               v-if="!item.approval_id && !item.delivery_id"
@@ -174,7 +190,7 @@ async function removeDraft() {
       @cancel="deleting && $event.preventDefault()"
       @close="deleteTarget = undefined"
     >
-      <h2 id="delete-campaign-heading">Taslağı sil</h2>
+      <h2 id="delete-campaign-heading">Taslağı Sil</h2>
       <p id="delete-campaign-description">
         “{{ deleteTarget?.title || 'Adsız kampanya' }}” silinsin mi? Bu işlem
         geri alınamaz.

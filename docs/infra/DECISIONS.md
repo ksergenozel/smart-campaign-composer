@@ -1,5 +1,39 @@
 # Altyapı kararları
 
+## Kampanya durumunu sunucuda hesapla
+
+**Durum:** Uygulandı. [Doğrulama](PLAN.md#kampanya-durumları-ve-örnek-briefler).
+
+**Seçim ve gerekçe:** Kampanya listesi her kart için bir durum döndürür: **Taslak** (onay yok), **Onaylandı** (onay var, gönderim yok), **Zamanlandı** (plan saati gelecekte ve hiçbir iş başlamadı), **Gönderiliyor** (kuyrukta veya işlenen iş var), **Tamamlandı** (bekleyen iş yok ve sorun yok) ve **Sorunlarla Tamamlandı** (en az bir iş başarısız veya sonucu belirsiz). Durum PostgreSQL’deki onay, plan saati ve iş durumlarından okunur; ayrı bir alan saklanmaz, bu yüzden gönderim ekranıyla çelişmez. Atlanan işler (izin veya iletişim bilgisi değişti) bir sorun sayılmaz.
+
+**Alternatif ve bedeli:** Durumu kampanya satırında saklamak, işçinin her iş sonucunda kampanyayı da güncellemesini gerektirir ve iki kaynağın ayrışma riskini getirir. Hesaplama her liste isteğinde iş tablosunu gruplar; 100 kampanyalık listede bu maliyet küçüktür.
+
+## Anahtarsız demoya örnek brief kataloğu ekle
+
+**Durum:** Uygulandı. [Doğrulama](PLAN.md#kampanya-durumları-ve-örnek-briefler).
+
+**Seçim ve gerekçe:** `audience.Examples`, brief ekranında listelenen beş örneğin tek kaynağıdır: başlık, kısa özet, brief ve beklenen kitle kuralı. Anahtarsız mod bu brief’leri kural kataloğundan önce eşler. Sahte taslaklar brief’teki konuya göre seçilir; geri kazanım ve erken erişim örnekleri kendi metinlerini alır. Örnekler Claude modunda da listelenir; o zaman brief’i Claude yorumlar. Kayıtlı model eval kataloğu değişmez.
+
+Her örnek gerçek bir kampanya gibi okunur: konum ile en az bir davranış koşulunu birleştirir, ikisi dört veya beş koşul kullanır. Koşullar birbiriyle çelişmez; örneğin geri kazanım “son 90 günde aldı” ile “son 30 günde almadı” koşullarını birlikte kullanır. Her örnek demo verisinde hem SMS hem e-posta alıcısı bulur. Tek koşullu Samsun brief’i listede yoktur; 550 mesajlık ölçümü tekrarlanabilir tutmak için anahtarsız modda eşlenmeye devam eder.
+
+**Alternatif ve bedeli:** Örnekleri yalnız arayüzde tutmak, anahtarsız sunucu davranışıyla eşleşmeyi garanti etmez. Eval kataloğunu doğrudan listelemek, sınır durumları ve açıklama gerektiren brief’leri de demoya taşırdı.
+
+## Taslakları en fazla üç eşzamanlı istekle üret
+
+**Durum:** Uygulandı. [Doğrulama](PLAN.md#eşzamanlı-taslaklar-ve-örnek-kataloğu).
+
+**Seçim ve gerekçe:** Her dil/varyant ayrı `POST /api/drafts` akışıdır. Tarayıcı hedefleri sırayla başlatır ve en fazla üçünü aynı anda yürütür; biri bitince sıradaki başlar. Altı taslaklı bir kampanya kabaca üçte bir sürede biter. Bir taslak başarısız olursa yeni istek başlamaz; çalışanlar biter ve hazır taslaklar korunur. Sınır, düşük Anthropic hız sınırlı hesaplarda `429` riskini ve aynı anda değişen kart sayısını küçük tutar.
+
+**Alternatif ve bedeli:** Tek istekte bütün dilleri üretmek akışı ve onarımı karmaşıklaştırır; bir dilin hatası hepsini yeniden üretir. Sınırsız paralellik büyük kampanyalarda hız sınırına takılır. Sınırı sunucuda uygulamak birden fazla sekme için daha doğru olur; tek kullanıcılı demoda gerekmez.
+
+## Arayüzü Insider One görsel diliyle uyumlu yap
+
+**Durum:** Uygulandı. [Doğrulama](PLAN.md#insider-one-görsel-dili).
+
+**Seçim ve gerekçe:** Renkler, yazı tipleri ve bileşen biçimleri [Insider One ürün demo sayfasındaki](https://insiderone.com/product-demo-hub/) uygulama görsellerinden çıkarıldı: sıcak krem zemin, koyu üst bar, kırmızı üst çizgili kartlar, hap biçimli gradyan düğmeler ve değişkenler için kırmızı etiketler. Figtree ve Red Hat Display, `@fontsource-variable` paketleriyle uygulamaya dahil edilir; demo çevrimdışı çalışır ve dış font servisine istek gitmez. Insider One logosu ve adı kullanılmaz; üst barda yalnızca uygulamanın adı yer alır. Boşluklar 4 px tabanlı tek bir ölçekten gelir: kontrol içi 4–8 px, ilişkili öğeler arası 12–16 px, gruplar arası 24 px, adım bölümleri ve eylem satırı arası 32 px. Yan yana düğmeler her zaman `gap` kullanan bir eylem satırındadır. A/B varyantları önizlemede ve düzenleme panelinde aynı renkle (A kırmızı, B mavi) gösterilir. Düğme ve tablo başlıkları Başlık Biçimindedir. Gönderim ekranındaki yedi durum sayacı sabit kalır; değeri 0 olanlar soluk gösterilir, böylece canlı güncelleme düzeni kaydırmaz. Gradyanın koyu ucu `#C8261F` seçildi; beyaz düğme metni 5,6:1 kontrastla WCAG AA sınırını geçer. Sınıf adları ve metinler değişmediği için akış ve testler aynı kalır.
+
+**Alternatif ve bedeli:** Google Fonts bağlantısı bağımlılık eklemez, ancak her açılışta dış istek yapar ve çevrimdışı çalışmaz. Sayfadaki turuncu tonla beyaz metin 3,0:1 kontrastta kalır. Sol menülü bir uygulama kabuğu, tek iş akışlı bu demo için yeni gezinme düzeni gerektirir.
+
 ## Go derleme önbelleğini CI işi içinde paylaş
 
 **Durum:** Yerelde doğrulandı. [Süre karşılaştırması](PLAN.md#go-derleme-önbelleğini-paylaş).

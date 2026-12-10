@@ -16,7 +16,7 @@ export const stepLabels: Record<Step, string> = {
   brief: 'Brief',
   audience: 'Kitle',
   content: 'İçerik',
-  approval: 'Önizleme ve onay',
+  approval: 'Önizleme ve Onay',
   delivery: 'Gönderim',
 }
 

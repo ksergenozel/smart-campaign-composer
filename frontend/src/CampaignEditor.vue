@@ -8,21 +8,27 @@ import {
   type LanguageRoute,
   type RenderedLengths,
 } from './api/approvals'
-import { previewAudience, type AudiencePreview } from './api/audience'
+import {
+  previewAudience,
+  type AudiencePreview,
+  type BriefExample,
+} from './api/audience'
 import {
   draftKey,
   DraftRepairExhausted,
   streamDraft,
   type Draft,
-  type DraftEntry,
   type DraftTarget,
 } from './api/drafts'
+import { runLimited } from './concurrency'
 import { LLMFailure } from './api/llm'
 import { getDelivery, startDelivery, type DeliveryStatus } from './api/delivery'
 import { type Campaign, type Step, steps } from './api/campaigns'
 import { campaignPath, stepLabels, useCampaignSave } from './workspace'
 import ApprovalStep from './components/ApprovalStep.vue'
 import AudienceSummary from './components/AudienceSummary.vue'
+import BriefExamples from './components/BriefExamples.vue'
+import CampaignSummary from './components/CampaignSummary.vue'
 import DeliveryStep from './components/DeliveryStep.vue'
 import LanguageSelection from './components/LanguageSelection.vue'
 import {
@@ -59,8 +65,14 @@ let audienceTicker: number | undefined
 let audienceDeadline: number | undefined
 const contentHeading = ref<HTMLHeadingElement>()
 const contentError = ref('')
-const partialDraft = ref<DraftEntry>()
-const repairingDraft = ref(false)
+// Drafts being written right now, keyed by draft key. Up to three stream at once.
+type LiveDraft = {
+  draft: Draft
+  repairing: boolean
+  field?: keyof Draft
+}
+const liveDrafts = ref<Record<string, LiveDraft>>({})
+const draftConcurrency = 3
 const completedDrafts = ref<Record<string, Draft>>(
   props.initial.draft.completed ?? {},
 )
@@ -104,14 +116,25 @@ function draftLabel(target: DraftTarget): string {
   return target.variant ? `${name} · ${target.variant}` : name
 }
 
+function draftState(target: DraftTarget) {
+  const key = draftKey(target)
+  if (completedDrafts.value[key]) return 'done'
+  const live = liveDrafts.value[key]
+  if (live) return live.repairing ? 'repairing' : 'writing'
+  return 'waiting'
+}
+const writingTargets = computed(() =>
+  targets.value.filter((target) => liveDrafts.value[draftKey(target)]),
+)
+const readyDraftCount = computed(
+  () =>
+    targets.value.filter((target) => completedDrafts.value[draftKey(target)])
+      .length,
+)
+
 function shownDraft(target: DraftTarget) {
   const key = draftKey(target)
-  return (
-    completedDrafts.value[key] ??
-    (partialDraft.value && draftKey(partialDraft.value) === key
-      ? partialDraft.value.draft
-      : undefined)
-  )
+  return completedDrafts.value[key] ?? liveDrafts.value[key]?.draft
 }
 const approvalID = ref(props.initial.approval_id ?? '')
 const approvalLengths = ref<RenderedLengths>()
@@ -202,8 +225,7 @@ function complete(target: Step) {
 function stopStream() {
   activeStream?.abort()
   activeStream = undefined
-  partialDraft.value = undefined
-  repairingDraft.value = false
+  liveDrafts.value = {}
   contentError.value = ''
 }
 
@@ -230,6 +252,8 @@ async function leave() {
   stopAudiencePreview()
   if (await flushSave()) emit('list')
 }
+// The app bar link uses the same path so unsaved edits are flushed first.
+defineExpose({ leave })
 
 async function loadDelivery() {
   if (!campaign.value.delivery_id) return
@@ -273,6 +297,13 @@ function changeBrief() {
   error.value = ''
   preview.value = undefined
   clearDrafts()
+}
+
+function chooseExample(example: BriefExample) {
+  brief.value = example.brief
+  if (!title.value.trim()) title.value = example.title
+  changeBrief()
+  briefInput.value?.focus()
 }
 
 function retrySave() {
@@ -437,41 +468,53 @@ async function generateContent() {
   const request = new AbortController()
   activeStream = request
   contentError.value = ''
+  let failedTarget: DraftTarget | undefined
+  const pending = targets.value.filter(
+    (target) => !completedDrafts.value[draftKey(target)],
+  )
   try {
-    for (const target of targets.value) {
-      const key = draftKey(target)
-      if (completedDrafts.value[key]) continue
-      repairingDraft.value = false
-      partialDraft.value = {
-        ...target,
-        draft: { sms: '', email_subject: '', email_body: '' },
-      }
-      const result = await streamDraft(
-        brief.value.trim(),
-        target,
-        request.signal,
-        (field, text) => {
-          if (activeStream === request && partialDraft.value)
-            partialDraft.value.draft[field] += text
-        },
-        () => {
-          if (activeStream !== request || !partialDraft.value) return
-          partialDraft.value.draft = {
-            sms: '',
-            email_subject: '',
-            email_body: '',
-          }
-          repairingDraft.value = true
-        },
-        channels.value,
-      )
-      if (activeStream !== request) return
-      completedDrafts.value[key] = result
-      queueSave()
-    }
+    await runLimited(
+      pending.map((target) => async () => {
+        const key = draftKey(target)
+        if (activeStream !== request) return
+        liveDrafts.value[key] = {
+          draft: { sms: '', email_subject: '', email_body: '' },
+          repairing: false,
+        }
+        try {
+          const result = await streamDraft(
+            brief.value.trim(),
+            target,
+            request.signal,
+            (field, text) => {
+              const live = liveDrafts.value[key]
+              if (activeStream !== request || !live) return
+              live.draft[field] += text
+              live.field = field
+            },
+            () => {
+              const live = liveDrafts.value[key]
+              if (activeStream !== request || !live) return
+              live.draft = { sms: '', email_subject: '', email_body: '' }
+              live.repairing = true
+            },
+            channels.value,
+          )
+          if (activeStream !== request) return
+          completedDrafts.value[key] = result
+          queueSave()
+        } catch (cause) {
+          failedTarget ??= target
+          throw cause
+        } finally {
+          delete liveDrafts.value[key]
+        }
+      }),
+      draftConcurrency,
+    )
   } catch (cause) {
-    if (activeStream === request && partialDraft.value) {
-      const label = draftLabel(partialDraft.value)
+    if (activeStream === request && failedTarget) {
+      const label = draftLabel(failedTarget)
       contentError.value =
         cause instanceof DraftRepairExhausted
           ? `${label} taslağını doğrulayamadık. Tamamlanan taslaklar korundu.`
@@ -482,8 +525,7 @@ async function generateContent() {
   } finally {
     if (activeStream === request) {
       activeStream = undefined
-      partialDraft.value = undefined
-      repairingDraft.value = false
+      liveDrafts.value = {}
       if (contentError.value) {
         await nextTick()
         if (step.value === 'content' && contentError.value)
@@ -627,18 +669,16 @@ async function backToContent() {
 
 <template>
   <div>
-    <div class="section-title">
-      <div>
-        <button
-          class="secondary"
-          type="button"
-          :disabled="locked"
-          @click="leave"
-        >
-          ← Kampanyalar
-        </button>
-        <h1>{{ campaign.title || 'Adsız kampanya' }}</h1>
-      </div>
+    <button
+      class="secondary back-to-list"
+      type="button"
+      :disabled="locked"
+      @click="leave"
+    >
+      ← Kampanyalar
+    </button>
+    <div class="editor-title">
+      <h1>{{ campaign.title || 'Adsız Kampanya' }}</h1>
       <p class="muted" role="status">
         {{
           delivered
@@ -670,21 +710,31 @@ async function backToContent() {
     </nav>
     <div v-if="saveError" class="panel">
       <p role="alert">{{ saveError }}</p>
-      <button type="button" @click="retrySave">Kaydetmeyi tekrar dene</button>
-      <button type="button" class="secondary" @click="emit('reload')">
-        Güncel kaydı aç
-      </button>
+      <div class="form-actions">
+        <button type="button" @click="retrySave">Kaydetmeyi Tekrar Dene</button>
+        <button type="button" class="secondary" @click="emit('reload')">
+          Güncel Kaydı Aç
+        </button>
+      </div>
     </div>
     <DeliveryStep
       v-if="step === 'delivery' && deliveryStatus"
       :initial-status="deliveryStatus"
-      @back="leave"
+    />
+    <CampaignSummary
+      v-if="step === 'delivery' && delivered"
+      :brief="brief"
+      :audience="preview"
+      :routing="routing"
+      :channels="channels"
+      :targets="targets"
+      :drafts="editedDrafts"
     />
     <section v-else-if="step === 'delivery'" class="panel">
       <h2>Gönderim</h2>
       <p v-if="deliveryError" role="alert">{{ deliveryError }}</p>
       <button v-if="deliveryError" type="button" @click="loadDelivery">
-        Tekrar dene
+        Tekrar Dene
       </button>
       <p v-else role="status">Gönderim yükleniyor…</p>
     </section>
@@ -717,6 +767,7 @@ async function backToContent() {
       class="panel"
       aria-labelledby="content-heading"
     >
+      <p class="eyebrow">Adım 3 / 5</p>
       <h2
         id="content-heading"
         ref="contentHeading"
@@ -725,107 +776,199 @@ async function backToContent() {
       >
         İçerik
       </h2>
-      <p role="status">
-        {{
-          allDraftsReady
-            ? 'Taslaklar doğrulandı.'
-            : partialDraft
-              ? repairingDraft
-                ? `${draftLabel(partialDraft)}: Taslak doğrulanamadı, yeniden hazırlanıyor…`
-                : `${draftLabel(partialDraft)} taslak oluşturuluyor. Metin geçici.`
-              : ''
-        }}
-      </p>
+      <div class="generation-progress">
+        <p role="status">
+          {{
+            allDraftsReady
+              ? 'Taslaklar doğrulandı.'
+              : writingTargets.length
+                ? `${writingTargets.map(draftLabel).join(', ')} ${writingTargets.length > 1 ? 'taslakları' : 'taslak'} oluşturuluyor. Metin geçici.`
+                : ''
+          }}
+        </p>
+        <p class="muted progress-count" aria-hidden="true">
+          {{ readyDraftCount }}/{{ targets.length }} taslak hazır
+          <span v-if="writingTargets.length">
+            · Aynı anda en fazla {{ draftConcurrency }} taslak yazılır</span
+          >
+        </p>
+      </div>
       <p v-if="contentError" role="alert">
         {{ contentError }}
       </p>
-      <template v-for="target in targets" :key="draftKey(target)">
-        <section v-if="shownDraft(target)" :lang="target.language">
-          <h3 lang="tr">{{ draftLabel(target) }}</h3>
-          <dl>
-            <template v-if="channels.includes('sms')">
-              <dt lang="tr">SMS</dt>
-              <dd>{{ shownDraft(target)?.sms }}</dd>
-            </template>
-            <template v-if="channels.includes('email')">
-              <dt lang="tr">E-posta konusu</dt>
-              <dd>{{ shownDraft(target)?.email_subject }}</dd>
-              <dt lang="tr">E-posta gövdesi</dt>
-              <dd>{{ shownDraft(target)?.email_body }}</dd>
-            </template>
-          </dl>
+      <div class="draft-grid">
+        <section
+          v-for="target in targets"
+          :key="draftKey(target)"
+          class="draft-card"
+          :class="[
+            `draft-${draftState(target)}`,
+            target.variant && `variant-${target.variant.toLowerCase()}`,
+          ]"
+          :lang="target.language"
+        >
+          <div class="draft-card-heading" lang="tr">
+            <h3>
+              <span v-if="target.variant" class="variant-badge">{{
+                target.variant
+              }}</span>
+              {{ languageLabel(target.language) }}
+            </h3>
+            <span class="draft-state">{{
+              {
+                done: 'Hazır',
+                writing: 'Yazılıyor',
+                repairing: 'Düzeltiliyor',
+                waiting: 'Sırada',
+              }[draftState(target)]
+            }}</span>
+          </div>
+          <div v-if="shownDraft(target)" class="draft-channels">
+            <section v-if="channels.includes('sms')" class="draft-channel">
+              <h4 class="draft-channel-title" lang="tr">SMS</h4>
+              <p
+                class="draft-text"
+                :class="{
+                  typing:
+                    draftState(target) === 'writing' &&
+                    liveDrafts[draftKey(target)]?.field === 'sms',
+                }"
+              >
+                {{ shownDraft(target)?.sms }}
+              </p>
+            </section>
+            <section v-if="channels.includes('email')" class="draft-channel">
+              <h4 class="draft-channel-title" lang="tr">E-posta</h4>
+              <dl>
+                <dt lang="tr">Konu</dt>
+                <dd
+                  :class="{
+                    typing:
+                      draftState(target) === 'writing' &&
+                      liveDrafts[draftKey(target)]?.field === 'email_subject',
+                  }"
+                >
+                  {{ shownDraft(target)?.email_subject }}
+                </dd>
+                <dt lang="tr">Gövde</dt>
+                <dd
+                  :class="{
+                    typing:
+                      draftState(target) === 'writing' &&
+                      liveDrafts[draftKey(target)]?.field === 'email_body',
+                  }"
+                >
+                  {{ shownDraft(target)?.email_body }}
+                </dd>
+              </dl>
+            </section>
+          </div>
+          <p v-else-if="draftState(target) === 'repairing'" class="muted hint">
+            Claude çıktıyı düzeltiyor…
+          </p>
+          <p v-else class="muted hint">Sırası gelince başlar.</p>
         </section>
-      </template>
-      <button v-if="allDraftsReady" type="button" @click="openApproval">
-        Önizlemeye geç
-      </button>
-      <button
-        v-if="!allDraftsReady && !partialDraft"
-        type="button"
-        @click="generateContent"
-      >
-        {{ contentError ? 'Bu taslağı tekrar dene' : 'Üretime devam et' }}
-      </button>
-      <button type="button" class="secondary" @click="backToAudience">
-        {{ contentError ? 'Kitleye dön' : 'Geri' }}
-      </button>
+      </div>
+      <div class="step-actions">
+        <button v-if="allDraftsReady" type="button" @click="openApproval">
+          Önizlemeye Geç
+        </button>
+        <button
+          v-if="!allDraftsReady && !writingTargets.length"
+          type="button"
+          @click="generateContent"
+        >
+          {{ contentError ? 'Bu Taslağı Tekrar Dene' : 'Üretime Devam Et' }}
+        </button>
+        <button type="button" class="secondary" @click="backToAudience">
+          {{ contentError ? 'Kitleye Dön' : 'Geri' }}
+        </button>
+      </div>
     </section>
     <section
       v-else-if="step === 'audience' && preview"
       class="panel"
       aria-labelledby="audience-heading"
     >
+      <p class="eyebrow">Adım 2 / 5</p>
       <h2 id="audience-heading" data-step-heading tabindex="-1">Kitle</h2>
-      <AudienceSummary :audience="preview" />
-      <fieldset>
-        <legend>Gönderim kanalları</legend>
-        <p v-if="preview.requested_channels?.length">
-          Brief’ten önerilen kanallar:
-          {{
-            channelOptions
-              .filter(({ id }) => preview?.requested_channels?.includes(id))
-              .map(({ label }) => label)
-              .join(', ')
-          }}. Seçimi değiştirebilirsin.
-        </p>
-        <label v-for="option in channelOptions" :key="option.id">
-          <input
-            type="checkbox"
-            :checked="channels.includes(option.id)"
-            @change="changeChannel(option.id, $event)"
-          />
-          {{ option.label }}
-        </label>
-      </fieldset>
-      <LanguageSelection
-        :groups="languageGroups"
-        :routing="routing"
-        @change="changeRouting"
-      />
-      <label for="ab-test">
-        <input
-          id="ab-test"
-          type="checkbox"
-          :checked="abTest"
-          @change="changeABTest"
+      <div class="step-section">
+        <AudienceSummary :audience="preview" />
+      </div>
+      <div class="step-section">
+        <fieldset class="plain">
+          <legend><h3>Gönderim Kanalları</h3></legend>
+          <p v-if="preview.requested_channels?.length" class="muted">
+            Brief’ten önerilen kanallar:
+            {{
+              channelOptions
+                .filter(({ id }) => preview?.requested_channels?.includes(id))
+                .map(({ label }) => label)
+                .join(', ')
+            }}. Seçimi değiştirebilirsin.
+          </p>
+          <div class="option-list">
+            <label
+              v-for="option in channelOptions"
+              :key="option.id"
+              class="option"
+            >
+              <input
+                type="checkbox"
+                :checked="channels.includes(option.id)"
+                @change="changeChannel(option.id, $event)"
+              />
+              {{ option.label }}
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="step-section">
+        <LanguageSelection
+          :groups="languageGroups"
+          :routing="routing"
+          @change="changeRouting"
         />
-        A/B varyantları oluştur
-      </label>
+      </div>
+      <div class="step-section">
+        <h3>Varyantlar</h3>
+        <label for="ab-test" class="option">
+          <input
+            id="ab-test"
+            type="checkbox"
+            :checked="abTest"
+            @change="changeABTest"
+          />
+          A/B varyantları oluştur
+        </label>
+        <p class="muted hint">
+          Her dil için iki farklı metin üretilir. Alıcılar her dil grubunda A ve
+          B arasında dengeli dağıtılır.
+        </p>
+      </div>
       <p v-if="routingError" role="alert">{{ routingError }}</p>
-      <button type="button" @click="openContent">İçeriği oluştur</button>
-      <button type="button" class="secondary" @click="navigate('brief')">
-        Geri
-      </button>
+      <div class="step-actions">
+        <button type="button" @click="openContent">İçeriği Oluştur</button>
+        <button type="button" class="secondary" @click="navigate('brief')">
+          Geri
+        </button>
+      </div>
     </section>
     <section v-else class="panel" aria-labelledby="brief-heading">
+      <p class="eyebrow">Adım 1 / 5</p>
       <h2 id="brief-heading" data-step-heading tabindex="-1">
-        Kampanya isteği
+        Kampanya İsteği
       </h2>
       <p v-if="mode === 'demo'" class="notice">
-        İstediğin brief’i yaz. Demo, örnek veriden kitleyi hesaplar ve sahte
-        taslak üretir; Claude çağrılmaz.
+        Anahtarsız demo: Kitle örnek veriden hesaplanır, taslaklar hazır
+        şablonlardan üretilir ve Claude çağrılmaz.
       </p>
-      <p>Kampanya isteğine kişisel veri ekleme.</p>
+      <BriefExamples
+        :selected="brief"
+        :disabled="pending"
+        @choose="chooseExample"
+      />
+      <p class="muted hint">Kampanya isteğine kişisel veri ekleme.</p>
       <form @submit.prevent="submit">
         <label for="campaign-title">Kampanya adı</label>
         <input
@@ -845,15 +988,6 @@ async function backToContent() {
           :readonly="pending"
           @input="changeBrief"
         />
-        <button type="submit" :disabled="pending">
-          {{
-            pending
-              ? 'Kitle hesaplanıyor…'
-              : error
-                ? 'Tekrar dene'
-                : 'Kitleyi bul'
-          }}
-        </button>
         <p v-if="pending" role="status">
           {{
             mode === 'claude'
@@ -861,16 +995,26 @@ async function backToContent() {
               : 'Eşleşmeler ve kanal uygunluğu hesaplanıyor.'
           }}
         </p>
-        <template v-if="pending">
-          <p>Geçen süre: {{ audienceElapsed }} sn</p>
+        <p v-if="pending">Geçen süre: {{ audienceElapsed }} sn</p>
+        <div class="form-actions">
+          <button type="submit" :disabled="pending">
+            {{
+              pending
+                ? 'Kitle Hesaplanıyor…'
+                : error
+                  ? 'Tekrar Dene'
+                  : 'Kitleyi Bul'
+            }}
+          </button>
           <button
+            v-if="pending"
             type="button"
             class="secondary"
             @click="cancelAudiencePreview()"
           >
-            İptal et
+            İptal Et
           </button>
-        </template>
+        </div>
         <p v-if="error" role="alert">{{ error }}</p>
       </form>
     </section>
