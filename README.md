@@ -202,12 +202,13 @@ Yeni bir onayda SMS metnini ve e-posta konusunu değiştir ki önceki kabul kay�
 
 - **Kitle sözlüğü dar:** Şehir veya şehir listesi ve son 1–365 gündeki sepet/satın alma davranışı desteklenir. Yaş, takvim ayı ve gruplar arası VEYA kapsam dışıdır. Anahtarsız mod yalnız bilinen katalog kurallarını veya Kocaeli örneğini kullanır; serbest brief’i Claude yorumlar.
 - **Mock teslimat:** Ölçülen hız gerçek sağlayıcı garantisi değildir. Gerçek sağlayıcı, kullanıcı hesabı ve çok kiracılı çalışma yok. `429` yanıtı alındıktan hemen sonra süreç zorla öldürülürse henüz yazılmamış bekleme süresi kaybolabilir. Sonucu öğrenilemeyen son deneme **Belirsiz** kalır.
-- **Mesaj biçimi:** SMS sınırı Unicode kod noktasıyla ölçülür; gerçek operatörün GSM-7/UCS-2 parça sayısı ve ücreti hesaplanmaz. Taslağın dilini ve pazarlama kalitesini insan kontrol eder.
+- **SMS kodlaması:** Uygulama, case’teki 160 karakter sınırını Unicode karakter sayısıyla uygular. Gerçek SMS’te parça sayısı kodlamaya bağlıdır. GSM-7 tek SMS’te 160 birim alır; `€ [ ] { } ~ ^ \ |` 2 birim sayılır. Türkçe tablo kullanıldığında tek SMS sınırı 155 birime düşer ve `ç ş ğ ı İ Ş Ğ` 2 birim sayılır. GSM tablolarında olmayan tek bir karakter, örneğin emoji veya kıvrık tırnak, tüm mesajı UCS-2’ye geçirir ve sınırı 70’e indirir. Bu nedenle onaydan geçen 160 karakterlik bir SMS gerçek sağlayıcıda birden fazla parça olabilir. [3GPP TS 23.038](https://www.etsi.org/deliver/etsi_ts/123000_123099/123038/19.00.00_60/ts_123038v190000p.pdf) · [Netgsm uzunluk hesabı](https://api-docs.netgsm.com.tr/sms/sending/measure-length/)
+- **Mesaj kalitesi:** Taslağın dilini ve pazarlama kalitesini insan kontrol eder.
 - **Bonus sınırları:** Tek bir yedek dil seçilebilir. Zamanlanmış gönderim iptal edilemez veya yeniden planlanamaz. A/B tablosu teslimat durumunu sayar; etkileşim veya kazanan ölçmez. JSON metrikleri zaman serisi veya harici uyarı üretmez.
 
 ### Gelişim noktaları
 
-Öncelik, gerçek bir sağlayıcının kabul sorgusu ve tekilleştirme sözleşmesini doğrulamak, ardından yetkilendirme ve operasyonel uyarıları eklemek olur. Kitle sözlüğü, beklenen alıcıları gösteren katalog vakalarıyla genişletilebilir. Daha geniş ve tekrarlanan eval koşuları model kalitesi, ilk parça gecikmesi ve maliyet arasındaki farkı daha iyi gösterir.
+Öncelik, gerçek bir sağlayıcının kabul sorgusu ve tekilleştirme sözleşmesini doğrulamak, ardından yetkilendirme ve operasyonel uyarıları eklemek olur. Gerçek sağlayıcıyla birlikte SMS onayı, her alıcı için sağlayıcının kodlama ve parça kurallarını sunucuda uygulamalı ve seçilen kodlamayı gönderim işine kaydetmelidir. Kitle sözlüğü, beklenen alıcıları gösteren katalog vakalarıyla genişletilebilir. Daha geniş ve tekrarlanan eval koşuları model kalitesi, ilk parça gecikmesi ve maliyet arasındaki farkı daha iyi gösterir.
 
 ## Belge rehberi
 
