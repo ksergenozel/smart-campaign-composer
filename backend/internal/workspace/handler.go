@@ -25,7 +25,18 @@ type campaign struct {
 	Draft      json.RawMessage `json:"draft,omitempty"`
 	ApprovalID string          `json:"approval_id,omitempty"`
 	DeliveryID string          `json:"delivery_id,omitempty"`
+	Status     string          `json:"status,omitempty"`
 }
+
+// campaignStatus derives the list badge from the approval, the schedule and
+// the current job states, so it always matches the delivery screen.
+const campaignStatus = `CASE
+  WHEN c.approval_id IS NULL THEN 'draft'
+  WHEN d.id IS NULL THEN 'approved'
+  WHEN d.scheduled_at > clock_timestamp() AND j.started = 0 THEN 'scheduled'
+  WHEN j.pending > 0 THEN 'sending'
+  WHEN j.problems > 0 THEN 'completed_with_issues'
+  ELSE 'completed' END`
 
 const record = `SELECT c.id,c.title,CASE WHEN d.id IS NOT NULL THEN 'delivery' ELSE c.step END,c.version,c.created_at,c.updated_at,c.draft,
  COALESCE(c.approval_id,''),COALESCE(d.id,'') FROM campaigns c LEFT JOIN deliveries d ON d.approval_id=c.approval_id`
@@ -48,7 +59,14 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 	})
 	mux.HandleFunc("GET /api/campaigns", func(w http.ResponseWriter, r *http.Request) {
 		rows, err := db.QueryContext(r.Context(), `SELECT c.id,c.title,CASE WHEN d.id IS NOT NULL THEN 'delivery' ELSE c.step END,c.version,c.created_at,c.updated_at,
-  COALESCE(c.approval_id,''),COALESCE(d.id,'') FROM campaigns c LEFT JOIN deliveries d ON d.approval_id=c.approval_id WHERE c.deleted_at IS NULL ORDER BY c.updated_at DESC,c.id LIMIT 100`)
+  COALESCE(c.approval_id,''),COALESCE(d.id,''),`+campaignStatus+`
+  FROM campaigns c LEFT JOIN deliveries d ON d.approval_id=c.approval_id
+  LEFT JOIN LATERAL (SELECT
+    count(*) FILTER (WHERE status IN ('queued','processing')) AS pending,
+    count(*) FILTER (WHERE status IN ('failed','uncertain')) AS problems,
+    count(*) FILTER (WHERE status <> 'queued' OR attempts > 0) AS started
+    FROM delivery_jobs WHERE delivery_id=d.id) j ON true
+  WHERE c.deleted_at IS NULL ORDER BY c.updated_at DESC,c.id LIMIT 100`)
 		if err != nil {
 			unavailable(w)
 			return
@@ -57,7 +75,7 @@ func Register(mux *http.ServeMux, db *sql.DB, claude bool) {
 		result := make([]campaign, 0)
 		for rows.Next() {
 			var c campaign
-			if err := rows.Scan(&c.ID, &c.Title, &c.Step, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.ApprovalID, &c.DeliveryID); err != nil {
+			if err := rows.Scan(&c.ID, &c.Title, &c.Step, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.ApprovalID, &c.DeliveryID, &c.Status); err != nil {
 				unavailable(w)
 				return
 			}

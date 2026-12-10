@@ -106,6 +106,54 @@ func TestDeleteOnlyCurrentDraft(t *testing.T) {
 	}
 }
 
+func TestCampaignListReportsLifecycleStatus(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	mux := http.NewServeMux()
+	workspace.Register(mux, db, false)
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO audience_previews(id,segment,reference_at) VALUES ('p','{}',now());
+		INSERT INTO approvals(id,city,lookback_days,sms,email_subject,email_body,preview_id) VALUES
+		 ('a-approved','x',1,'s','s','b','p'),('a-scheduled','x',1,'s','s','b','p'),('a-sending','x',1,'s','s','b','p'),
+		 ('a-done','x',1,'s','s','b','p'),('a-issues','x',1,'s','s','b','p'),('a-empty','x',1,'s','s','b','p');
+		INSERT INTO campaigns(id,step,draft,approval_id) VALUES
+		 ('draft','brief','{}',NULL),('approved','approval','{}','a-approved'),('scheduled','approval','{}','a-scheduled'),
+		 ('sending','approval','{}','a-sending'),('done','approval','{}','a-done'),('issues','approval','{}','a-issues'),('empty','approval','{}','a-empty');
+		INSERT INTO deliveries(id,approval_id,scheduled_at) VALUES
+		 ('d-scheduled','a-scheduled',now() + interval '1 hour'),('d-sending','a-sending',NULL),('d-done','a-done',NULL),
+		 ('d-issues','a-issues',NULL),('d-empty','a-empty',NULL);
+		INSERT INTO delivery_jobs(delivery_id,recipient_id,channel,status,subject,body) VALUES
+		 ('d-scheduled','u1','sms','queued','','b'),
+		 ('d-sending','u1','sms','sent','','b'),('d-sending','u2','sms','queued','','b'),
+		 ('d-done','u1','sms','sent','','b'),('d-done','u2','sms','skipped','','b'),
+		 ('d-issues','u1','sms','sent','','b'),('d-issues','u2','sms','failed','','b'),('d-issues','u3','sms','uncertain','','b')`); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRecorder()
+	mux.ServeHTTP(r, httptest.NewRequest("GET", "/api/campaigns", nil))
+	var list struct {
+		Campaigns []struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+		} `json:"campaigns"`
+	}
+	if r.Code != 200 || json.Unmarshal(r.Body.Bytes(), &list) != nil {
+		t.Fatalf("list failed: %d %s", r.Code, r.Body)
+	}
+	got := map[string]string{}
+	for _, c := range list.Campaigns {
+		got[c.ID] = c.Status
+	}
+	want := map[string]string{
+		"draft": "draft", "approved": "approved", "scheduled": "scheduled", "sending": "sending",
+		"done": "completed", "issues": "completed_with_issues", "empty": "completed",
+	}
+	for id, status := range want {
+		if got[id] != status {
+			t.Errorf("%s: want status %q, got %q", id, status, got[id])
+		}
+	}
+}
+
 func TestCampaignResumesWithVersionGuard(t *testing.T) {
 	dsn := testdb.New(t)
 	mux := http.NewServeMux()
