@@ -1,4 +1,5 @@
 import { LLMFailure } from './llm'
+import { allChannels, type Channel } from '../channels'
 
 export type Draft = {
   sms: string
@@ -30,11 +31,12 @@ export async function streamDraft(
   signal: AbortSignal,
   onDelta: (field: keyof Draft, text: string) => void,
   onReset: () => void,
+  channels: readonly Channel[] = allChannels,
 ): Promise<Draft> {
   const response = await fetch('/api/drafts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brief, ...target }),
+    body: JSON.stringify({ brief, ...target, channels }),
     signal,
   })
   if (response.status === 502 || response.status === 503) {
@@ -60,7 +62,8 @@ export async function streamDraft(
         if (
           event?.type === 'delta' &&
           isDraftField(event.field) &&
-          typeof event.text === 'string'
+          typeof event.text === 'string' &&
+          channels.includes(fieldChannel(event.field))
         ) {
           onDelta(event.field, event.text)
         } else if (event?.type === 'reset') {
@@ -72,7 +75,7 @@ export async function streamDraft(
             LLMFailure.fromCode(event.code) ??
             new Error('Invalid draft stream event')
           )
-        } else if (event?.type === 'done' && isDraft(event.draft)) {
+        } else if (event?.type === 'done' && isDraft(event.draft, channels)) {
           return event.draft
         } else {
           throw new Error('Invalid draft stream event')
@@ -89,10 +92,20 @@ function isDraftField(value: unknown): value is keyof Draft {
   return value === 'sms' || value === 'email_subject' || value === 'email_body'
 }
 
-function isDraft(value: unknown): value is Draft {
+function fieldChannel(field: keyof Draft): Channel {
+  return field === 'sms' ? 'sms' : 'email'
+}
+
+function isDraft(value: unknown, channels: readonly Channel[]): value is Draft {
   if (!value || typeof value !== 'object') return false
-  return ['sms', 'email_subject', 'email_body'].every((field) => {
+  const fields = ['sms', 'email_subject', 'email_body'] as const
+  return fields.every((field) => {
     const text = (value as Record<string, unknown>)[field]
-    return typeof text === 'string' && text.trim() !== ''
+    return (
+      typeof text === 'string' &&
+      (channels.includes(fieldChannel(field))
+        ? text.trim() !== ''
+        : text === '')
+    )
   })
 }

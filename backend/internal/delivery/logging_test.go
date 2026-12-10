@@ -49,8 +49,8 @@ func TestCampaignLogsContainOnlyOperationalMetadata(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `UPDATE users SET first_name='FixtureName', last_name='FixtureSurname', email='fixture-private@example.invalid', phone='+12025550177' WHERE id='log-fixture'`); err != nil {
 		t.Fatal(err)
 	}
-	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(logger, db, func(context.Context, string) ([]byte, error) {
-		return []byte(`{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}`), nil
+	mux.Handle("POST /api/audience/preview", audience.NewPreviewHandler(logger, db, func(context.Context, string) (audience.Candidate, error) {
+		return audience.Candidate{Segment: json.RawMessage(`{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}`)}, nil
 	}, func() time.Time { return fixtureTime }))
 	r := request(mux, http.MethodPost, "/api/audience/preview", `{"brief":"PRIVATE_BRIEF"}`)
 	var preview audience.Preview

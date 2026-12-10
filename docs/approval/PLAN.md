@@ -1,5 +1,17 @@
 # Onay uygulama planı
 
+## Kampanya kanallarını seç
+
+[Ölçütler](SPEC.md#kampanya-kanallarını-seç). Önce gerçek PostgreSQL üzerinde `sms` onayı, `[]` reddi ve anahtarsız iki kanal davranışını; yerel Claude HTTP sınırında önerinin önizlemeye geçmesini ve tek kanallı taslak şemasını sına. Mevcut sunucu `channels` alanını tanımadığı ve `requested_channels` çıktısını reddettiği için testler kırmızı olmalı.
+
+- **Sunucu:** Kanal listesini `LocalizedContent` ile doğrula ve sakla. Taslak üretimini seçilen alanlarla sınırla; onay ve kuyruk aynı seçimi kullansın. Claude önerisini segmentten ayrı tut.
+- **Arayüz:** Kitle ekranına iki seçim ekle; boş seçimi ilerletme. Kaydedilen seçimi üretim, düzenleme ve onaya taşı. Seçim değişirse önceki taslak ve onayı geçersiz kıl.
+- **Doğrulama:** Hedefli Go testleri, `make check` ve anahtarsız `make test-browser`. Canlı Claude provası ayrı, geçici bir Compose ortamında yapıldı; tüm teslimatlar sahte.
+
+**Sonuç:** İlk çalıştırmada tek kanal onayları `400`, önerili Claude önizlemesi `502` döndürdü ve tek kanallı akış tamamlanmadı. Sonrasında PostgreSQL testleri kanal alanı olmayan onayın iki iş oluşturduğunu, `[]` ve `null` değerlerinin `400` döndüğünü ve tek kanal onaylarının yalnız seçilen işi oluşturduğunu gösterdi. İki dil ve A/B ile SMS’e uygun iki alıcıya birer A/B işi yazıldı; yalnız e-posta izni olan alıcı dışarıda kaldı. Yerel Claude testleri önerinin ve tek alanlı şemanın taşındığını doğruladı. `make check` ve `make test-browser` geçti; Chromium boş seçimi yeniden yükleme sonrasında korudu, 44 iki kanallı ve 21 yalnız SMS teslimatı gözledi.
+
+**Canlı Claude tarayıcı provası:** Varsayılan `claude-haiku-5-5` ve `low` ile aynı 144 kişilik kitleye yönelik üç brief denendi. Öneriler yalnız SMS, yalnız e-posta ve iki kanal olarak geldi. Kullanıcı seçimi değiştirip sayfayı yenilediğinde son seçim korundu. SMS’ten e-postaya geçiş yeni onay üretti; sonuç 23 e-posta ve sıfır SMS oldu. E-postadan SMS’e geçişte 21 SMS ve sıfır e-posta, iki kanal birlikte seçildiğinde 21 SMS ve 23 e-posta tamamlandı. PostgreSQL işleri kanal başına doğruladı. Bu, sabit örneklerle yapılan bir prova; model başarım ölçümü değil.
+
 ## Alan bazlı onay hatası
 
 - Kırmızı: PostgreSQL A/B taşma testinde `field`, `language`, `variant` bekle. Chromium’da yer tutucu hatasının editör altındaki açıklamaya bağlandığını sına.

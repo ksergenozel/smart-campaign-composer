@@ -14,6 +14,11 @@ import {
   routedChannelCounts,
   type Routing,
 } from '../languages'
+import {
+  channelOptions,
+  selectedChannelCounts,
+  type Channel,
+} from '../channels'
 import { nextScheduleMinute, scheduleUTC } from '../schedule'
 import MessageField from './MessageField.vue'
 
@@ -22,6 +27,7 @@ const props = defineProps<{
   drafts: Record<string, Draft>
   targets: DraftTarget[]
   routing: Routing
+  channels: Channel[]
   approvedRoutes?: LanguageRoute[]
   pending: boolean
   draftCheck?: DraftCheck
@@ -48,7 +54,7 @@ const scheduleError = ref('')
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const showSchedule = ref(false)
 const language = ref(props.targets[0]?.language ?? '')
-const channel = ref<'sms' | 'email'>('sms')
+const channel = ref<Channel>(props.channels[0] ?? 'sms')
 const editing = ref('')
 const editor = ref<HTMLElement>()
 const comparison = ref<HTMLElement>()
@@ -56,10 +62,9 @@ const comparison = ref<HTMLElement>()
 const availableLanguages = computed(() => [
   ...new Set(props.targets.map((target) => target.language)),
 ])
-const channels = [
-  { id: 'sms', label: 'SMS' },
-  { id: 'email', label: 'E-posta' },
-] as const
+const visibleChannels = computed(() =>
+  channelOptions.filter(({ id }) => props.channels.includes(id)),
+)
 const working = computed(() => props.pending || props.startingDelivery)
 
 async function openEditor(key: string) {
@@ -93,7 +98,7 @@ async function closeEditor(restoreFocus = true) {
   comparison.value?.querySelector<HTMLButtonElement>(`#edit-${key}`)?.focus()
 }
 
-function changeChannel(next: 'sms' | 'email') {
+function changeChannel(next: Channel) {
   channel.value = next
   void closeEditor(false)
 }
@@ -139,10 +144,12 @@ onMounted(() => heading.value?.focus())
 const routes = computed(
   () =>
     props.approvedRoutes ??
-    props.audience.language_counts.map((group) => ({
-      ...group,
-      target_language: deliveryLanguage(group.language, props.routing),
-    })),
+    selectedChannelCounts(props.audience.language_counts, props.channels).map(
+      (group) => ({
+        ...group,
+        target_language: deliveryLanguage(group.language, props.routing),
+      }),
+    ),
 )
 const counts = computed(() => routedChannelCounts(routes.value))
 const selectedCount = computed(() =>
@@ -270,7 +277,7 @@ function renderedMax(key: string) {
         </p>
         <div class="channel-switch" role="group" aria-label="Önizleme kanalı">
           <button
-            v-for="item in channels"
+            v-for="item in visibleChannels"
             :key="item.id"
             type="button"
             :aria-pressed="channel === item.id"

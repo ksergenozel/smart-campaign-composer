@@ -26,6 +26,12 @@ import AudienceSummary from './components/AudienceSummary.vue'
 import DeliveryStep from './components/DeliveryStep.vue'
 import LanguageSelection from './components/LanguageSelection.vue'
 import {
+  allChannels,
+  channelOptions,
+  selectedChannelCounts,
+  type Channel,
+} from './channels'
+import {
   channelEligible,
   generationTargets,
   languageLabel,
@@ -69,6 +75,13 @@ const routing = ref<Routing>(
   },
 )
 const routingError = ref('')
+const channelSelection = ref<Channel[] | undefined>(
+  props.initial.draft.channels,
+)
+const channels = computed(() => channelSelection.value ?? allChannels)
+const languageGroups = computed(() =>
+  selectedChannelCounts(preview.value?.language_counts ?? [], channels.value),
+)
 const abTest = ref(props.initial.draft.abTest ?? false)
 const targets = computed<DraftTarget[]>(() =>
   generationTargets(routing.value).flatMap((language): DraftTarget[] =>
@@ -135,6 +148,7 @@ const {
       brief: brief.value,
       preview: preview.value,
       routing: routing.value,
+      channels: channelSelection.value,
       abTest: abTest.value,
       completed: completedDrafts.value,
       edited: editedDrafts.value,
@@ -154,6 +168,7 @@ function canOpen(target: Step) {
       return !!preview.value
     case 'content':
       return (
+        channels.value.length > 0 &&
         !!preview.value &&
         (steps.indexOf(step.value) >= 2 ||
           Object.keys(completedDrafts.value).length > 0)
@@ -311,8 +326,12 @@ async function submit() {
     const result = await previewAudience(brief.value.trim(), request.signal)
     if (request.signal.aborted) return
     preview.value = result
+    const suggested = allChannels.filter((id) =>
+      result.requested_channels?.includes(id),
+    )
+    channelSelection.value = suggested.length ? suggested : [...allChannels]
     abTest.value = false
-    const eligible = result.language_counts.filter(channelEligible)
+    const eligible = languageGroups.value.filter(channelEligible)
     const known = eligible
       .map((group) => group.language)
       .filter((language): language is string => language !== null)
@@ -361,6 +380,14 @@ function changeRouting(next: Routing) {
   clearDrafts()
 }
 
+function changeChannel(id: Channel, event: Event) {
+  const checked = (event.currentTarget as HTMLInputElement).checked
+  channelSelection.value = allChannels.filter((channel) =>
+    channel === id ? checked : channels.value.includes(channel),
+  )
+  clearDrafts()
+}
+
 function changeABTest(event: Event) {
   abTest.value = (event.currentTarget as HTMLInputElement).checked
   clearDrafts()
@@ -375,9 +402,13 @@ function clearDrafts() {
 }
 
 async function openContent() {
+  if (!channels.value.length) {
+    routingError.value = 'En az bir gönderim kanalı seç.'
+    return
+  }
   const plan = routing.value
   if (
-    preview.value?.language_counts.some(
+    languageGroups.value.some(
       (group) =>
         channelEligible(group) &&
         group.language &&
@@ -402,7 +433,7 @@ async function openContent() {
 }
 
 async function generateContent() {
-  if (activeStream) return
+  if (activeStream || !channels.value.length) return
   const request = new AbortController()
   activeStream = request
   contentError.value = ''
@@ -432,6 +463,7 @@ async function generateContent() {
           }
           repairingDraft.value = true
         },
+        channels.value,
       )
       if (activeStream !== request) return
       completedDrafts.value[key] = result
@@ -500,6 +532,7 @@ async function checkPersonalization() {
         draft: drafts[draftKey(target)],
       })),
       abTest.value,
+      channels.value,
       request.signal,
     )
     if (checkRequest === request) {
@@ -542,6 +575,7 @@ async function approve() {
         draft: drafts[draftKey(target)],
       })),
       abTest.value,
+      channels.value,
       { id: campaign.value.id, version: campaign.value.version },
     )
     if (result.campaign_version)
@@ -660,6 +694,7 @@ async function backToContent() {
       :drafts="editedDrafts"
       :targets="targets"
       :routing="routing"
+      :channels="channels"
       :approved-routes="approvedRoutes"
       :pending="approvalPending"
       :draft-check="draftCheck"
@@ -708,12 +743,16 @@ async function backToContent() {
         <section v-if="shownDraft(target)" :lang="target.language">
           <h3 lang="tr">{{ draftLabel(target) }}</h3>
           <dl>
-            <dt lang="tr">SMS</dt>
-            <dd>{{ shownDraft(target)?.sms }}</dd>
-            <dt lang="tr">E-posta konusu</dt>
-            <dd>{{ shownDraft(target)?.email_subject }}</dd>
-            <dt lang="tr">E-posta gövdesi</dt>
-            <dd>{{ shownDraft(target)?.email_body }}</dd>
+            <template v-if="channels.includes('sms')">
+              <dt lang="tr">SMS</dt>
+              <dd>{{ shownDraft(target)?.sms }}</dd>
+            </template>
+            <template v-if="channels.includes('email')">
+              <dt lang="tr">E-posta konusu</dt>
+              <dd>{{ shownDraft(target)?.email_subject }}</dd>
+              <dt lang="tr">E-posta gövdesi</dt>
+              <dd>{{ shownDraft(target)?.email_body }}</dd>
+            </template>
           </dl>
         </section>
       </template>
@@ -738,8 +777,28 @@ async function backToContent() {
     >
       <h2 id="audience-heading" data-step-heading tabindex="-1">Kitle</h2>
       <AudienceSummary :audience="preview" />
+      <fieldset>
+        <legend>Gönderim kanalları</legend>
+        <p v-if="preview.requested_channels?.length">
+          Brief’ten önerilen kanallar:
+          {{
+            channelOptions
+              .filter(({ id }) => preview?.requested_channels?.includes(id))
+              .map(({ label }) => label)
+              .join(', ')
+          }}. Seçimi değiştirebilirsin.
+        </p>
+        <label v-for="option in channelOptions" :key="option.id">
+          <input
+            type="checkbox"
+            :checked="channels.includes(option.id)"
+            @change="changeChannel(option.id, $event)"
+          />
+          {{ option.label }}
+        </label>
+      </fieldset>
       <LanguageSelection
-        :groups="preview.language_counts"
+        :groups="languageGroups"
         :routing="routing"
         @change="changeRouting"
       />

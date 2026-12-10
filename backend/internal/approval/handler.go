@@ -66,8 +66,10 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 		return
 	}
 
-	for _, item := range input.Drafts {
-		field := item.Draft.InvalidTemplateField()
+	for i := range input.Drafts {
+		item := &input.Drafts[i]
+		item.Draft = item.Draft.ForChannels(input.Channels)
+		field := item.Draft.InvalidTemplateField(input.Channels)
 		code := "invalid_template"
 		if field == "" {
 			field = item.Draft.AttachedNameField()
@@ -101,6 +103,7 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request, checkOnly boo
 		campaignhttp.WriteError(w, http.StatusServiceUnavailable, "Approval storage is unavailable.")
 		return
 	}
+	users = input.LocalizedContent.SelectedRecipients(users)
 	if code := audience.ChannelCountErrorCode(preview.CheckChannelCounts(users)); code != "" {
 		campaignhttp.WriteJSON(w, http.StatusConflict, map[string]string{"code": code})
 		return

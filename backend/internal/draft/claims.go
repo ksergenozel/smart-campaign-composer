@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"smart-campaign-composer/backend/internal/channel"
 )
 
 // shortcut: checks digit-based values with explicit units, not the meaning of an offer.
@@ -12,8 +14,9 @@ var offerTokens = regexp.MustCompile(`[+-]?[0-9]+(?:[.,][0-9]+|[\p{Zs}][0-9]{3}\
 // GeneratedIssue checks a model-generated draft: its template must be valid
 // and every offer must come from the brief. Marketer edits are checked only
 // for template validity, so a marketer can write any offer they choose.
-func (d Draft) GeneratedIssue(brief string) string {
-	if issue := d.templateIssue(); issue != "" {
+func (d Draft) GeneratedIssue(brief string, channels channel.Selection) string {
+	d = d.ForChannels(channels)
+	if issue := d.templateIssue(channels); issue != "" {
 		return issue
 	}
 	if field := d.AttachedNameField(); field != "" {

@@ -57,8 +57,8 @@ func TestPreviewCountsChannelEligibility(t *testing.T) {
 		matches, sms, email int
 	}{{"İstanbul", 5, 2, 2}, {"İzmir", 0, 0, 0}} {
 		t.Run(tc.city, func(t *testing.T) {
-			generate := func(context.Context, string) ([]byte, error) {
-				return []byte(`{"conditions":[{"field":"city","op":"eq","values":["` + tc.city + `"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}}]}`), nil
+			generate := func(context.Context, string) (Candidate, error) {
+				return Candidate{Segment: json.RawMessage(`{"conditions":[{"field":"city","op":"eq","values":["` + tc.city + `"]},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}}]}`)}, nil
 			}
 			handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, generate, func() time.Time { return time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC) })
 			response := httptest.NewRecorder()
@@ -99,9 +99,9 @@ func TestPreviewCountsByPreferredLanguage(t *testing.T) {
 		{"Ankara'daki kullanıcılara kısa bir tanıtım gönder.", `[{"language":"en","match_count":1,"sms_eligible_count":0,"email_eligible_count":0}]`},
 		{"İstanbul test grubu", `[{"language":"de","match_count":1,"sms_eligible_count":0,"email_eligible_count":0},{"language":"es","match_count":1,"sms_eligible_count":1,"email_eligible_count":0},{"language":"fr","match_count":1,"sms_eligible_count":1,"email_eligible_count":0},{"language":"it","match_count":1,"sms_eligible_count":0,"email_eligible_count":1},{"language":"tr","match_count":1,"sms_eligible_count":1,"email_eligible_count":1},{"language":null,"match_count":1,"sms_eligible_count":0,"email_eligible_count":1}]`},
 	} {
-		generate := func(ctx context.Context, brief string) ([]byte, error) {
+		generate := func(ctx context.Context, brief string) (Candidate, error) {
 			if brief == "İstanbul test grubu" {
-				return []byte(`{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}`), nil
+				return Candidate{Segment: json.RawMessage(`{"conditions":[{"field":"city","op":"eq","values":["İstanbul"]}]}`)}, nil
 			}
 			return GenerateCatalogSegment(ctx, brief)
 		}
@@ -221,7 +221,9 @@ func TestPreviewDoesNotSaveInvalidCandidate(t *testing.T) {
 		{"", ErrClarify, 422},
 		{`{"conditions":[],"reference_at":"2026-01-01"}`, nil, 502},
 	} {
-		handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, func(context.Context, string) ([]byte, error) { return []byte(c.raw), c.err }, func() time.Time { return seedTime })
+		handler := NewPreviewHandler(slog.New(slog.DiscardHandler), db, func(context.Context, string) (Candidate, error) {
+			return Candidate{Segment: json.RawMessage(c.raw)}, c.err
+		}, func() time.Time { return seedTime })
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"Sahte brief"}`)))
 		if response.Code != c.status || strings.Contains(response.Body.String(), "preview_id") || strings.Contains(response.Body.String(), "match_count") {

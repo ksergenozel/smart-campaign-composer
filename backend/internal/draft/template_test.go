@@ -33,7 +33,7 @@ func TestTemplateSyntax(t *testing.T) {
 	} {
 		t.Run(tc.text, func(t *testing.T) {
 			d := Draft{SMS: tc.text, EmailSubject: "Subject", EmailBody: "Body"}
-			if got := d.GeneratedIssue("") == ""; got != tc.valid {
+			if got := d.GeneratedIssue("", nil) == ""; got != tc.valid {
 				t.Fatalf("generated template valid = %v, want %v", got, tc.valid)
 			}
 		})
@@ -57,7 +57,7 @@ func TestRenderUsesNamesAsData(t *testing.T) {
 
 func TestRenderChecksExactUnicodeLimits(t *testing.T) {
 	d := Draft{SMS: strings.Repeat("ş", 157) + " {{first_name}}", EmailSubject: strings.Repeat("ğ", 77) + " {{last_name}}", EmailBody: "Body"}
-	if !d.ValidTemplate() {
+	if !d.ValidTemplate(nil) {
 		t.Fatal("placeholders must not count as literal characters")
 	}
 	if _, err := d.RenderSMS("Çı", ""); err != nil {

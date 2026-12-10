@@ -1,6 +1,7 @@
 import type { AudiencePreview } from './audience'
 import type { Draft } from './drafts'
 import type { Routing } from '../languages'
+import type { Channel } from '../channels'
 
 export const steps = [
   'brief',
@@ -15,6 +16,7 @@ export type CampaignDraft = {
   brief?: string
   preview?: AudiencePreview
   routing?: Routing
+  channels?: Channel[]
   abTest?: boolean
   completed?: Record<string, Draft>
   edited?: Record<string, Draft>

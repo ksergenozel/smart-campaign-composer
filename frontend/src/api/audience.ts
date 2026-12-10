@@ -1,4 +1,5 @@
 import { LLMFailure } from './llm'
+import type { Channel } from '../channels'
 
 export type LanguageCount = {
   language: string | null
@@ -24,6 +25,7 @@ export type AudiencePreview = {
   email_eligible_count: number
   language_counts: LanguageCount[]
   source?: 'demo'
+  requested_channels?: Channel[]
 }
 
 export function describeSegment(segment: AudiencePreview['segment']): string[] {

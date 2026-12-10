@@ -1,5 +1,12 @@
 # Onay gereksinimleri
 
+## Kampanya kanallarını seç
+
+- Claude, brief’te açıkça geçen kanalları önizleme yanıtında `requested_channels` olarak önerebilir. Öneri kitle koşulunu, sayıları veya gönderimi değiştirmez. Anahtarsız mod öneri üretmez.
+- Kitle ekranında SMS ve e-posta ayrı seçilir. Yeni önizlemede öneri varsa başlangıç seçimi olarak uygulanır; öneri yoksa iki kanal seçilir. Kullanıcı seçimi değiştirebilir ve seçim taslakla saklanır. İkisi de kaldırılırsa üretim başlamaz.
+- Onay içeriğinde `channels` alanı olmayan kayıt iki kanal olarak okunur; açık `[]` geçersizdir ve onay/üretim `400` döner. Yalnız seçilen alanlar üretilir, doğrulanır ve gönderim işi olabilir. Dil ve A/B yönlendirmesi seçili ve izinli alıcılar üzerinde çalışmaya devam eder.
+- Kitle kuralı ve tablo şeması değişmez. Model yalnız önerir; onaylanan `channels` gönderim kapsamını belirler.
+
 ## Etkin dilim: Alan bazlı onay hatası
 
 - Uzunluk, ad yer tutucusu veya boş/geçersiz metin hatasında ilgili dil, varyant ve alanı belirt; alıcı veya metin değerini hata yanıtına taşıma. Yapısal hatalar genel kalır.

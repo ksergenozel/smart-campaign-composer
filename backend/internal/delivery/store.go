@@ -89,7 +89,7 @@ func (h *Handler) enqueue(ctx context.Context, approvalID string, snapshot appro
 	if err != nil {
 		return Status{}, err
 	}
-	if err := preview.CheckChannelCounts(users); err != nil {
+	if err := preview.CheckChannelCounts(snapshot.Content.SelectedRecipients(users)); err != nil {
 		return Status{}, err
 	}
 	_, err = snapshot.Content.RenderMessages(approvalID, users, func(msg approval.RenderedMessage) error {

@@ -35,9 +35,9 @@ Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutl
 | Adım | Ne yapacaksın? |
 | --- | --- |
 | **1. Brief** | Kampanyaya ad ver, örnek brief’i yapıştır ve **Kitleyi bul** seç. |
-| **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. Dil tablosundan kendi dilinde içerik alacak grupları seç; diğer uygun grupları hariç tut veya yedek dile yönlendir. **İçeriği oluştur** ile ilerle. |
-| **3. İçerik** | SMS, e-posta konusu ve gövdesi ekranda parça parça görünür. **Taslaklar doğrulandı** yazısından sonra **Önizlemeye geç**. |
-| **4. Önizleme ve onay** | Dil ve kanal seç, **Düzenle** ile metni değiştir. **+ Ad** veya **+ Soyad** ile yer tutucu ekleyebilirsin. **Onayla** metni doğrular ve kaydeder; gönderim başlatmaz. |
+| **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. SMS ve e-posta seçeneklerinden en az birini seç. Claude brief’te istenen kanalları önerebilir; son seçim sana aittir. Dil tablosundan kendi dilinde içerik alacak grupları seç; diğer uygun grupları hariç tut veya yedek dile yönlendir. **İçeriği oluştur** ile ilerle. |
+| **3. İçerik** | Yalnız seçilen kanalların taslak alanları ekranda parça parça görünür. **Taslaklar doğrulandı** yazısından sonra **Önizlemeye geç**. |
+| **4. Önizleme ve onay** | Dil ve kanal seç, **Düzenle** ile metni değiştir. **+ Ad** veya **+ Soyad** ile yer tutucu ekleyebilirsin. **Onayla** seçilen kanalları ve metinlerini doğrular ve kaydeder; gönderim başlatmaz. |
 | **5. Gönderim** | **Gönderimi başlat** ile sahte gönderimi kuyruğa al. Kampanyalar ekranındaki **Gönderimi izle** aynı gönderime döner; yeni iş oluşturmaz. |
 
 `Tab` ve `Enter` ile ilerleyebilirsin. **Taslak kaydedildi** durumunda sayfayı yenile veya listeden **Devam et** ile geri dön. Onaylanmamış taslak **Sil** ile kaldırılabilir. Mevcut veritabanındaki kullanıcılar ve kayan 30 günlük pencere nedeniyle örnek sayılar zamanla değişebilir.
@@ -81,7 +81,7 @@ flowchart TB
 | Sınır | Nasıl çalışır? |
 | --- | --- |
 | **Kitle ve taslak** | [Kitle doğrulayıcısı](backend/internal/audience/) desteklenen kuralları parametreli PostgreSQL sorgusuna çevirir. Model çıktısı SQL olarak çalıştırılmaz. [Taslak API’si](backend/internal/draft/) içerik parçalarını NDJSON ile iletir ve yalnız doğrulanmış taslağı tamamlanmış olarak işaretler. |
-| **İnsan onayı** | [Onay](backend/internal/approval/), yer tutucuları ve kişiselleştirilmiş metin sınırlarını kontrol eder: SMS **160**, e-posta konusu **80** karakter. Kanal kitlesi önizlemeye göre büyürse yeniden önizleme gerekir. Onay gönderim başlatmaz; kullanıcı ayrıca başlatır veya zamanlar. |
+| **İnsan onayı** | [Onay](backend/internal/approval/) seçilen kanalları saklar ve yalnız bu kanalların yer tutucularını ve kişiselleştirilmiş metin sınırlarını kontrol eder: SMS **160**, e-posta konusu **80** karakter. Kanal kitlesi önizlemeye göre büyürse yeniden önizleme gerekir. Onay gönderim başlatmaz; kullanıcı ayrıca başlatır veya zamanlar. |
 | **Kuyruk ve teslimat** | [Kuyruk](backend/internal/delivery/) alıcıya özel son metni saklar. Tek aktif işçi sağlayıcı çağrısından önce kanal iznini tekrar kontrol eder. Kanal başına sınır **32 eşzamanlı çağrı** ve kayan bir saniyede **100 çağrı başlangıcı**; iş başına en fazla **3 deneme**. Aynı iş aynı anahtarı kullanır. Daha önce kabul edilen aynı alıcı, kanal ve içerik yeniden gönderilmez. |
 | **Takip** | Vue, `/api/deliveries/{id}` adresini periyodik sorgular. `/api/health` veritabanı erişimini ve işçinin güncelliğini, `/api/metrics` kanal sayaçlarını gösterir. |
 
@@ -90,7 +90,7 @@ flowchart TB
 | Davranış | Anahtarsız demo | Gerçek Claude |
 | --- | --- | --- |
 | **Seçim** | `ANTHROPIC_API_KEY` boş. Go içinde yerel üretim çalışır. | `ANTHROPIC_API_KEY` dolu. Go, Anthropic API’sine bağlanır. |
-| **Kitle** | Bilinen brief’leri katalog kurallarına eşler. Katalog dışı kitle isteği Kocaeli demo örneğine döner. Kişi sayısı yine PostgreSQL’den hesaplanır. | Brief’i desteklenen kitle koşullarına çevirir. Brief belirsiz veya kapsam dışıysa açıklama isteyebilir. Go, kuralı doğrular ve kişi sayısını PostgreSQL’den hesaplar. |
+| **Kitle** | Bilinen brief’leri katalog kurallarına eşler. Katalog dışı istek Kocaeli örneğine döner. Kişi sayısı PostgreSQL’den hesaplanır; kanal önerisi üretilmez. | Brief’i desteklenen koşullara çevirir; açıkça istenen kanalları ayrı önerebilir. Go, kuralı doğrular ve kişi sayısını PostgreSQL’den hesaplar. Öneri eşleşmeyi değiştirmez. |
 | **SMS ve e-posta** | Brief’e göre hazır metin seçer ve parça parça iletir. | Brief, hedef dil ve varyanta göre metin üretir. Go, Claude’un SSE akışından metin parçalarını ayıklar ve tarayıcıya NDJSON olayları olarak gönderir. |
 
 İki modda da onay, kişiselleştirme, kuyruk ve teslimat kuralları aynıdır. **Her iki modda da SMS ve e-posta sağlayıcısı sahtedir.** Go entegrasyon testlerindeki yerel HTTP/SSE sunucusu ise anahtarsız demo üreticisinden ayrıdır: gerçek Claude bağdaştırıcısını dış API’ye çıkmadan sınar.

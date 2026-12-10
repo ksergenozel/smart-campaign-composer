@@ -32,6 +32,7 @@ func (c LocalizedContent) validateMessages(users []audience.Recipient, byDraft m
 }
 
 func (c LocalizedContent) RenderMessages(approvalID string, users []audience.Recipient, visit func(RenderedMessage) error) (Lengths, error) {
+	users = c.SelectedRecipients(users)
 	assigned := map[string]string{}
 	if c.ABTest {
 		var err error

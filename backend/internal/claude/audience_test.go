@@ -84,7 +84,7 @@ func TestGenerateSegment(t *testing.T) {
 					t.Error("missing model, token limit or output format")
 				}
 				shape := req.Output.Format.Schema
-				if len(shape.Properties) != 2 || shape.Properties["outcome"] == nil || shape.Properties["conditions"] == nil || shape.AdditionalProperties == nil || *shape.AdditionalProperties {
+				if len(shape.Properties) != 3 || shape.Properties["requested_channels"] == nil || shape.Properties["outcome"] == nil || shape.Properties["conditions"] == nil || shape.AdditionalProperties == nil || *shape.AdditionalProperties {
 					t.Error("unexpected audience schema")
 				}
 				if len(req.System) != 1 || req.System[0].Text == "" || len(req.Messages) != 1 || req.Messages[0].Role != "user" || len(req.Messages[0].Content) != 1 || req.Messages[0].Content[0].Text != testBrief {
@@ -104,12 +104,12 @@ func TestGenerateSegment(t *testing.T) {
 				t.Fatalf("error: %v; want %v; calls: %d", err, tc.want, calls.Load())
 			}
 			if tc.want != nil {
-				if candidate != nil || strings.Contains(err.Error(), "provider-only") {
+				if candidate.Segment != nil || strings.Contains(err.Error(), "provider-only") {
 					t.Fatal("failed request returned provider detail or a candidate")
 				}
 				return
 			}
-			segment, err := audience.ParseSegment(candidate)
+			segment, err := audience.ParseSegment(candidate.Segment)
 			if err != nil || len(segment.Conditions) != 1 || segment.Conditions[0].Values[0] != "Ankara" {
 				t.Fatalf("wrong segment: %+v (%v)", segment, err)
 			}
@@ -184,6 +184,55 @@ func TestClaudeAudienceBindsReturnedCity(t *testing.T) {
 	}
 	if strings.Contains(query.SQL, city) || !reflect.DeepEqual(args, []any{city}) {
 		t.Errorf("city was not bound separately: SQL %q, args %#v", query.SQL, args)
+	}
+}
+
+func TestClaudeAudiencePreviewSuggestsSMS(t *testing.T) {
+	const brief = "Ankara’daki kullanıcılara SMS ile gönder."
+	const candidate = `{"outcome":"segment","conditions":[{"field":"city","op":"eq","values":["Ankara"]}],"requested_channels":["sms"]}`
+	db := testdb.Connect(t, testdb.New(t))
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO users(id,first_name,city,phone,email,sms_opt_in,email_opt_in) VALUES ('both','Demo','Ankara','demo-sms:1','demo@example.invalid',true,true)`); err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		var input struct {
+			Messages []struct{ Content []struct{ Text string } }
+			System   []struct{ Text string }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || len(input.Messages) != 1 || len(input.Messages[0].Content) != 1 || input.Messages[0].Content[0].Text != brief || len(input.System) != 1 || !strings.Contains(input.System[0].Text, "requested_channels") {
+			t.Error("provider did not receive the brief and channel suggestion instruction")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, messageBody("end_turn", candidate))
+	}))
+	defer provider.Close()
+	logger := slog.New(slog.DiscardHandler)
+	client := newClient(logger, "test-key", provider.URL, time.Second)
+	handler := audience.NewPreviewHandler(logger, db, client.GenerateSegment, time.Now)
+	body := fmt.Sprintf(`{"brief":%q}`, brief)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/audience/preview", strings.NewReader(body)))
+	var preview struct {
+		ID                string          `json:"preview_id"`
+		Segment           json.RawMessage `json:"segment"`
+		RequestedChannels []string        `json:"requested_channels"`
+		Email             int             `json:"email_eligible_count"`
+	}
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &preview) != nil || preview.ID == "" || preview.Email != 1 || !slices.Equal(preview.RequestedChannels, []string{"sms"}) || calls.Load() != 1 {
+		t.Fatalf("want an SMS suggestion without changing email eligibility; got %d %s (%d calls)", response.Code, response.Body, calls.Load())
+	}
+	if _, err := audience.ParseSegment(preview.Segment); err != nil {
+		t.Fatalf("suggestion leaked into segment: %s (%v)", preview.Segment, err)
+	}
+	if _, err := (audience.PreviewStore{DB: db}).Get(t.Context(), preview.ID); err != nil {
+		t.Fatalf("stored segment is not valid: %v", err)
+	}
+	demo := httptest.NewRecorder()
+	audience.NewDemoPreviewHandler(logger, db, time.Now).ServeHTTP(demo, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/audience/preview", strings.NewReader(body)))
+	if demo.Code != http.StatusOK || strings.Contains(demo.Body.String(), `"requested_channels"`) {
+		t.Fatalf("demo must omit the suggestion: %d %s", demo.Code, demo.Body)
 	}
 }
 

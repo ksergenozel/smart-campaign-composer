@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"smart-campaign-composer/backend/internal/audience"
+	"smart-campaign-composer/backend/internal/channel"
 	"smart-campaign-composer/backend/internal/draft"
 )
 
@@ -24,9 +25,10 @@ type LanguageDraft struct {
 }
 
 type LocalizedContent struct {
-	Routing Routing         `json:"routing"`
-	ABTest  bool            `json:"ab_test,omitempty"`
-	Drafts  []LanguageDraft `json:"drafts"`
+	Routing  Routing           `json:"routing"`
+	ABTest   bool              `json:"ab_test,omitempty"`
+	Drafts   []LanguageDraft   `json:"drafts"`
+	Channels channel.Selection `json:"channels,omitempty"`
 }
 
 func (c *LocalizedContent) valid() bool {
@@ -34,7 +36,7 @@ func (c *LocalizedContent) valid() bool {
 		return false
 	}
 	for _, item := range c.Drafts {
-		if !item.Draft.ValidTemplate() {
+		if !item.Draft.ValidTemplate(c.Channels) {
 			return false
 		}
 	}
@@ -42,7 +44,7 @@ func (c *LocalizedContent) valid() bool {
 }
 
 func (c *LocalizedContent) validRouting() bool {
-	if c == nil {
+	if c == nil || !c.Channels.Valid() {
 		return false
 	}
 	routing := c.Routing
@@ -78,6 +80,19 @@ func (c *LocalizedContent) validRouting() bool {
 	return true
 }
 
+func (c LocalizedContent) SelectedRecipients(users []audience.Recipient) []audience.Recipient {
+	sms, email := c.Channels.Includes(channel.SMS), c.Channels.Includes(channel.Email)
+	if sms && email {
+		return users
+	}
+	selected := slices.Clone(users)
+	for i := range selected {
+		selected[i].SMS = selected[i].SMS && sms
+		selected[i].Email = selected[i].Email && email
+	}
+	return selected
+}
+
 func (c LocalizedContent) variants() []string {
 	if c.ABTest {
 		return []string{"A", "B"}
@@ -90,7 +105,7 @@ type draftKey struct{ language, variant string }
 func (c LocalizedContent) byKey() map[draftKey]draft.Draft {
 	drafts := make(map[draftKey]draft.Draft, len(c.Drafts))
 	for _, item := range c.Drafts {
-		drafts[draftKey{item.Language, item.Variant}] = item.Draft
+		drafts[draftKey{item.Language, item.Variant}] = item.Draft.ForChannels(c.Channels)
 	}
 	return drafts
 }

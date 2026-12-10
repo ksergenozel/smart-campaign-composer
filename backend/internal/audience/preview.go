@@ -20,6 +20,11 @@ type Segment struct {
 	Conditions []Condition `json:"conditions"`
 }
 
+type Candidate struct {
+	Segment           json.RawMessage
+	RequestedChannels []string
+}
+
 type Preview struct {
 	ID          string         `json:"preview_id"`
 	Segment     Segment        `json:"segment"`
@@ -75,7 +80,7 @@ func CountByLanguage(recipients []Recipient) []LanguageCount {
 	return result
 }
 
-func NewPreviewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time) http.Handler {
+func NewPreviewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Context, string) (Candidate, error), now func() time.Time) http.Handler {
 	return previewHandler(logger, db, generate, now, false)
 }
 
@@ -83,7 +88,7 @@ func NewDemoPreviewHandler(logger *slog.Logger, db *sql.DB, now func() time.Time
 	return previewHandler(logger, db, nil, now, true)
 }
 
-func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Context, string) ([]byte, error), now func() time.Time, demo bool) http.Handler {
+func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Context, string) (Candidate, error), now func() time.Time, demo bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		brief := campaignhttp.ReadBrief(w, r)
 		if brief == "" {
@@ -92,15 +97,15 @@ func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Conte
 		}
 		at := now().UTC().Truncate(time.Microsecond)
 		ctx := r.Context()
-		var raw []byte
+		var candidate Candidate
 		var err error
 		if demo {
-			raw, err = GenerateCatalogSegment(ctx, brief)
+			candidate, err = GenerateCatalogSegment(ctx, brief)
 			if errors.Is(err, ErrClarify) {
-				raw, err = []byte(`{"conditions":[{"field":"city","op":"eq","values":["Kocaeli"]}]}`), nil
+				candidate, err = Candidate{Segment: json.RawMessage(`{"conditions":[{"field":"city","op":"eq","values":["Kocaeli"]}]}`)}, nil
 			}
 		} else {
-			raw, err = generate(ctx, brief)
+			candidate, err = generate(ctx, brief)
 		}
 		if ctx.Err() != nil {
 			return
@@ -117,7 +122,7 @@ func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Conte
 			campaignhttp.WriteJSON(w, status, map[string]string{"code": code})
 			return
 		}
-		segment, parseErr := ParseSegment(raw)
+		segment, parseErr := ParseSegment(candidate.Segment)
 		if err != nil || parseErr != nil {
 			campaignhttp.WriteError(w, http.StatusBadGateway, "Could not generate a supported segment.")
 			return
@@ -132,9 +137,10 @@ func previewHandler(logger *slog.Logger, db *sql.DB, generate func(context.Conte
 			Preview
 			Count int `json:"match_count"`
 			ChannelCounts
-			Languages []LanguageCount `json:"language_counts"`
-			Source    string          `json:"source,omitempty"`
-		}{Preview: preview, Count: len(recipients)}
+			Languages         []LanguageCount `json:"language_counts"`
+			Source            string          `json:"source,omitempty"`
+			RequestedChannels []string        `json:"requested_channels,omitempty"`
+		}{Preview: preview, Count: len(recipients), RequestedChannels: candidate.RequestedChannels}
 		if demo {
 			result.Source = "demo"
 		}

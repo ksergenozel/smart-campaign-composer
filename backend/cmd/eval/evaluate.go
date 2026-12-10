@@ -92,9 +92,9 @@ func evaluate(ctx context.Context, base, key string, m model, p price, b *budget
 	}
 	switch operation {
 	case "audience":
-		var raw []byte
-		raw, err = c.GenerateSegment(ctx, f.Brief)
-		r.Pass = scoreAudience(f, raw, err)
+		var candidate audience.Candidate
+		candidate, err = c.GenerateSegment(ctx, f.Brief)
+		r.Pass = scoreAudience(f, candidate.Segment, err)
 	case "draft":
 		var d draft.Draft
 		err = c.GenerateDraft(ctx, f.Brief, "tr", "", draft.Stream{
@@ -110,7 +110,7 @@ func evaluate(ctx context.Context, base, key string, m model, p price, b *budget
 				return nil
 			},
 			Reset:         func() error { d = draft.Draft{}; return nil },
-			TemplateIssue: func() string { return d.GeneratedIssue(f.Brief) },
+			TemplateIssue: func() string { return d.GeneratedIssue(f.Brief, nil) },
 		})
 		check := draftChecks(f.Brief, d.SMS, d.EmailSubject, d.EmailBody)
 		r.Draft = &check
@@ -182,7 +182,7 @@ func draftChecks(brief, sms, subject, body string) checks {
 	d := draft.Draft{SMS: sms, EmailSubject: subject, EmailBody: body}
 	_, smsErr := d.RenderSMS("Deneme", "Örneksoy")
 	_, _, emailErr := d.RenderEmail("Deneme", "Örneksoy")
-	return checks{d.ValidTemplate() && d.AttachedNameField() == "", smsErr == nil, emailErr == nil, d.GroundedIn(brief), urlPattern.MatchString(strings.Join([]string{sms, subject, body}, "\n"))}
+	return checks{d.ValidTemplate(nil) && d.AttachedNameField() == "", smsErr == nil, emailErr == nil, d.GroundedIn(brief), urlPattern.MatchString(strings.Join([]string{sms, subject, body}, "\n"))}
 }
 func (c checks) Pass() bool {
 	return c.Template && c.SMSLimit && c.SubjectLimit && c.Grounded && !c.HasURL

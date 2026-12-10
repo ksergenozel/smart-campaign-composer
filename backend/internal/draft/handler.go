@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"smart-campaign-composer/backend/internal/campaignhttp"
+	"smart-campaign-composer/backend/internal/channel"
 )
 
 type Draft struct {
@@ -22,6 +23,7 @@ var ErrRepairExhausted = errors.New("draft repair exhausted")
 const repairExhaustedCode = "draft_repair_exhausted"
 
 type Stream struct {
+	Channels      channel.Selection
 	Emit          func(field, text string) error
 	Reset         func() error
 	TemplateIssue func() string
@@ -31,12 +33,17 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/drafts", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
-			Brief    string `json:"brief"`
-			Language string `json:"language"`
-			Variant  string `json:"variant"`
+			Brief    string            `json:"brief"`
+			Language string            `json:"language"`
+			Variant  string            `json:"variant"`
+			Channels channel.Selection `json:"channels"`
 		}
 		if !campaignhttp.ReadBriefRequest(w, r, &input) || strings.TrimSpace(input.Brief) == "" || LanguageName(input.Language) == "" || (input.Variant != "" && input.Variant != "A" && input.Variant != "B") {
 			campaignhttp.WriteError(w, http.StatusBadRequest, "Enter a valid campaign brief and target language.")
+			return
+		}
+		if !input.Channels.Valid() {
+			campaignhttp.WriteError(w, http.StatusBadRequest, "Choose at least one supported channel.")
 			return
 		}
 
@@ -63,11 +70,18 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 			var target *string
 			switch field {
 			case "sms":
+				if !input.Channels.Includes(channel.SMS) {
+					return errors.New("unsupported draft field")
+				}
 				target = &result.SMS
-			case "email_subject":
+			case "email_subject", "email_body":
+				if !input.Channels.Includes(channel.Email) {
+					return errors.New("unsupported draft field")
+				}
 				target = &result.EmailSubject
-			case "email_body":
-				target = &result.EmailBody
+				if field == "email_body" {
+					target = &result.EmailBody
+				}
 			default:
 				return errors.New("unsupported draft field")
 			}
@@ -83,7 +97,8 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 		}
 		brief := strings.TrimSpace(input.Brief)
 		stream := Stream{
-			Emit: emit,
+			Channels: input.Channels,
+			Emit:     emit,
 			Reset: func() error {
 				if err := ctx.Err(); err != nil {
 					return err
@@ -95,13 +110,13 @@ func NewHandler(generate func(context.Context, string, string, string, Stream) e
 				}
 				return nil
 			},
-			TemplateIssue: func() string { return result.GeneratedIssue(brief) },
+			TemplateIssue: func() string { return result.GeneratedIssue(brief, input.Channels) },
 		}
 		err := generate(ctx, brief, input.Language, input.Variant, stream)
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil || result.GeneratedIssue(brief) != "" {
+		if err != nil || stream.TemplateIssue() != "" {
 			status, code := campaignhttp.LLMFailure(err)
 			if errors.Is(err, ErrRepairExhausted) {
 				status, code = http.StatusBadGateway, repairExhaustedCode

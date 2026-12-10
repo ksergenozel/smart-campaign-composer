@@ -93,6 +93,70 @@ func TestClaudeDraftReceivesVariant(t *testing.T) {
 	}
 }
 
+func TestGenerateDraftOnlySelectedChannel(t *testing.T) {
+	const body = `{"brief":"Sahte brief","language":"tr","channels":["sms"]}`
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Output struct {
+				Format struct {
+					Schema struct {
+						Properties map[string]json.RawMessage
+						Required   []string
+					}
+				}
+			} `json:"output_config"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+		}
+		schema := input.Output.Format.Schema
+		if len(schema.Properties) != 1 || schema.Properties["sms"] == nil || len(schema.Required) != 1 || schema.Required[0] != "sms" {
+			t.Error("expected only the selected SMS field in the Claude schema")
+		}
+		startDraft(w)
+		draftText(w, `{"sms":["Merhaba"]}`)
+		finishDraft(w, "end_turn", true)
+	}))
+	defer provider.Close()
+	logger := slog.New(slog.DiscardHandler)
+	client := newClient(logger, "test-key", provider.URL, time.Second)
+	for _, tc := range []struct {
+		name    string
+		handler http.Handler
+	}{
+		{"Claude", draft.NewHandler(client.GenerateDraft)},
+		{"demo", draft.NewHandler(draft.MockGenerate)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			response := httptest.NewRecorder()
+			tc.handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/drafts", strings.NewReader(body)))
+			var completed draft.Draft
+			decoder := json.NewDecoder(response.Body)
+			for {
+				var event draftEvent
+				if err := decoder.Decode(&event); err == io.EOF {
+					break
+				} else if err != nil {
+					t.Fatal(err)
+				}
+				switch event.Type {
+				case "delta":
+					if event.Field != "sms" {
+						t.Errorf("unexpected field %s", event.Field)
+					}
+				case "done":
+					completed = event.Draft
+				default:
+					t.Errorf("unexpected event %+v", event)
+				}
+			}
+			if response.Code != http.StatusOK || completed.SMS == "" || completed.EmailSubject != "" || completed.EmailBody != "" {
+				t.Fatalf("want a finished SMS-only draft; got %d %+v", response.Code, completed)
+			}
+		})
+	}
+}
+
 func TestGenerateDraftStream(t *testing.T) {
 	continueText, finish := make(chan struct{}), make(chan struct{})
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

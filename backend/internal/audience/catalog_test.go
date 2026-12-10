@@ -130,7 +130,7 @@ func TestBriefCatalogAgainstPostgres(t *testing.T) {
 		t.Run(f.ID, func(t *testing.T) {
 			raw, err := GenerateCatalogSegment(t.Context(), f.Brief)
 			if f.Outcome == "clarify" {
-				if !errors.Is(err, ErrClarify) || len(raw) != 0 {
+				if !errors.Is(err, ErrClarify) || len(raw.Segment) != 0 {
 					t.Fatalf("want clarification without segment, got %s (%v)", raw, err)
 				}
 				return
@@ -142,7 +142,7 @@ func TestBriefCatalogAgainstPostgres(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := ParseSegment(raw)
+			got, err := ParseSegment(raw.Segment)
 			if err != nil || !reflect.DeepEqual(got, want) {
 				t.Fatalf("wrong rules: %+v (%v)", got, err)
 			}
@@ -160,7 +160,7 @@ func TestBriefCatalogAgainstPostgres(t *testing.T) {
 			}
 		})
 	}
-	if raw, err := GenerateCatalogSegment(context.Background(), "Bütün müşteriler, bugün"); !errors.Is(err, ErrClarify) || len(raw) != 0 {
+	if raw, err := GenerateCatalogSegment(context.Background(), "Bütün müşteriler, bugün"); !errors.Is(err, ErrClarify) || len(raw.Segment) != 0 {
 		t.Fatalf("unknown brief unexpectedly got %s (%v)", raw, err)
 	}
 }

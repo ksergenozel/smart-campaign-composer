@@ -13,9 +13,9 @@ import (
 )
 
 func TestPreviewRejectsEmptyBriefBeforeGeneration(t *testing.T) {
-	handler := NewPreviewHandler(slog.New(slog.DiscardHandler), nil, func(context.Context, string) ([]byte, error) {
+	handler := NewPreviewHandler(slog.New(slog.DiscardHandler), nil, func(context.Context, string) (Candidate, error) {
 		t.Fatal("generation started for an empty brief")
-		return nil, nil
+		return Candidate{}, nil
 	}, time.Now)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"  "}`)))

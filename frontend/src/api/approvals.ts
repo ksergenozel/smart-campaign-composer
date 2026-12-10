@@ -1,6 +1,7 @@
 import type { Routing } from '../languages'
 import type { LanguageCount } from './audience'
 import type { Draft, DraftEntry } from './drafts'
+import type { Channel } from '../channels'
 
 export class ApprovalFieldError extends Error {
   constructor(
@@ -71,6 +72,7 @@ export function checkDraft(
   routing: Routing,
   drafts: DraftEntry[],
   abTest: boolean,
+  channels: Channel[],
   signal: AbortSignal,
 ) {
   return requestApproval(
@@ -79,6 +81,7 @@ export function checkDraft(
     routing,
     drafts,
     abTest,
+    channels,
     undefined,
     signal,
   )
@@ -89,6 +92,7 @@ export function approveDraft(
   routing: Routing,
   drafts: DraftEntry[],
   abTest: boolean,
+  channels: Channel[],
   campaign?: { id: string; version: number },
 ) {
   return requestApproval(
@@ -97,6 +101,7 @@ export function approveDraft(
     routing,
     drafts,
     abTest,
+    channels,
     campaign,
   )
 }
@@ -107,6 +112,7 @@ async function requestApproval(
   routing: Routing,
   drafts: DraftEntry[],
   abTest: boolean,
+  channels: Channel[],
   campaign?: { id: string; version: number },
   signal?: AbortSignal,
 ): Promise<ApprovalResult> {
@@ -118,6 +124,7 @@ async function requestApproval(
       preview_id: previewID,
       routing,
       drafts,
+      channels,
       ab_test: abTest || undefined,
       campaign_id: campaign?.id,
       campaign_version: campaign?.version,

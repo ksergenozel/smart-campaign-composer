@@ -55,8 +55,12 @@ func MockGenerate(ctx context.Context, brief, language, variant string, stream S
 		content.EmailSubject = action + " " + content.EmailSubject
 		content.EmailBody = action + " " + content.EmailBody
 	}
+	content = content.ForChannels(stream.Channels)
 	var parts [][2]string
 	for _, field := range [][2]string{{"sms", content.SMS}, {"email_subject", content.EmailSubject}, {"email_body", content.EmailBody}} {
+		if field[1] == "" {
+			continue
+		}
 		first, rest, found := strings.Cut(field[1], " ")
 		if found {
 			parts = append(parts, [2]string{field[0], first + " "}, [2]string{field[0], rest})

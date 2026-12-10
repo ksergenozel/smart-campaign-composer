@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"smart-campaign-composer/backend/internal/channel"
 )
 
 const (
@@ -21,10 +23,12 @@ var (
 	errTemplate    = errors.New("invalid message template")
 )
 
-func (d Draft) ValidTemplate() bool { return d.templateIssue() == "" }
+func (d Draft) ValidTemplate(channels channel.Selection) bool {
+	return d.templateIssue(channels) == ""
+}
 
-func (d Draft) InvalidTemplateField() string {
-	field, _, _ := strings.Cut(d.templateIssue(), ":")
+func (d Draft) InvalidTemplateField(channels channel.Selection) string {
+	field, _, _ := strings.Cut(d.templateIssue(channels), ":")
 	return field
 }
 
@@ -37,11 +41,24 @@ type EmailFieldError struct {
 func (e *EmailFieldError) Error() string { return e.Err.Error() }
 func (e *EmailFieldError) Unwrap() error { return e.Err }
 
-func (d Draft) templateIssue() string {
+func (d Draft) ForChannels(channels channel.Selection) Draft {
+	if !channels.Includes(channel.SMS) {
+		d.SMS = ""
+	}
+	if !channels.Includes(channel.Email) {
+		d.EmailSubject, d.EmailBody = "", ""
+	}
+	return d
+}
+
+func (d Draft) templateIssue(channels channel.Selection) string {
 	for _, f := range []struct {
-		field, text string
-		limit       int
-	}{{"sms", d.SMS, SMSLimit}, {"email_subject", d.EmailSubject, SubjectLimit}, {"email_body", d.EmailBody, 0}} {
+		field, text, channel string
+		limit                int
+	}{{"sms", d.SMS, channel.SMS, SMSLimit}, {"email_subject", d.EmailSubject, channel.Email, SubjectLimit}, {"email_body", d.EmailBody, channel.Email, 0}} {
+		if !channels.Includes(f.channel) {
+			continue
+		}
 		if strings.TrimSpace(f.text) == "" || !utf8.ValidString(f.text) || strings.ContainsRune(f.text, 0) {
 			return f.field + ": provide nonblank text without NUL characters."
 		}
