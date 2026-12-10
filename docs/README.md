@@ -26,4 +26,4 @@ Ana README, güncel kurulum, demo, mimari, LLM seçimi ve ölçüm özetinin gir
 
 [Retrospektif](RETROSPECTIVE.md), bulguları nasıl yakaladığımızı ve süreçte neyi değiştirdiğimizi gösterir. [Çalışma dokümanları rehberi](WORKFLOW.md#belge-rolleri), güncel ürün anlatımının, kanıtların ve tarihsel alan kayıtlarının nerede tutulduğunu açıklar.
 
-[Geliştirme ortamı](../HARNESS.md) bu case’te kullandığımız Pi iş akışını anlatır. [AI oturum arşivi](../ai-sessions/README.md), tarih bazında ham kayıtları ve okunabilir Markdown kopyalarını sunar. Son teslim durumu [kontrol listesinde](handoff/TASKS.md).
+[Geliştirme ortamı](HARNESS.md) bu çalışmadaki Pi iş akışını anlatır. [AI oturum arşivi](../ai-sessions/README.md), tarih bazında ham kayıtları ve okunabilir Markdown kopyalarını sunar. Son teslim durumu [kontrol listesinde](handoff/TASKS.md).

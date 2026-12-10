@@ -216,6 +216,6 @@ Yeni bir onayda SMS metnini ve e-posta konusunu değiştir ki önceki kabul kay�
 | Kaynak beklentiler | [Case metni](docs/CASE.md) · [Teslim e-postası](docs/EMAIL.md) |
 | Gereksinimden karar ve teste geçiş | [Case inceleme rehberi](docs/README.md) · [Mimari kararlar ve alternatifler](docs/DECISIONS.md) |
 | Test sonuçları ve teslim durumu | [Doğrulama kanıtları](docs/VERIFICATION.md) · [Teslim kontrol listesi](docs/handoff/TASKS.md) |
-| Nasıl çalıştık? | [Pi + Herdr iş akışı](HARNESS.md) · [Retrospektif](docs/RETROSPECTIVE.md) · [AI oturum kayıtları](ai-sessions/README.md) |
+| Nasıl çalıştık? | [Pi + Herdr iş akışı](docs/HARNESS.md) · [Retrospektif](docs/RETROSPECTIVE.md) · [AI oturum kayıtları](ai-sessions/README.md) |
 
 **Dil tercihi:** Case ve teslim e-postası Türkçe olduğu için ürün anlatımı ve değerlendirici belgeleri Türkçe. Kod, tanımlayıcılar, yorumlar ve test adları İngilizce. Arayüz Türkçe; brief ve örnek mesajlar kullanım senaryosunun dilinde, ham oturum kayıtları özgün dilinde.
