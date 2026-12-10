@@ -2,6 +2,14 @@
 
 Güncel durum için [teslim kontrol listesine](TASKS.md) bak. Aşağıdaki prova sonuçları, belirtilen sürümlere ait tarihsel kanıtlardır.
 
+## Kampanya kartları ve planlanan saat
+
+- `tests/browser/smoke.cjs`: üç gerçek kampanya ile 3/2/1 sütun, uzun başlık ve alt eylem yerleşimini doğrula. İstanbul bağlamında gerçek bir zamanlama isteğiyle yerel ve UTC saati doğrula; yenilemede aynı plan korunur. Eski arayüz dikey kart ve yerel plan etiketi kontrollerini karşılamaz.
+- `frontend/src/styles/tokens.css`: mevcut liste ve eylemleri CSS grid ve dikey flex ile düzenle. `frontend/src/components/DeliveryStep.vue`: aynı API zamanını yerel ve UTC biçimlendir. Yeni bileşen, paket veya API alanı yok.
+- `make test-browser` ile kırmızı ve yeşili, sonunda `make check` ile tüm testleri doğrula.
+
+**Sonuç:** İlk tarayıcı koşusunda yalnız UTC görünüyordu. Saat düzeltmesinden sonra kart kontrolü 1200 ve 800 px’te tek sütun buldu. Son koşuda Chromium 1200/800/390 px’te 3/2/1 sütunu ve alt eylem hizasını doğruladı. Gerçek planlama isteği UTC gönderdi; yerel ve UTC saat yeniden yüklemede korundu. Plan saatinden önce deneme sayısı değişmedi.
+
 ## Son belge turu
 
 - İnceleme rehberini case gereksinimleri ve kanıt bağlantıları etrafında düzenle. Karar özetlerini ve teslim durumunu güncel tut. Eski planları, özgün case ve e-posta metinlerini ve eval çıktılarını koru.

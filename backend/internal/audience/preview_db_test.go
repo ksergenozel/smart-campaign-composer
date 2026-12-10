@@ -37,6 +37,30 @@ func TestPreviewStoresServerReference(t *testing.T) {
 	}
 }
 
+func TestLargeDemoPreviewCounts(t *testing.T) {
+	db := testdb.Connect(t, testdb.New(t))
+	if err := Seed(t.Context(), db, seedTime); err != nil {
+		t.Fatal(err)
+	}
+	for _, now := range []time.Time{seedTime, seedTime.AddDate(0, 2, 0)} {
+		handler := NewDemoPreviewHandler(slog.New(slog.DiscardHandler), db, func() time.Time { return now })
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/audience/preview", strings.NewReader(`{"brief":"Samsun’daki müşterilere yeni koleksiyonu duyur."}`)))
+		var result struct {
+			Matches int `json:"match_count"`
+			ChannelCounts
+			Segment Segment `json:"segment"`
+		}
+		if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+			t.Fatalf("unexpected preview: %d %s", response.Code, response.Body)
+		}
+		want := Segment{Conditions: []Condition{{Field: "city", Op: "eq", Values: []string{"Samsun"}}}}
+		if result.Matches != 350 || result.SMS != 250 || result.Email != 300 || !reflect.DeepEqual(result.Segment, want) {
+			t.Fatalf("want Samsun 350/250/300, got %+v", result)
+		}
+	}
+}
+
 func TestPreviewCountsChannelEligibility(t *testing.T) {
 	db := testdb.Connect(t, testdb.New(t))
 	if _, err := db.ExecContext(t.Context(), `

@@ -1,6 +1,6 @@
 # Geliştirme retrospektifi
 
-Bu belge geliştirme sırasında yakalanan önemli hataları, bunları nasıl fark ettiğimizi ve süreçte neyi değiştirdiğimizi kayda geçirir. Her bulgu bir commit, plan kaydı ya da test adına bağlıdır. Tablodaki kısa hash, düzeltmenin yapıldığı commit’tir.
+Bu belge geliştirme sırasında ortaya çıkan önemli hataları, bulguların kaynaklarını ve süreç değişikliklerini kaydeder. Her bulgu bir commit, plan kaydı ya da test adına bağlıdır. Tablodaki kısa hash, düzeltmenin yapıldığı commit’tir.
 
 Bulguların kaynağı dört sınıfta gösterilir:
 
@@ -18,9 +18,9 @@ Bu belgede yeniden üretilmiş bir kırmızı çalıştırma yoksa, kanıt sın�
 - **Doğrulama kaydı:** Yalnız temiz kopya, Compose veya tarayıcı kanıtı olan bulgular.
 - **Belge veya ekran düzeltmesi:** Test dosyası olmayan düzeltmeler; kanıt commit mesajı, diff ve elle kontrol ile sınırlı.
 
-## AI çıktılarını nasıl doğruladık
+## AI çıktılarının doğrulanması
 
-[Değerlendirme yönergesi](EMAIL.md#1-ai-kullanımı-ve-problem-çözme-yaklaşımın) Claude’un önerilerini sorgulamamızı, kodu anlayıp doğrulamamızı ve hataları yakalamamızı ister. Claude’dan gelen her yapılandırılmış çıktı aşağıdaki katmanlardan geçer:
+[Değerlendirme yönergesi](EMAIL.md#1-ai-kullanımı-ve-problem-çözme-yaklaşımın), geliştiricinin Claude’un önerilerini sorgulamasını, kodu doğrulamasını ve hataları gidermesini bekler. Claude’dan gelen her yapılandırılmış çıktı aşağıdaki katmanlardan geçer:
 
 1. **Şema sınırı.** Kitle ve taslak istekleri Claude’a `json_schema` gönderir ve `additionalProperties: false` kullanır (`backend/internal/claude/audience.go`, `backend/internal/claude/draft.go`).
 2. **Katı ayrıştırma.** Tek bir JSON nesnesi beklenir. Kitle ayrıştırıcısı bilinmeyen alanları ve sonda ek JSON’u reddeder. Akan taslak ayrıştırıcısı, bunlara ek olarak tekrarlanan veya eksik taslak alanlarını reddeder (`DisallowUnknownFields`, `readDraft`).
@@ -49,7 +49,7 @@ Claude’un ilk doğrulama sürümünde ortaya çıkan açık, geçersiz üretim
 | Yeni kampanya başlığı varsayılan `Yeni kampanya` değeriyle açılıyordu. | Review: kullanıcının bildirdiği başlık davranışı. Commit mesajı ve gözlem kaydı bunu tanımlar. | `b845053` | Kullanıcı tarafından bildirilen elle deneme bulguları kabul ölçütü olur. |
 | Onay adımında A/B açıkken önizleme ve düzenleme aynı ekranda kalabalık görünüyordu. | Review: kullanıcı ekranı inceledi. Commit mesajı yeni karşılaştırmayı tanımlar. | `f51eeb8` | Kullanılabilirlik bulguları plan ve kabul ölçütü olarak yazılır. |
 | Onay sonrası da uzunluk kontrol mesajı görünüyordu. | Kod incelemesi: diff’te `checkError` ve `draftCheck` onay durumuna bakmadan gösteriliyordu. Kanıt sınıfı: belge veya ekran düzeltmesi; ayrı test yok, kanıt diff ve elle kontrol ile sınırlı. | `1c75855` | Ekran durum mesajları onay durumuyla birlikte gözden geçirilir. |
-| Zamanlanmış gönderim testi süreç kesintisi yerine SQL ile süresi dolmuş işi ilerletiyordu. | Kendi test incelememiz. Kanıt sınıfı: doğrulama kaydı; `tests/compose/scheduled-restart.sh` olumsuz provada başarısız oldu. | `e79a220` | Yeniden başlatma iddialarına gerçek süreç kesintisi kanıtı gerekir. |
+| Zamanlanmış gönderim testi süreç kesintisi yerine SQL ile süresi dolmuş işi ilerletiyordu. | Test incelemesi. Olumsuz provada `tests/compose/scheduled-restart.sh` başarısız oldu. | `e79a220` | Yeniden başlatma iddialarına gerçek süreç kesintisi kanıtı gerekir. |
 | Mock hataları varsayılan demoda görünmüyordu; sağlayıcı hata yolları yalnız testlerde seçilebiliyordu. | Ürün denetimi kaydı: [son ürün kontrolü](handoff/PLAN.md#son-ürün-kontrolü), 3f4628c commit’inde yazıldı. Kanıt sınıfı: belge ve yeni özellik; kırmızı yeniden üretimi yok. | `0b6f8c8` | Denetim maddeleri onaylandıktan sonra ayrı plan öğelerine dönüştürülür. |
 | Claude geçersiz kitle çıktısında tek denemede duruyordu; kullanıcıya kurtarma sunulmuyordu. | Review: kullanıcı, geçersiz çıktının nasıl kurtarıldığını sordu. | `c368019` | Sağlayıcı hataları ve yapılandırılmış çıktı hataları ayrıldı. |
 | Akan taslak geçersiz çıktıda tek denemede duruyordu. | Review ve kurtarma planı. Yeni dilimde kırmızı testler ve Chromium/Nginx provası kullanıldı. | `52e9268` | Düzeltme dil ve varyant başına sınırlandırıldı; geçerli taslaklar korunur. |
@@ -59,7 +59,7 @@ Claude’un ilk doğrulama sürümünde ortaya çıkan açık, geçersiz üretim
 
 - `d576eea` review açıklarını kapatma sırasını belirledi. Bu commit bir hata düzeltmesi değil, planlama kaydıdır.
 - `3f4628c` ürün denetimi bulgularını kaydetti; sonraki iş `0b6f8c8` ile çalışan hata senaryosu oldu. `aea2fdd` ise hata senaryolarını testlere bağlayan README tablosunu ekledi.
-- Bağımsız Opus incelemesi Pi oturum dizini izni nedeniyle bizim tarafımızdan başlatılamadı. Kullanıcının review’u da ayrı bir kaynaktır; yukarıdaki tablolarda kaynak olarak ayrıca belirtildi.
+- Pi oturum dizini izin hatası, bağımsız Opus incelemesinin başlamasını engelledi. Kullanıcının review’u da ayrı bir kaynaktır; yukarıdaki tablolarda kaynak olarak ayrıca belirtildi.
 - Canlı Claude çağrıları ayrı onaylı oturumlarda yapıldı. Model kalitesi ya da gecikme için genel bir sonuç çıkarılmaz.
 
 ## Süreç değişiklikleri

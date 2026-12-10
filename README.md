@@ -1,6 +1,6 @@
 # Smart Campaign Composer
 
-Insider One AI Developer case çalışması. Pazarlamacı bir kampanya brief’i yazar; uygulama hedef kitleyi önizler, SMS ve e-posta taslaklarını oluşturur, insan onayından sonra gönderimi kuyruğa alır ve sonucu canlı gösterir. **Alıcılar sentetiktir; gerçek SMS veya e-posta gönderilmez.**
+Pazarlamacı bir kampanya brief’i yazar; uygulama hedef kitleyi önizler, SMS ve e-posta taslaklarını oluşturur, insan onayından sonra gönderimi kuyruğa alır ve sonucu canlı gösterir. **Alıcılar sentetiktir; gerçek SMS veya e-posta gönderilmez.**
 
 [Hızlı başlangıç](#hızlı-başlangıç) · [Demo](#beş-adımda-dene) · [Mimari](#mimari) · [LLM modları](#llm-modları) · [Testler](#testler) · [Eval ve ölçümler](#eval-ve-ölçümler) · [Sınırlamalar](#bilinen-sınırlamalar) · [Belge rehberi](#belge-rehberi)
 
@@ -22,7 +22,7 @@ Docker ve Docker Compose çalışıyorken, klonladığın deponun kökünde:
 docker compose up
 ```
 
-[localhost:8080](http://localhost:8080) adresini aç. İlk açılış şemayı kurar, **3.000 sahte kullanıcıyı** ve alışveriş olaylarını ekler. Yerel Go, Node, PostgreSQL veya Claude anahtarı gerekmez. Anahtarsız mod için `.env` oluşturma. Ortamda anahtar varsa `ANTHROPIC_API_KEY= docker compose up` ile bu çalıştırmada devre dışı bırakabilirsin.
+[localhost:8080](http://localhost:8080) adresini aç. İlk açılış şemayı kurar, **5.000 sentetik kullanıcıyı** ve alışveriş olaylarını ekler. Yerel Go, Node, PostgreSQL veya Claude anahtarı gerekmez. Anahtarsız mod için `.env` oluşturma. Ortamda anahtar varsa `ANTHROPIC_API_KEY= docker compose up` ile bu çalıştırmada devre dışı bırakabilirsin.
 
 Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutlarına bak. `docker compose down` servisi durdurur ve veriyi korur. `docker compose down -v` demo verisini siler; yalnız sıfırdan başlamak istiyorsan kullan.
 
@@ -38,14 +38,16 @@ Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutl
 | **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. SMS ve e-posta seçeneklerinden en az birini seç. Claude brief’te istenen kanalları önerebilir; son seçim sana aittir. Dil tablosundan kendi dilinde içerik alacak grupları seç; diğer uygun grupları hariç tut veya yedek dile yönlendir. **İçeriği oluştur** ile ilerle. |
 | **3. İçerik** | Yalnız seçilen kanalların taslak alanları ekranda parça parça görünür. **Taslaklar doğrulandı** yazısından sonra **Önizlemeye geç**. |
 | **4. Önizleme ve onay** | Dil ve kanal seç, **Düzenle** ile metni değiştir. **+ Ad** veya **+ Soyad** ile yer tutucu ekleyebilirsin. **Onayla** seçilen kanalları ve metinlerini doğrular ve kaydeder; gönderim başlatmaz. |
-| **5. Gönderim** | **Gönderimi başlat** ile sahte gönderimi kuyruğa al. Kampanyalar ekranındaki **Gönderimi izle** aynı gönderime döner; yeni iş oluşturmaz. |
+| **5. Gönderim** | **Gönderimi başlat** ile sahte gönderimi kuyruğa al. Kampanya kartındaki **Gönderimi izle** aynı gönderime döner; yeni iş oluşturmaz. |
 
-`Tab` ve `Enter` ile ilerleyebilirsin. **Taslak kaydedildi** durumunda sayfayı yenile veya listeden **Devam et** ile geri dön. Onaylanmamış taslak **Sil** ile kaldırılabilir. Mevcut veritabanındaki kullanıcılar ve kayan 30 günlük pencere nedeniyle örnek sayılar zamanla değişebilir.
+`Tab` ve `Enter` ile ilerleyebilirsin. **Taslak kaydedildi** durumunda sayfayı yenile veya kampanya kartından **Devam et** ile geri dön. Kartlar ekran genişliğine göre üç, iki veya tek sütunda görünür. Onaylanmamış taslağı **Sil** ile kaldırabilirsin. Mevcut veritabanındaki kullanıcılar ve kayan 30 günlük pencere nedeniyle örnek sayılar zamanla değişebilir.
 
 ### Bir de şunları dene
 
+- **Geniş kitle:** Anahtarsız modda `Samsun’daki müşterilere yeni koleksiyonu duyur.` brief’ini kullan. Taze kurulum **350 kişi** eşleştirir: **250 SMS**, **300 e-posta**. Türkçeyi ve iki kanalı seçtiğinde kuyruk **550 sahte mesaj** işler. Bir kişi iki kanala da uygun olabilir. Bu uçtan uca demo, aşağıdaki 2.000 işlik yük ölçümünden ayrıdır.
 - **Dil ve A/B:** Anahtarsız modda `Yeni koleksiyon için kısa bir tanıtım hazırla.` brief’i Kocaeli örneğini açar. Türkçe ve Fransızcayı seç, diğerleri için İngilizceyi yedek yap. **A/B varyantları oluştur** açıkken üç dilde toplam altı taslak oluşur. Dili bilinmeyenler ayrıca dahil edilmedikçe kapsam dışıdır.
-- **Zamanlama:** Onaydan sonra **Zaman seç** ile gelecek bir yerel saat seç ve **Gönderimi zamanla** düğmesini kullan. Durum ekranı planı UTC olarak gösterir. Plan yeniden başlatmada korunur.
+- **Zamanlama:** Onaydan sonra **Zaman seç** ile tarayıcının saat diliminde bir gelecek tarih ve saat gir. Saat dilimi giriş etiketinde görünür. **Gönderimi zamanla** seçtiğinde tarayıcı `POST /api/deliveries` isteğinde `approval_id` ve UTC’ye çevrilmiş `scheduled_at` gönderir. Örneğin, İstanbul’da `10 Aralık 2026 12:45`, API’ye `2026-12-10T09:45:00.000Z` olarak gider; durum ekranında önce `10.12.2026 12:45 · Europe/Istanbul`, altında `2026-12-10 09:45 UTC` görünür.
+  - Sunucu, yeni planın gelecekte olduğunu PostgreSQL saatiyle doğrular. Alıcıları ve kişiselleştirilmiş metinleri planlama anında belirler; planı ve işlerin ilk deneme zamanını `timestamptz` olarak aynı işlemde kaydeder. İşçi planlanan andan önce işe başlamaz ve her denemeden önce kanal iznini yeniden kontrol eder. API kapalıyken saat geçerse bekleyen işler yeniden başlatıldıktan sonra işlenir. [Zamanlama kuralları](docs/delivery/SPEC.md#bonus-tek-seferlik-zamanlanmış-gönderim) · [Yeniden başlatma provası](tests/compose/scheduled-restart.sh).
 - **Hata provası:** [Geçersiz metin ve sağlayıcı hatası örnekleri](#hata-senaryoları) onay ve teslimatın nasıl davrandığını gösterir.
 
 ## Mimari
@@ -119,7 +121,7 @@ Testler Docker içinde ve API anahtarı olmadan çalışır. Aşağıdaki komutl
 | --- | --- |
 | `make test` | Vitest ve gerçek PostgreSQL üzerinde Go testleri. Claude entegrasyonu yerel HTTP/SSE yanıtlarıyla sınanır. |
 | `make check` | Testlere ek olarak biçim, lint, tip ve derleme kontrolleri. GitHub Actions bu komutu çalıştırır. |
-| `make test-browser` | Yalıtılmış Docker Chromium ile brief → kitle → taslak → onay → sahte gönderim. Çalışan demo verisine ve portuna dokunmaz. |
+| `make test-browser` | Yalıtılmış Docker Chromium ile brief → kitle → taslak → onay → sahte gönderim. Yerel plan saatini, duyarlı kampanya kartlarını ve 550 mesajlık demoyu da kapsar. Çalışan demo verisine ve portuna dokunmaz. |
 
 CI, gönderimin tamamlanmasını, hatasız yük senaryosunda işlerin tek denemede bitmesini ve kanal limitlerini sınar. Makineye bağlı asgari hız hedefi ayrı ölçülür: `sh tests/compose/delivery-throughput.sh`.
 
@@ -148,12 +150,12 @@ Go testleri başarısız olsa da `down --volumes` komutuyla geçici test projesi
 
 ### Brief kataloğu
 
-- [Anahtarsız demo kataloğu](backend/internal/audience/testdata/briefs.json): Hazır brief’ler ve beklenen segmentler. Demo, desteklenen katalog metnini eşler ve kitleyi PostgreSQL’de hesaplar.
+- [Anahtarsız demo kataloğu](backend/internal/audience/testdata/briefs.json): Hazır brief’ler ve beklenen segmentler. Demo, bu örnekleri ve [ayrı Samsun brief’ini](#bir-de-şunları-dene) eşler; kitleyi PostgreSQL’de hesaplar.
 - [Eval’e eklenen brief’ler](backend/cmd/eval/testdata/briefs.json): İlk kataloğa karmaşık kitle koşulları, desteklenmeyen istekler ve brief dışı teklif vakaları ekler. Eval, beklenen kitle kuralını veya açıklama isteğini ve taslak kontrollerini ölçer. Pazarlama kalitesini ölçmez.
 
 ### Model karşılaştırması
 
-[26 brief’lik canlı koşuda](eval/results/2026-12-09-complex-catalog.md) her ayar için 26 kitle ve 18 taslak işlemi yapıldı:
+[26 brief’lik canlı eval](eval/results/2026-12-09-complex-catalog.md) her ayar için 26 kitle ve 18 taslak işlemi çalıştırdı:
 
 | Model | Effort | Kitle | Taslak | Token maliyeti |
 | --- | --- | ---: | ---: | ---: |
@@ -175,6 +177,7 @@ YES=1 EVAL_MAX_USD=1 make eval     # .env anahtarıyla ücretli çağrılara izi
 | Prova | Gözlenen sonuç |
 | --- | --- |
 | [Canlı Claude API](docs/VERIFICATION.md#canlı-claude-provaları) | İstanbul brief’i **23 kişi / 9 SMS / 16 e-posta** verdi. Türkçe taslak 7 parça ve doğrulanmış `done` ile tamamlandı. Bu provada teslimat çalıştırılmadı. |
+| [Geniş demo](docs/audience/PLAN.md#geniş-demo-kitlesi) | Chromium, 350 kişilik segmentten **250 SMS ve 300 e-posta** teslimatını doğruladı. Her iş tek denemede tamamlandı. |
 | [Sahte sağlayıcı yük ölçümü](docs/VERIFICATION.md#sahte-sağlayıcı-kapasite-ölçümü) | Hatasız koşuda 1.000 SMS ve 1.000 e-posta tek denemede başarıyla tamamlandı. **96,44 SMS/sn**, **97,36 e-posta/sn**, toplam **10,414 sn**. Yerel ölçüm, gerçek operatör kapasitesini temsil etmez. |
 
 ## Hata senaryoları
@@ -215,4 +218,4 @@ Yeni bir onayda SMS metnini ve e-posta konusunu değiştir ki önceki kabul kay�
 | Test sonuçları ve teslim durumu | [Doğrulama kanıtları](docs/VERIFICATION.md) · [Teslim kontrol listesi](docs/handoff/TASKS.md) |
 | Nasıl çalıştık? | [Pi + Herdr iş akışı](HARNESS.md) · [Retrospektif](docs/RETROSPECTIVE.md) · [AI oturum kayıtları](ai-sessions/README.md) |
 
-**Dil tercihi:** Case ve teslim e-postası Türkçe olduğu için proje anlatımını ve değerlendirici belgelerini Türkçe tuttuk. Kaynak kodda, tanımlayıcılarda, yorumlarda ve test adlarında İngilizceyi kullandık. Arayüz Türkçe; brief ve örnek mesajlar kullanım senaryosunun dilinde, ham oturum kayıtları ise özgün dilinde.
+**Dil tercihi:** Case ve teslim e-postası Türkçe olduğu için ürün anlatımı ve değerlendirici belgeleri Türkçe. Kod, tanımlayıcılar, yorumlar ve test adları İngilizce. Arayüz Türkçe; brief ve örnek mesajlar kullanım senaryosunun dilinde, ham oturum kayıtları özgün dilinde.

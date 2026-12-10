@@ -11,6 +11,8 @@
 
 ## Tamamlananlar
 
+- [x] Seed’i 5.000 kişiye çıkar ve ayrı Samsun demosunu 350 kişi, 250 SMS ve 300 e-posta ile doğrula. [Ölçütler](SPEC.md#geniş-demo-kitlesi) · [Doğrulama](PLAN.md#geniş-demo-kitlesi).
+
 - [x] Segment değerlerinin SQL metnine karışmadığını PostgreSQL, sorgu kaydı ve Claude önizleme testleriyle doğrula. [Ölçütler](SPEC.md#segment-değerlerini-sql-parametresi-olarak-koru) · [Sonuç](PLAN.md#segment-değerlerinin-sql-parametreleri).
 
 - [x] Dil dağılımını, gönderim seçimini ve canlı sayaçları tek akışta göster. [Doğrulama](PLAN.md#dil-dağılımını-ve-gönderim-kararını-birleştir).

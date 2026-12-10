@@ -1,5 +1,10 @@
 # Kitle gereksinimleri
 
+## Geniş demo kitlesi
+
+- Taze kurulum 5.000 sentetik kullanıcı içerir. Yeni seed kimlikleri eski kullanıcıları ve olayları değiştirmez; açılış tekrarı veri çoğaltmaz. Küçük İstanbul ve Kocaeli örnekleri aynı kalır.
+- `Samsun’daki müşterilere yeni koleksiyonu duyur.` anahtarsız modda şehir filtresini seçer. PostgreSQL 350 eşleşme, 250 SMS ve 300 e-posta uygunluğu hesaplar. İki kanalı ve Türkçeyi seçen kampanya 550 sahte iş üretir. Bu örnek eval kataloğu ve ayrı 2.000 işlik performans provasını değiştirmez.
+
 ## Çekirdek gereksinimler
 
 - Kampanya isteğinden doğrulanmış bir segment üretilir. Arayüz, segmente uyan kişi sayısını gösterir.
@@ -82,7 +87,7 @@
 
 ### Kabul ölçütleri
 
-- `docker compose up`, aynı PostgreSQL’de `users` ve `events` tablolarını kurar ve yaklaşık 3.000 sahte kullanıcıyı yükler. Veri; birden çok şehir, kanal izinlerinin farklı birleşimleri, birden çok olay, hiç olay olmaması ve zaman sınırı örnekleri içerir. Tekrar başlatma kullanıcı veya olay çoğaltmaz, kayıtlı gönderim geçmişini silmez. Gerçek iletişim bilgisi kullanılmaz; eski gönderimlerdeki alıcı kimlikleri başka kişilere atanmaz.
+- `docker compose up`, aynı PostgreSQL’de `users` ve `events` tablolarını kurar ve 5.000 sahte kullanıcıyı yükler. Veri; birden çok şehir, kanal izinlerinin farklı birleşimleri, birden çok olay, hiç olay olmaması ve zaman sınırı örnekleri içerir. Tekrar başlatma kullanıcı veya olay çoğaltmaz, kayıtlı gönderim geçmişini silmez. Gerçek iletişim bilgisi kullanılmaz; eski gönderimlerdeki alıcı kimlikleri başka kişilere atanmaz.
 - Pazarlamacı mevcut doğal dil alanını kullanır. Kampanya amacı, teklif ve ton içerik girdisidir. İlk kural sözlüğü: `city` için `eq` veya `in`; `cart_add` ve `purchase` için `exists` veya `not_exists`. Koşullar **VE** ile birleşir. `in` aynı alan içindeki alternatifleri ifade eder; gruplar arası **VEYA** kabul edilmez. Boş veya koşulsuz segment herkese gönderim anlamına gelmez.
 - Olay zaman penceresi `last_days` ile sınırlıdır: 1–365 tam gün, UTC ve referans anından geriye kayan aralık. Başlangıç dahil, bitiş hariç. Referans anını sunucu seçer; model üretmez. Önizleme, onay ve gönderim aynı referans anını ve doğrulanmış kuralı kullanır. Kişi sayısı, uyan olay sayısı değildir: bir alıcı bir kez sayılır. Gönderim, kitle eşleşmesine ek olarak güncel kanal iznini ve iletişim bilgisini kontrol eder.
 - En az sekiz katalog örneği; tek şehir, şehir listesi, olumlu ve olumsuz olay koşulları, sıfır eşleşme, zaman sınırı, belirsiz brief ve desteklenmeyen gruplar arası **VEYA** yollarını kapsar. Kabul edilen örneklerde kural ve sabit seed üzerindeki beklenen eşleşmeler; diğer örneklerde beklenen açıklama veya ret kayıtlıdır. `make test`, gerçek PostgreSQL üzerinde katalog sonuçlarını API anahtarı olmadan doğrular.

@@ -163,7 +163,85 @@ async function main() {
     await activate('Gönderimi başlat')
     await expect(page.getByText('Gönderildi: 21', { exact: true })).toBeVisible({ timeout: 60_000 })
     assert.deepEqual(await metrics(), [42, 23, 42, 23], 'SMS-only approval must not create email jobs')
-    console.log('Browser smoke passed: draft, approval, 44 two-channel and 21 SMS-only mock deliveries.')
+    await page.goto('/')
+    await activate('+ Yeni kampanya')
+    const longTitle = 'Uzun kampanya başlığı '.repeat(5).trim()
+    await page.getByLabel('Kampanya adı', { exact: true }).fill(longTitle)
+    await brief.fill('Yeni koleksiyon için kısa bir tanıtım hazırla.')
+    await activate('Kitleyi bul')
+    for (const language of ['Fransızca', 'İtalyanca', 'Almanca']) {
+      await page.getByRole('checkbox', { name: language, exact: true }).uncheck()
+    }
+    await page.getByRole('radio', { name: 'Gönderme', exact: true }).check()
+    await activate('İçeriği oluştur')
+    await expect(page.getByText('Taslaklar doğrulandı.', { exact: true })).toBeVisible()
+    await activate('Önizlemeye geç')
+    await activate('Onayla')
+    await activate('Zaman seç')
+    await schedule.fill(localFuture)
+    const planned = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/api/deliveries' && response.request().method() === 'POST',
+    )
+    await activate('Gönderimi zamanla')
+    const response = await planned
+    assert.equal(response.status(), 202)
+    assert.equal(response.request().postDataJSON().scheduled_at, future.toISOString())
+    const [date, time] = localFuture.split('T')
+    const [year, month, day] = date.split('-')
+    const localPlan = page.locator('time').filter({ hasText: `${day}.${month}.${year} ${time}` })
+    const zone = page.getByText(/Planlanan zaman:.*Europe\/Istanbul/)
+    const utcPlan = page.getByText(`${future.toISOString().slice(0, 16).replace('T', ' ')} UTC`, { exact: true })
+    await expect(localPlan).toBeVisible()
+    await expect(localPlan).toHaveAttribute('datetime', future.toISOString())
+    await expect(zone).toBeVisible()
+    await expect(utcPlan).toBeVisible()
+    await page.reload()
+    await expect(localPlan).toBeVisible()
+    await expect(utcPlan).toBeVisible()
+    await expect(page.getByText('Zamanlandı', { exact: true })).toBeVisible()
+    assert.deepEqual(await metrics(), [42, 23, 42, 23], 'future plan must not start delivery attempts')
+
+    await page.goto('/')
+    const cards = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2 }) })
+    await expect(cards).toHaveCount(3)
+    await expect(cards.first().getByRole('heading')).toHaveText(longTitle)
+    const layout = []
+    for (const [width, columns] of [[1200, 3], [800, 2], [390, 1]]) {
+      await page.setViewportSize({ width, height: 800 })
+      const boxes = await Promise.all([0, 1, 2].map(async (i) => {
+        const card = cards.nth(i)
+        const heading = await card.getByRole('heading').boundingBox()
+        const action = await card.getByRole('link', { name: 'Gönderimi izle' }).boundingBox()
+        const box = await card.boundingBox()
+        return { card: box, heading, action }
+      }))
+      layout.push({ width, columns, boxes })
+    }
+    const violations = layout.flatMap(({ width, columns, boxes }) => {
+      const topRow = boxes.filter(({ card }) => Math.abs(card.y - boxes[0].card.y) < 2)
+      const failures = []
+      if (topRow.length !== columns) failures.push(`${width}px: expected ${columns} cards in the first row, got ${topRow.length}`)
+      if (boxes.some(({ card, heading, action }) => action.y < heading.y + heading.height || action.y + action.height > card.y + card.height || card.x + card.width > width)) failures.push(`${width}px: card title/actions overlap or overflow`)
+      if (topRow.some(({ action }) => Math.abs(action.y - topRow[0].action.y) >= 2)) failures.push(`${width}px: actions are not aligned`)
+      return failures
+    })
+    assert.deepEqual(violations, [])
+    await activate('+ Yeni kampanya')
+    await page.getByLabel('Kampanya adı', { exact: true }).fill('Geniş demo')
+    await brief.fill('Samsun’daki müşterilere yeni koleksiyonu duyur.')
+    await activate('Kitleyi bul')
+    const audienceCounts = page.locator('dl.audience-counts:not([aria-label]) dd')
+    await expect(audienceCounts).toHaveText(['350', '250', '300'])
+    await activate('İçeriği oluştur')
+    await expect(page.getByText('Taslaklar doğrulandı.', { exact: true })).toBeVisible()
+    await activate('Önizlemeye geç')
+    await activate('Onayla')
+    await expect(button('Gönderimi başlat')).toBeVisible()
+    const beforeLargeDemo = await metrics()
+    await activate('Gönderimi başlat')
+    await expect(page.getByText('Gönderildi: 550', { exact: true })).toBeVisible({ timeout: 60_000 })
+    assert.deepEqual((await metrics()).map((count, i) => count - beforeLargeDemo[i]), [250, 300, 250, 300])
+    console.log('Browser smoke passed: 44 two-channel, 21 SMS-only and 550 large-demo mock deliveries, scheduled time and responsive cards.')
   } finally {
     await browser.close()
   }

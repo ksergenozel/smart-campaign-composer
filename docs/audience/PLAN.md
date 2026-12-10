@@ -1,5 +1,13 @@
 # Kitle uygulama planı
 
+## Geniş demo kitlesi
+
+- `catalog_test.go` 5.000 kullanıcı ve 4.994 benzersiz sahte telefon bekler; eski kullanıcı ve olayların ikinci seed’de değişmediğini denetler. `preview_db_test.go` Samsun brief’i için 350/250/300 ve önceki referansta aynı sayıları bekler. Bu yeni sayılar eski seed ve katalogda başarısız olmalı.
+- `seed.go` mevcut kimlik ve hedefleri koruyarak 2.000 sentetik kullanıcı ekler. Yeni Samsun kohortu tek Türkçe dil ve farklı izin birleşimleri kullanır. `catalog.go` yeni örneği ayrı eşler; kayıtlı model eval’leri aynı girdilerde kalır.
+- Chromium gerçek Vue, Go ve PostgreSQL üzerinden 550 kuyruk işinin tamamlandığını ve kanal bazında deneme/kabul farkını doğrular. `make check` ve `make test-browser` geçmeli.
+
+**Sonuç:** İlk PostgreSQL koşusu 3.000 kullanıcı ve Samsun brief’i için Kocaeli demosu döndürdü. İkinci koşu 5.000 kullanıcıyı, 4.994 benzersiz sentetik telefonu, eski katalog örneklerini ve Samsun 350/250/300 sayılarını doğruladı. Chromium provası 550 sahte işin tamamlandığını ve kanal başına deneme sayısının kabul sayısına eşit olduğunu gösterdi.
+
 > Uygulama sırasında `executing-plans` ve `test-driven-development` becerilerini kullan. Kırmızı → yeşil → düzenleme sırasını koru.
 
 ## Segment değerlerinin SQL parametreleri

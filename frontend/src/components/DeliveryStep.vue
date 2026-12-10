@@ -37,9 +37,14 @@ const empty = computed(
 const plan = computed(() =>
   status.value.scheduled_at ? new Date(status.value.scheduled_at) : undefined,
 )
-const planLabel = computed(() =>
-  plan.value?.toISOString().slice(0, 16).replace('T', ' '),
-)
+const localPlanFormat = new Intl.DateTimeFormat('tr-TR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+const timeZone = localPlanFormat.resolvedOptions().timeZone
 const now = ref(Date.now())
 const scheduled = computed(
   () => pending.value > 0 && plan.value && plan.value.getTime() > now.value,
@@ -91,7 +96,17 @@ onUnmounted(() => {
     <p>Adım 5 / 5</p>
     <h2 id="delivery-heading" ref="heading" tabindex="-1">Gönderim</h2>
     <p>Bu bir sahte gönderimdir. Gerçek mesaj gönderilmez.</p>
-    <p v-if="planLabel">Planlanan zaman: {{ planLabel }} UTC</p>
+    <p v-if="plan">
+      Planlanan zaman:
+      <time :datetime="plan.toISOString()">{{
+        localPlanFormat.format(plan)
+      }}</time>
+      · {{ timeZone }}
+      <br />
+      <small class="muted"
+        >{{ plan.toISOString().slice(0, 16).replace('T', ' ') }} UTC</small
+      >
+    </p>
     <div role="status">
       <p v-if="scheduled">Zamanlandı</p>
       <template v-for="[state, label] in states" :key="state">

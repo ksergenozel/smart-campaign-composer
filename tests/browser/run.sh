@@ -41,9 +41,9 @@ stack logs --no-color --no-log-prefix api | docker run --rm -i node:24-alpine no
   const text = require("node:fs").readFileSync(0, "utf8")
   const events = text.trim().split("\n").map(line => JSON.parse(line))
   assert.ok(events.every(event => event.service === "api"))
-  for (const [name, count] of Object.entries({ preview_created: 2, approval_created: 2, delivery_started: 2, job_finished: 65 })) {
+  for (const [name, count] of Object.entries({ preview_created: 4, approval_created: 4, delivery_started: 4, job_finished: 615 })) {
     assert.equal(events.filter(event => event.msg === name).length, count, name)
   }
-  for (const privateText of ["Yeni koleksiyon", "Merhaba", "Tarayıcı provası", "Tek kanal provası"]) assert.ok(!text.includes(privateText))
+  for (const privateText of ["Yeni koleksiyon", "Merhaba", "Tarayıcı provası", "Tek kanal provası", "Uzun kampanya başlığı", "Geniş demo"]) assert.ok(!text.includes(privateText))
   console.log("Compose API JSON log checks passed.")
 '

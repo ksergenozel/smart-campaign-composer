@@ -28,15 +28,15 @@ func TestSeedIsRepeatable(t *testing.T) {
 		if err := db.QueryRowContext(t.Context(), `SELECT count(*), count(DISTINCT (sms_opt_in,email_opt_in)), count(*) FILTER (WHERE email IS NULL OR email LIKE '%@example.invalid') FROM users`).Scan(&users, &consents, &fabricated); err != nil {
 			t.Fatal(err)
 		}
-		if users != 3000 || consents != 4 || fabricated != users {
+		if users != 5000 || consents != 4 || fabricated != users {
 			t.Fatalf("unexpected seeded users: %d users, %d consent combinations, %d synthetic emails", users, consents, fabricated)
 		}
 		var phones, uniquePhones, syntheticPhones int
 		if err := db.QueryRowContext(t.Context(), `SELECT count(phone), count(DISTINCT phone), count(*) FILTER (WHERE phone ~ '^demo-sms:[0-9]{4}$') FROM users`).Scan(&phones, &uniquePhones, &syntheticPhones); err != nil {
 			t.Fatal(err)
 		}
-		if phones != 2994 || uniquePhones != phones || syntheticPhones != phones {
-			t.Fatalf("want 2994 distinct non-routable phones, got %d phones, %d distinct, %d non-routable", phones, uniquePhones, syntheticPhones)
+		if phones != 4994 || uniquePhones != phones || syntheticPhones != phones {
+			t.Fatalf("want 4994 distinct non-routable phones, got %d phones, %d distinct, %d non-routable", phones, uniquePhones, syntheticPhones)
 		}
 		if err := db.QueryRowContext(t.Context(), `SELECT count(*) FROM events`).Scan(&events); err != nil {
 			t.Fatal(err)

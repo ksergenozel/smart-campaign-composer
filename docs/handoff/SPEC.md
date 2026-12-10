@@ -1,5 +1,10 @@
 # Teslim gereksinimleri
 
+## Kampanya kartları ve planlanan saat
+
+- Kampanya listesi geniş ekranda üç, tablette iki, telefonda tek sütun gösterir. Başlık, durum, adım ve tarihler dikey kartta eylemlerin üstündedir. Her satırdaki eylemler altta hizalanır. Mevcut devam, takip ve taslak silme kuralları değişmez.
+- Gönderim durumunda planlanan an önce tarayıcının yerel saati ve saat dilimiyle, sonra UTC olarak görünür. API, veritabanı, işçi ve zamanlama kuralları değişmez. Kartlar plan saatini taşımaz; bu bilgi gönderim ekranındadır.
+
 ## Çekirdek gereksinimler
 
 - Değerlendiren kişi deponun temiz bir kopyasından uygulamayı başlatabilir ve testleri çalıştırabilir.
