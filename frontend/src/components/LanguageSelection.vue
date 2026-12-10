@@ -58,7 +58,7 @@ function changeDirect(code: string, selected: boolean) {
   emit(
     'change',
     noRemainder
-      ? { direct_languages: direct, remaining: '', include_unknown: false }
+      ? { direct_languages: direct, remaining: 'skip', include_unknown: false }
       : { ...props.routing, direct_languages: direct },
   )
 }

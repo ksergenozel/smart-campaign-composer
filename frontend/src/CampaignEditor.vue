@@ -70,7 +70,7 @@ const editedDrafts = ref<Record<string, Draft> | undefined>(
 const routing = ref<Routing>(
   props.initial.draft.routing ?? {
     direct_languages: ['tr'],
-    remaining: '',
+    remaining: 'skip',
     include_unknown: false,
   },
 )
@@ -341,7 +341,7 @@ async function submit() {
     changeRouting({
       direct_languages:
         supported.length || eligible.length ? supported : ['tr'],
-      remaining: '',
+      remaining: 'skip',
       include_unknown: false,
     })
     finishAudiencePreview()

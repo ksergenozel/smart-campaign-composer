@@ -35,7 +35,7 @@ Sayfa açılmazsa `docker compose ps` ve `docker compose logs api db web` komutl
 | Adım | Ne yapacaksın? |
 | --- | --- |
 | **1. Brief** | Kampanyaya ad ver, örnek brief’i yapıştır ve **Kitleyi bul** seç. |
-| **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. SMS ve e-posta seçeneklerinden en az birini seç. Claude brief’te istenen kanalları önerebilir; son seçim sana aittir. Dil tablosundan kendi dilinde içerik alacak grupları seç; diğer uygun grupları hariç tut veya yedek dile yönlendir. **İçeriği oluştur** ile ilerle. |
+| **2. Kitle** | Taze kurulumun ilk gününde İstanbul örneği **23 kişi, 9 SMS, 16 e-posta** gösterir. Bu kanal sayılarının toplamı kişi sayısı değildir. SMS ve e-posta seçeneklerinden en az birini seç. Claude brief’te istenen kanalları önerebilir; son seçim sana aittir. Dil tablosundan kendi dilinde içerik alacak grupları seç; seçilmeyen gruplara varsayılan olarak gönderim yapılmaz. İstersen onları yedek dile yönlendir. **İçeriği oluştur** ile ilerle. |
 | **3. İçerik** | Yalnız seçilen kanalların taslak alanları ekranda parça parça görünür. **Taslaklar doğrulandı** yazısından sonra **Önizlemeye geç**. |
 | **4. Önizleme ve onay** | Dil ve kanal seç, **Düzenle** ile metni değiştir. **+ Ad** veya **+ Soyad** ile yer tutucu ekleyebilirsin. **Onayla** seçilen kanalları ve metinlerini doğrular ve kaydeder; gönderim başlatmaz. |
 | **5. Gönderim** | **Gönderimi başlat** ile sahte gönderimi kuyruğa al. Kampanya kartındaki **Gönderimi izle** aynı gönderime döner; yeni iş oluşturmaz. |

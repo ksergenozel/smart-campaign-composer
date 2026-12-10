@@ -11,6 +11,8 @@
 
 ## Tamamlananlar
 
+- [x] Seçilmeyen dil gruplarında Gönderme seçeneğini varsayılan yap. [Ölçütler](SPEC.md#seçilmeyen-dil-gruplarında-varsayılan) · [Doğrulama](PLAN.md#seçilmeyen-dil-gruplarında-varsayılan).
+
 - [x] Seed’i 5.000 kişiye çıkar ve ayrı Samsun demosunu 350 kişi, 250 SMS ve 300 e-posta ile doğrula. [Ölçütler](SPEC.md#geniş-demo-kitlesi) · [Doğrulama](PLAN.md#geniş-demo-kitlesi).
 
 - [x] Segment değerlerinin SQL metnine karışmadığını PostgreSQL, sorgu kaydı ve Claude önizleme testleriyle doğrula. [Ölçütler](SPEC.md#segment-değerlerini-sql-parametresi-olarak-koru) · [Sonuç](PLAN.md#segment-değerlerinin-sql-parametreleri).

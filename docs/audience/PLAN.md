@@ -1,5 +1,13 @@
 # Kitle uygulama planı
 
+## Seçilmeyen dil gruplarında varsayılan
+
+- `tests/browser/smoke.cjs` ilk kitle ekranında, bir dil kaldırıldığında ve sayfa yenilendiğinde **Gönderme** seçili olmasını bekler. Eski arayüzde ilk kontrol başarısız olmalı. Yedek dil seçimi ve doğrudan gönderim prova kapsamındadır.
+- `frontend/src/CampaignEditor.vue` yeni önizlemede `skip` kaydeder; `LanguageSelection.vue` kalan grup boşaldığında görünmeyen yedek dil ayarını temizler ve sonraki kalan grubu `skip` ile başlatır.
+- `make test-browser` ve `make check` ile doğrula.
+
+**Sonuç:** İlk Chromium koşusunda Gönderme işaretli değildi. Değişiklikten sonra varsayılan işaretli göründü; dil grubu çıkarıldığında devam etti. Yedek dil tercihi ve Gönderme’ye dönüş birer sayfa yenilemesinden sonra korundu. `make test-browser` ve `make check` geçti.
+
 ## Geniş demo kitlesi
 
 - `catalog_test.go` 5.000 kullanıcı ve 4.994 benzersiz sahte telefon bekler; eski kullanıcı ve olayların ikinci seed’de değişmediğini denetler. `preview_db_test.go` Samsun brief’i için 350/250/300 ve önceki referansta aynı sayıları bekler. Bu yeni sayılar eski seed ve katalogda başarısız olmalı.

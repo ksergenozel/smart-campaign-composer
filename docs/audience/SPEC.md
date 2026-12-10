@@ -1,5 +1,9 @@
 # Kitle gereksinimleri
 
+## Seçilmeyen dil gruplarında varsayılan
+
+- Yeni kitle önizlemesinde **Gönderme** varsayılandır. Dil grubunun seçimi kaldırıldığında o grup açıkça yedek dile yönlendirilmedikçe kapsam dışında kalır. Bölüm görünür hale geldiğinde varsayılan işaretli görünür. Kullanıcı **Yedek dilde gönder** seçebilir; bu tercih sayfa yenilendiğinde korunur. Onay ve teslimat kuralları değişmez.
+
 ## Geniş demo kitlesi
 
 - Taze kurulum 5.000 sentetik kullanıcı içerir. Yeni seed kimlikleri eski kullanıcıları ve olayları değiştirmez; açılış tekrarı veri çoğaltmaz. Küçük İstanbul ve Kocaeli örnekleri aynı kalır.
