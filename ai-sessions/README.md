@@ -9,5 +9,3 @@ Bu arşiv, ham Pi kayıtlarını (JSONL) ve bunların okunabilir Markdown çıkt
 | 2026-12-09 | [Markdown](2026-12-09.md) | [JSONL](2026-12-09.jsonl) | 80 |
 | 2026-12-10 | [Markdown](2026-12-10.md) | [JSONL](2026-12-10.jsonl) | 61 |
 | 2026-12-11 | [Markdown](2026-12-11.md) | [JSONL](2026-12-11.jsonl) | 39 |
-
-Markdown metni ham kayıtla birebir aynıdır. Tek istisna: 2026-12-10, 11. turda kullanıcı mesajına yapıştırılmış `<details>` ve `<summary>` etiketleri, GitHub mesajı gizlemesin diye `&lt;` ve `&gt;` ile yazıldı.
