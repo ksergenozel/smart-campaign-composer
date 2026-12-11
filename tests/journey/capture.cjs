@@ -12,7 +12,8 @@ const claudeTimeout = 120_000
 async function main() {
   const browser = await chromium.launch()
   try {
-    const page = await browser.newPage({ baseURL: 'http://web', viewport, deviceScaleFactor: 2, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' })
+    const context = await browser.newContext({ baseURL: 'http://web', viewport, deviceScaleFactor: 2, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' })
+    const page = await context.newPage()
     await expect(async () => {
       await page.goto('/')
       await expect(page.getByText('Claude: Aktif', { exact: true })).toBeVisible()
@@ -20,14 +21,18 @@ async function main() {
 
     const cards = page.locator('.campaign-item')
     await expect(cards).toHaveCount(0)
+    // The list shows the most recently updated campaign first, so the draft
+    // is created first and the recorded campaign ends up leftmost.
     await draftCampaign(page, 'Yeni koleksiyon lansmanı', /Yeni koleksiyon lansmanı/)
-    await scheduledCampaign(page, 'Sadık müşteriye erken erişim', /Sadık müşteriye erken erişim/)
-    await deliveredCampaign(page, 'Kayıp müşteriyi geri kazan', /Kayıp müşteriyi geri kazan/)
+    await startCampaign(page, 'Sadık müşteriye erken erişim', /Sadık müşteriye erken erişim/)
+    await generateDrafts(page)
+    await scheduleCampaign(page)
     await page.goto('/')
-    await expect(cards).toHaveCount(3)
-    for (const status of ['Taslak', 'Zamanlandı', 'Tamamlandı']) {
-      await expect(cards.getByText(status, { exact: true })).toBeVisible()
-    }
+    await expect(page.locator('.campaign-item .chip')).toHaveText(['Zamanlandı', 'Taslak'])
+    await page.addStyleTag({ content: `
+      main.app-shell:has(.stepper) { zoom: .9; }
+      main.app-shell:has(#content-heading, #approval-heading) { padding-bottom: 180px; }
+    ` })
     await recordMainFlow(page)
   } finally {
     await browser.close()
@@ -55,12 +60,10 @@ async function audienceWithOneRetry(page) {
   await expect(heading).toBeVisible({ timeout: claudeTimeout })
 }
 
-async function generateAndApprove(page) {
+async function generateDrafts(page) {
   await page.getByRole('button', { name: 'İçeriği Oluştur', exact: true }).click()
   await expect(page.getByText('Taslaklar doğrulandı.', { exact: true })).toBeVisible({ timeout: claudeTimeout })
   await page.getByRole('button', { name: 'Önizlemeye Geç', exact: true }).click()
-  await page.getByRole('button', { name: 'Onayla', exact: true }).click()
-  await expect(page.locator('.check-result.is-approved')).toBeVisible({ timeout: 30_000 })
 }
 
 async function draftCampaign(page, title, example) {
@@ -68,9 +71,9 @@ async function draftCampaign(page, title, example) {
   await expect(page.getByText('Taslak kaydedildi', { exact: true })).toBeVisible()
 }
 
-async function scheduledCampaign(page, title, example) {
-  await startCampaign(page, title, example)
-  await generateAndApprove(page)
+async function scheduleCampaign(page) {
+  await page.getByRole('button', { name: 'Onayla', exact: true }).click()
+  await expect(page.locator('.check-result.is-approved')).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Zaman Seç', exact: true }).click()
   // Tomorrow 10:00 in the browser's zone.
   const tomorrow = new Date(Date.now() + 24 * 3_600_000)
@@ -78,13 +81,6 @@ async function scheduledCampaign(page, title, example) {
   await page.getByLabel(/Gönderim tarihi ve saati/).fill(`${day}T10:00`)
   await page.getByRole('button', { name: 'Gönderimi Zamanla', exact: true }).click()
   await expect(page.getByText(/Planlanan zaman:/)).toBeVisible()
-}
-
-async function deliveredCampaign(page, title, example) {
-  await startCampaign(page, title, example)
-  await generateAndApprove(page)
-  await page.getByRole('button', { name: 'Gönderimi Başlat', exact: true }).click()
-  await waitForDelivery(page)
 }
 
 async function waitForDelivery(page) {
@@ -106,7 +102,7 @@ async function reveal(page, locator) {
 }
 
 // Scrolls smoothly until the element's top sits just below the window edge.
-async function scrollToTop(page, locator, gap = 24) {
+async function scrollToTop(page, locator, gap = 12) {
   await locator.evaluate((el, gap) => window.scrollBy({ top: el.getBoundingClientRect().top - gap, behavior: 'smooth' }), gap)
   await page.waitForTimeout(800)
 }
@@ -142,7 +138,15 @@ async function startRecording(page) {
 async function recordMainFlow(page) {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const pause = (ms = 850) => page.waitForTimeout(ms)
-  const shoot = (name) => page.screenshot({ path: `${out}/${name}.png` })
+  const shoot = async (name) => {
+    if (name !== 'list') {
+      const chrome = await page.locator('.app-header, .editor-title, .stepper').evaluateAll((elements) =>
+        Math.max(...elements.map((el) => el.getBoundingClientRect().bottom)),
+      )
+      expect(chrome, `${name} must exclude the page header`).toBeLessThanOrEqual(0)
+    }
+    await page.screenshot({ path: `${out}/${name}.png` })
+  }
   const click = async (locator) => {
     await reveal(page, locator)
     await locator.click()
@@ -162,7 +166,7 @@ async function recordMainFlow(page) {
   await expect(page.getByRole('heading', { name: 'Kitle', exact: true })).toBeVisible({ timeout: claudeTimeout })
   await expect(page.locator('.segment-rule')).toHaveCount(4)
   await pause(900)
-  await scrollToTop(page, page.locator('section[aria-labelledby="audience-heading"]'), 20)
+  await scrollToTop(page, page.getByRole('region', { name: 'Kitle', exact: true }))
   await pause(500)
   await shoot('segment')
   await reveal(page, page.getByRole('heading', { name: 'Gönderim Dillerini Seç' }))
@@ -177,9 +181,15 @@ async function recordMainFlow(page) {
   await variants.check()
   await click(button('İçeriği Oluştur'))
   await expect(page.locator('.draft-writing').first()).toBeVisible({ timeout: claudeTimeout })
-  await followDrafts(page)
+  const content = page.getByRole('region', { name: 'İçerik', exact: true })
+  await scrollToTop(page, content)
+  await expect(page.getByText('Taslaklar doğrulandı.', { exact: true })).toBeVisible({ timeout: claudeTimeout })
   await expect(page.locator('.draft-done')).toHaveCount(4)
-  await pause(1600)
+  await expect(page.locator('.draft-writing, .typing')).toHaveCount(0)
+  await pause(600)
+  await scrollToTop(page, content)
+  await shoot('drafts')
+  await pause(1000)
   await click(button('Önizlemeye Geç'))
   await pause(1000)
   const language = page.getByLabel('Önizleme dili', { exact: true })
@@ -207,15 +217,7 @@ async function recordMainFlow(page) {
   await click(button('Uzunlukları Önceden Kontrol Et'))
   await expect(page.locator('.check-result.is-checked')).toBeVisible({ timeout: 30_000 })
   await pause(600)
-  // The page ends below the approval form, so scrolling to the form stops
-  // short and cuts a routing-table row; start the window on a row edge instead.
-  await page.evaluate(() => {
-    const max = document.documentElement.scrollHeight - window.innerHeight
-    const edges = [...document.querySelectorAll('tbody tr')].map((row) => row.getBoundingClientRect().top + window.scrollY - 24)
-    window.scrollTo({ top: Math.max(0, ...edges.filter((edge) => edge <= max)), behavior: 'smooth' })
-  })
-  await pause(800)
-  await expect(page.locator('.check-result')).toBeInViewport({ ratio: 1 })
+  await scrollToTop(page, page.getByRole('region', { name: 'Önizleme ve Onay', exact: true }))
   await shoot('preview')
   await pause(1000)
   await click(button('Onayla'))
@@ -228,59 +230,18 @@ async function recordMainFlow(page) {
     await expect(page.locator(`.stat-${state} .stat-value`)).toHaveText('0')
   }
   await pause(1250)
+  await scrollToTop(page, page.getByRole('region', { name: 'Gönderim', exact: true }))
   await shoot('delivery')
   const summary = page.getByRole('region', { name: 'Kampanya Özeti' })
-  // Start at the saved settings: the summary's brief and segment repeat the
-  // segment still, and the settings plus approved texts appear nowhere else.
-  await scrollToTop(page, summary.getByRole('heading', { name: 'Gönderim Ayarları' }))
+  await scrollToTop(page, summary)
   await pause(500)
   await shoot('summary')
-  await pause(1000)
   await click(page.getByRole('link', { name: 'Smart Campaign Composer' }))
-  const cards = page.locator('.campaign-item')
-  await expect(cards).toHaveCount(4)
-  await expect(cards.filter({ hasText: 'Çok dilli sepet hatırlatması' }).getByText('Tamamlandı', { exact: true })).toBeVisible()
+  await expect(page.locator('.campaign-item .chip')).toHaveText(['Tamamlandı', 'Zamanlandı', 'Taslak'])
   await pause(800)
   await shoot('list')
   await pause(1700)
   await stopRecording()
-}
-
-// Follows the last draft being written while Claude streams and saves the
-// still with the most streamed Turkish text on screen. The summary still
-// opens on the French cards, so the two stills show different drafts.
-async function followDrafts(page) {
-  const deadline = Date.now() + claudeTimeout
-  let best = 0
-  while (!(await page.getByText('Taslaklar doğrulandı.', { exact: true }).isVisible())) {
-    if (Date.now() > deadline) throw new Error('draft generation timed out')
-    const score = await page.evaluate(() => {
-      const writing = [...document.querySelectorAll('.draft-writing, .draft-repairing')].at(-1)
-      if (writing) {
-        const { top } = writing.getBoundingClientRect()
-        if (top < 8 || top > window.innerHeight * 0.6) window.scrollBy({ top: top - 24, behavior: 'smooth' })
-      }
-      const saving = document.evaluate("//*[normalize-space(text())='Taslak kaydediliyor…']", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue
-      if (saving && saving.getBoundingClientRect().bottom > 0) return 0
-      const inView = (card) => card.getBoundingClientRect().top < window.innerHeight - 200 && card.getBoundingClientRect().bottom > 120
-      const text = (card) => [...card.querySelectorAll('.draft-text, dd')].reduce((n, el) => n + el.textContent.trim().length, 0)
-      const visible = [...document.querySelectorAll('.draft-writing[lang="tr"]')].filter(inView)
-      if (!visible.some((card) => text(card) >= 60)) return 0
-      return visible.reduce((sum, card) => sum + Math.min(text(card), 300), 0)
-    })
-    if (score > best + 40) {
-      // A 2x still takes a moment; Claude may finish the card meanwhile. Cards
-      // only go from writing to done, so one still writing afterwards proves
-      // the still shows it writing.
-      await page.screenshot({ path: `${out}/drafts-next.png` })
-      if (await page.locator('.draft-writing[lang="tr"]').count()) {
-        fs.renameSync(`${out}/drafts-next.png`, `${out}/drafts.png`)
-        best = score
-      }
-    }
-    await page.waitForTimeout(200)
-  }
-  if (!best) throw new Error('never saw a draft being written with its text in view')
 }
 
 main().catch((error) => {

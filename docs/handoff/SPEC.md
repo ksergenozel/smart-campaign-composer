@@ -7,14 +7,23 @@
 **Kabul ölçütleri:**
 
 - README başlığının ve tek cümlelik tanımın hemen altında döngülü GIF yer alır. Kayıt dolu kampanya listesinden başlar, tek kampanyanın brief → kitle → içerik → onay → canlı gönderim akışını kesintisiz izler ve listeye döner. GIF 30 saniyeyi ve 10 MB’ı aşmaz; gerekirse kaydın bütünü hızlandırılır.
-- Kadraj sabittir; tarayıcının içerik alanının tamamı görünür. Sayfa doğal şekilde kayar. Kırpma, yakınlaştırma, bölüme sıçrama ve yapay imleç yoktur. GIF’in altında aynı çekimden altı tam pencere görüntüsü, açıklamaları ve alternatif metinleriyle üçerli iki satırda yer alır.
-- Çekimden önce tamamlanan, zamanlanan ve taslak örnekler geçici ortamda arayüzden oluşturulur. Ürün yeni veritabanıyla kampanyasız açılır; kampanya seed’i eklenmez ve 8080’deki demo değişmez.
+- Kadraj sabittir; tarayıcının içerik alanının tamamı görünür. Sayfa doğal şekilde kayar. Kırpma, hareketli yakınlaştırma ve yapay imleç yoktur. GIF’in altında aynı örnek kampanya akışından altı tam pencere görüntüsü, açıklamaları ve alternatif metinleriyle üçerli iki satırda yer alır.
+- Çekimdeki üç örnek kampanya geçici ortamda arayüzden oluşturulur. Ürün yeni veritabanıyla kampanyasız açılır; kampanya seed’i eklenmez ve 8080’deki demo değişmez.
 - Görseller `docs/assets/` altındadır. Tek bir komut veriyi oluşturur, görüntüleri alır ve GIF’i üretir. Komut yalnız Docker ve `.env` ister.
 - Görsellerde API anahtarı, yerel dosya yolu veya gerçek kişi verisi yoktur; alıcılar sentetiktir.
 
 **Hata davranışı:** Anahtar yoksa komut açık hata verir ve anahtarsız çekime geçmez. Claude bir adımda başarısız olursa komut durur, geçici kaynakları temizler ve mevcut görselleri değiştirmez.
 
 **Kapsam dışı:** README içinde oynayan video, hata senaryosu kampanyası, ürün davranışında değişiklik, `make check` ve CI kapsamı.
+
+### Gönderim görselinin kadrajı
+
+- `delivery.png`, `segment.png` gibi 2x tam pencere çekimidir. Üst kenarda beyaz panel başlar; gezinme çubuğu, kampanya başlığı ve adım şeridi görünmez. Gönderim sayaçları ve A/B tablosu görünür.
+
+### Üç kampanyalı çekim
+
+- Liste tam kadraj ve normal ölçekte kalır. GIF, Zamanlandı ve Taslak kartlarıyla başlar. Son listede ve `list.png`’de soldan sağa üç kart görünür: Tamamlandı, Zamanlandı, Taslak. Tamamlanan kart GIF’te takip edilen kampanyadır. Uygulamanın son güncellemeye göre liste sırası değişmez.
+- Diğer beş PNG, segment örneğindeki gibi ilgili beyaz panelin üst kenarından başlar: Kitle, İçerik, Önizleme ve Onay, Gönderim ve Kampanya Özeti. Taslak görüntüsü tüm taslaklar yazıldıktan sonra alınır. Gezinme çubuğu, kampanya başlığı ve adım şeridi kadraj dışında kalır. Daha fazla içerik için ölçek hafifçe küçültülür; çıktı yine 2560×1600’dür. GIF doğal kaydırmayı, sabit 1280×800 pencereyi ve kesintisiz gerçek Claude akışını korur.
 
 ## Kampanya kartları ve planlanan saat
 

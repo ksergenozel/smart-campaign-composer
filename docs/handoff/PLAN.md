@@ -26,6 +26,23 @@ Güncel durum için [teslim kontrol listesine](TASKS.md) bak. Aşağıdaki prova
 
 **Kalite düzeltmesi:** İncelemede “Claude: Aktif” rozeti griydi ve yazılar bulanıktı. Neden üç katmanlıydı: Playwright kaydı VP8’i 1 Mbit/sn ile kodluyor, GIF 64 renge indiriliyor, ekran görüntüleri 1x alınıyordu. Kayıt artık DevTools’un kayıpsız PNG karelerinden üretilir; GIF 256 renk ve 1280×800, fotoğraflar 2560×1600. Son çekim 543 kare ve 49,31 saniye kaydetti; GIF 1,76× hızda 29 saniye ve 2.421.023 byte. Rozet yakın çekimde yeşil görünür. SMS kişiselleştirmesi Claude’un metnini korur; yalnız başına “Merhaba {{first_name}}!” eklenir. Taslak görüntüsü yazım sürerken, liste görüntüsü dört kampanyayla, önizleme yeşil kontrol paneliyle alınır. Özet görüntüsü “Gönderim Ayarları”ndan başlar ve onaylanan Fransızca metinleri gösterir; özetin brief ve segment kısmı segment görüntüsünü tekrar eder. Taslak görüntüsü yazılan Türkçe kartları izler; böylece iki görüntü farklı taslakları gösterir. 2x ekran görüntüsü alınırken Claude kartı bitirebildiğinden, taslak görüntüsü yalnız çekimden sonra hâlâ yazılan bir kart varsa saklanır. Erken erişim örneği canlı Claude’da bir çekimde iki kez belirsiz sayıldı. Neden ve düzeltme [kitle planında](../audience/PLAN.md#erken-erişim-örneğinde-canlı-claude-belirsizliği); düzeltmeden sonra zamanlanan arka plan kampanyası yeniden erken erişim oldu. Son çekim 12 başarılı Claude çağrısı yaptı; 63 sahte gönderim tamamlandı.
 
+### Gönderim görselinin kadrajı
+
+- `tests/journey/capture.cjs`: `delivery.png` çekiminden önce mevcut `scrollToTop` yardımcısıyla beyaz gönderim panelini üst kenara yaklaştır.
+- Yalıtılmış anahtarsız Compose ortamında aynı örnek brief, dil seçimi ve A/B ile gönderimi tamamla. Kaydırmadan önce ve sonra panelin konumunu ölç; yalnız yeni `delivery.png` dosyasını al. 2560×1600 ölçüyü, sayaçları ve A/B tablosunu kontrol et.
+
+**Sonuç:** Chromium eski kadrajda panelin üst kenarını 323 px, yeni kadrajda 18 px ölçtü. Gezinme çubuğu, kampanya başlığı ve adım şeridi pencerenin üstünde kaldı. Yeni görselde 63 sahte gönderim ve A/B tablosunun tamamı görünüyor. GIF ve diğer görseller değişmedi.
+
+### Üç kampanyalı çekim
+
+- `tests/journey/capture.cjs`: taslak ve zamanlanmış örnekleri kayıttan önce oluştur; ana kampanyayı gerçek arayüzde kaydet. Kayıt başında `Zamanlandı`, `Taslak`; sonda `Tamamlandı`, `Zamanlandı`, `Taslak` sırasını Playwright ile doğrula.
+- Listeyi mevcut 1280×800 pencerede normal ölçekte çek. Editör sayfalarını yalnız çekim tarayıcısında %90 ölçekte göster. Panel çekimlerinden önce mevcut kaydırma yardımcısını kullan ve üst gezinme alanının kadraj dışında olduğunu doğrula.
+- `make journey` çıktısında kart sırasını, ortak kadrajı, yazım anını, 63 sahte gönderimi, yedi dosyanın ölçülerini ve GIF süresini doğrula. README açıklamalarını görüntülerle karşılaştır.
+
+**Sonuç:** İlk çekimde içerik paneli yeterince yukarı kayamadı; kontrol adım şeridinin 7,75 pikselini yakaladı. Çekim tarayıcısında içerik ve onay sayfalarının altına kaydırma payı eklenince kontrol geçti. Son çekimde 11 Claude çağrısı başarılı oldu. Üç kart doğru sırada, gönderim sayısı 63 ve altı PNG 2560×1600. GIF 1280×800 ve 29 saniye. GIF örnek kareleri ve altı PNG görsel olarak incelendi.
+
+**Düzeltme:** İncelemede GIF’in iki taslak kartla başladığı, önizleme ve özet görüntülerinin panel başından alınmadığı ve taslak görüntüsünün yazım sırasında alındığı görüldü. Liste son güncellemeye göre sıralanır ve zamanlanmış kampanya sonradan güncellenemez. Bu yüzden ürün sırası korundu: GIF Zamanlandı ve Taslak kartlarıyla başlar, Tamamlandı → Zamanlandı → Taslak ile biter. Önizleme ve özet görüntüleri panel başından, taslak görüntüsü dört taslak hazır olduktan sonra alınır. Yeni çekim 11 başarılı Claude çağrısı yaptı; 63 sahte gönderim tamamlandı. GIF 29 saniye ve 1280×800.
+
 ## Kampanya kartları ve planlanan saat
 
 - `tests/browser/smoke.cjs`: üç gerçek kampanya ile 3/2/1 sütun, uzun başlık ve alt eylem yerleşimini doğrula. İstanbul bağlamında gerçek bir zamanlama isteğiyle yerel ve UTC saati doğrula; yenilemede aynı plan korunur. Eski arayüz dikey kart ve yerel plan etiketi kontrollerini karşılamaz.

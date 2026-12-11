@@ -2,6 +2,10 @@
 
 ## Etkin görev
 
+- [x] README görsellerini ortak kadraj ve üç kampanyayla yenile. [Ölçütler](SPEC.md#üç-kampanyalı-çekim) · [Plan](PLAN.md#üç-kampanyalı-çekim).
+
+- [x] Gönderim ekran görüntüsünü segment görseliyle aynı hizada çek. [Ölçütler](SPEC.md#etkin-dilim-readme-vitrini) · [Plan](PLAN.md#gönderim-görselinin-kadrajı).
+
 - [x] README’nin başına Claude açıkken çekilmiş bir GIF ve altı ekran görüntüsünden oluşan vitrin ekle. [Ölçütler](SPEC.md#etkin-dilim-readme-vitrini) · [Plan](PLAN.md#readme-vitrini).
 
 ## Son yayın notu
