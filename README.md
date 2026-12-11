@@ -115,6 +115,11 @@ flowchart TB
 | **Kuyruk ve teslimat** | [Kuyruk](backend/internal/delivery/) alıcıya özel son metni saklar. Tek aktif işçi sağlayıcı çağrısından önce kanal iznini tekrar kontrol eder. Kanal başına sınır **32 eşzamanlı çağrı** ve kayan bir saniyede **100 çağrı başlangıcı**; iş başına en fazla **3 deneme**. Aynı iş aynı anahtarı kullanır. Daha önce kabul edilen aynı alıcı, kanal ve içerik yeniden gönderilmez. |
 | **Takip** | Vue, `/api/deliveries/{id}` adresini periyodik sorgular. `/api/health` veritabanı erişimini ve işçinin güncelliğini, `/api/metrics` kanal sayaçlarını gösterir. |
 
+### Kod haritası
+
+- **Frontend:** [Kampanya listesi](frontend/src/App.vue) düzenleyiciyi açar. [Kampanya düzenleyicisi](frontend/src/CampaignEditor.vue) beş adımı yönetir; ekran parçaları [`components/`](frontend/src/components/), API istemcileri [`api/`](frontend/src/api/) altındadır. [Taslak istemcisi](frontend/src/api/drafts.ts) NDJSON akışını okur.
+- **Backend:** [API giriş noktası](backend/cmd/api/main.go) HTTP uçlarını kaydeder ve kuyruk işçisini başlatır. İş kuralları [`audience/`](backend/internal/audience/) (kitle), [`draft/`](backend/internal/draft/) (taslak akışı), [`approval/`](backend/internal/approval/) (onay) ve [`delivery/`](backend/internal/delivery/) (kuyruk, işçi ve sahte gönderim) paketlerindedir. [Claude bağdaştırıcısı](backend/internal/claude/) harici model çağrılarını yönetir.
+
 ## LLM modları
 
 | Davranış | Anahtarsız demo | Gerçek Claude |
