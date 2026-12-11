@@ -1,5 +1,21 @@
 # Teslim gereksinimleri
 
+## Etkin dilim: README vitrini
+
+**Hedef:** Değerlendirici README’yi açtığında ilk ekranda ürünü görür ve ne yapıldığını 30 saniyede kavrar. Vitrin, Claude açıkken gerçek arayüzden alınan bir GIF ve ekran görüntülerinden oluşur.
+
+**Kabul ölçütleri:**
+
+- README başlığının ve tek cümlelik tanımın hemen altında döngülü GIF yer alır. Kayıt dolu kampanya listesinden başlar, tek kampanyanın brief → kitle → içerik → onay → canlı gönderim akışını kesintisiz izler ve listeye döner. GIF 30 saniyeyi ve 10 MB’ı aşmaz; gerekirse kaydın bütünü hızlandırılır.
+- Kadraj sabittir; tarayıcının içerik alanının tamamı görünür. Sayfa doğal şekilde kayar. Kırpma, yakınlaştırma, bölüme sıçrama ve yapay imleç yoktur. GIF’in altında aynı çekimden altı tam pencere görüntüsü, açıklamaları ve alternatif metinleriyle üçerli iki satırda yer alır.
+- Çekimden önce tamamlanan, zamanlanan ve taslak örnekler geçici ortamda arayüzden oluşturulur. Ürün yeni veritabanıyla kampanyasız açılır; kampanya seed’i eklenmez ve 8080’deki demo değişmez.
+- Görseller `docs/assets/` altındadır. Tek bir komut veriyi oluşturur, görüntüleri alır ve GIF’i üretir. Komut yalnız Docker ve `.env` ister.
+- Görsellerde API anahtarı, yerel dosya yolu veya gerçek kişi verisi yoktur; alıcılar sentetiktir.
+
+**Hata davranışı:** Anahtar yoksa komut açık hata verir ve anahtarsız çekime geçmez. Claude bir adımda başarısız olursa komut durur, geçici kaynakları temizler ve mevcut görselleri değiştirmez.
+
+**Kapsam dışı:** README içinde oynayan video, hata senaryosu kampanyası, ürün davranışında değişiklik, `make check` ve CI kapsamı.
+
 ## Kampanya kartları ve planlanan saat
 
 - Kampanya listesi geniş ekranda üç, tablette iki, telefonda tek sütun gösterir. Başlık, durum, adım ve tarihler dikey kartta eylemlerin üstündedir. Her satırdaki eylemler altta hizalanır. Mevcut devam, takip ve taslak silme kuralları değişmez.

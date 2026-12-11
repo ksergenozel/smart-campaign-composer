@@ -2,6 +2,30 @@
 
 Güncel durum için [teslim kontrol listesine](TASKS.md) bak. Aşağıdaki prova sonuçları, belirtilen sürümlere ait tarihsel kanıtlardır.
 
+## README vitrini
+
+[Kabul ölçütleri](SPEC.md#etkin-dilim-readme-vitrini) · [Karar](DECISIONS.md#readme-vitrinini-tekrarlanabilir-bir-çekim-komutuyla-üret)
+
+**Değişecek dosyalar:**
+
+- `tests/journey/run.sh`: `.env` içinde anahtar yoksa çıkış kodu `1` ile durur. Portsuz ve geçici bir Compose projesini anahtarla başlatır, çekimi Docker Chromium’da çalıştırır, GIF’i ffmpeg imajıyla üretir. Görselleri önce geçici klasöre yazar; yalnız her adım başarılıysa `docs/assets/` altına taşır. Başarı veya hatada projeyi ve volume’u kaldırır.
+- `tests/journey/capture.cjs`: liste boş başlar; üç örnek arayüzden hazırlanır. 1280×800 pencereyi değiştirmeden tek kampanyanın tüm akışını kaydet. Her ekran çizimini Chrome DevTools Protocol ile kayıpsız PNG olarak al; ekran görüntülerini aynı pencereden 2x al.
+- `tests/journey/run.sh`: GIF’i kayıpsız karelerin tamamından, 1280×800 ve 256 renkle üret; 30 saniye sınırı için kayıt boyunca tek hız kullan. Yayınlamadan önce tüm görsellerin boyutlarını, GIF süresini ve byte sınırını denetle.
+- `Makefile`: `journey` hedefi. `make check` ve CI değişmez.
+- `docs/assets/`: `journey.gif` ve altı PNG. `README.md`: vitrin bölümü.
+
+**Kırmızı:** Mevcut PNG ve GIF ölçülerini `ffprobe` ile karşılaştır; eski çıktı aynı sabit kadraj koşulunu karşılamaz. `ANTHROPIC_API_KEY= make journey` açık hata vermeli; `docs/assets/` değişmemeli.
+
+**Yeşil:** Anahtarla `make journey` başarıyla biter. GIF 30 saniyeden kısa ve 10 MB’tan küçüktür. Altı PNG vardır. API logunda başarılı Claude çağrıları görünür; anahtar loglarda ve görsellerde yoktur.
+
+**Doğrulama:** GIF ve görselleri gözle incele. README’yi GitHub görünümüne yakın biçimde yerel olarak render et. `git diff --check` ve README bağlantı kontrolü. Commit ve push kullanıcı incelemesinden sonra.
+
+**Sonuç (2026-12-11):** `ANTHROPIC_API_KEY= make journey` çıkış kodu `1` ile durdu ve `docs/assets/` oluşmadı. İlk anahtarlı çekimde `select.txt` ffmpeg kapsayıcısında okunamadı ve GIF kesilmeden üretildi; seçim ifadesi artık dosya olarak ffmpeg’e verilir ve GIF süresi 30 saniyeyi aşarsa komut durur. Bir çekimde Claude erken erişim brief’ini bir kez belirsiz buldu; çekim aynı isteği arayüzden bir kez tekrarlar ve bunu loga yazar. Son çekim 19 başarılı Claude çağrısı yaptı (hata yok, anahtar logda yok); GIF 28 saniye, 1024×640, 5,5 MB. Altı ekran görüntüsü 2560×1600 (1280×800, 2x), taslak görüntüsü 2048×1280. Görseller tek tek ve README GitHub’ın `/markdown` API’siyle render edilerek incelendi; bağlantı kontrolü ve `git diff --check` temiz.
+
+**Sabit kadraj provası:** Eski çıktı 1024×640, 2048×1280 ve 2560×1600 boyutlarını karıştırıyordu. İlk kesintisiz çekim 16,8 MB olduğu için mevcut dosyaları değiştirmedi. İkinci çekim 64 renk ve 8 kare/sn ile 9.134.663 byte’a indi: 46,84 saniyelik çekimin tamamı 1,67× hızda 28,01 saniye. GIF ve altı PNG 1280×800. Geçici liste boş başladı; üç arka plan kampanyası arayüzden eklendi. Kayıtta dördüncü kampanya 81 kişilik kitleye ulaştı; Türkçe ve Fransızca için dört taslak üretildi, SMS kişiselleştirildi ve 63 sahte gönderim tamamlandı (A: 32, B: 31). 15 Claude çağrısı başarılıydı. 8080’deki demo ve ürün seed’i değişmedi.
+
+**Kalite düzeltmesi:** İncelemede “Claude: Aktif” rozeti griydi ve yazılar bulanıktı. Neden üç katmanlıydı: Playwright kaydı VP8’i 1 Mbit/sn ile kodluyor, GIF 64 renge indiriliyor, ekran görüntüleri 1x alınıyordu. Kayıt artık DevTools’un kayıpsız PNG karelerinden üretilir; GIF 256 renk ve 1280×800, fotoğraflar 2560×1600. Son çekim 543 kare ve 49,31 saniye kaydetti; GIF 1,76× hızda 29 saniye ve 2.421.023 byte. Rozet yakın çekimde yeşil görünür. SMS kişiselleştirmesi Claude’un metnini korur; yalnız başına “Merhaba {{first_name}}!” eklenir. Taslak görüntüsü yazım sürerken, liste görüntüsü dört kampanyayla, önizleme yeşil kontrol paneliyle alınır. Özet görüntüsü “Gönderim Ayarları”ndan başlar ve onaylanan Fransızca metinleri gösterir; özetin brief ve segment kısmı segment görüntüsünü tekrar eder. Taslak görüntüsü yazılan Türkçe kartları izler; böylece iki görüntü farklı taslakları gösterir. 2x ekran görüntüsü alınırken Claude kartı bitirebildiğinden, taslak görüntüsü yalnız çekimden sonra hâlâ yazılan bir kart varsa saklanır. Erken erişim örneği canlı Claude’da bir çekimde iki kez belirsiz sayıldı. Neden ve düzeltme [kitle planında](../audience/PLAN.md#erken-erişim-örneğinde-canlı-claude-belirsizliği); düzeltmeden sonra zamanlanan arka plan kampanyası yeniden erken erişim oldu. Son çekim 12 başarılı Claude çağrısı yaptı; 63 sahte gönderim tamamlandı.
+
 ## Kampanya kartları ve planlanan saat
 
 - `tests/browser/smoke.cjs`: üç gerçek kampanya ile 3/2/1 sütun, uzun başlık ve alt eylem yerleşimini doğrula. İstanbul bağlamında gerçek bir zamanlama isteğiyle yerel ve UTC saati doğrula; yenilemede aynı plan korunur. Eski arayüz dikey kart ve yerel plan etiketi kontrollerini karşılamaz.

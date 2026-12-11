@@ -1,5 +1,9 @@
 # Teslim görevleri
 
+## Etkin görev
+
+- [x] README’nin başına Claude açıkken çekilmiş bir GIF ve altı ekran görüntüsünden oluşan vitrin ekle. [Ölçütler](SPEC.md#etkin-dilim-readme-vitrini) · [Plan](PLAN.md#readme-vitrini).
+
 ## Son yayın notu
 
 Teslim listesi kapatıldı. Son yayında [AI oturum arşivinin](../../ai-sessions/README.md) kapsamı ve gizliliği, temiz klonda anahtarsız kurulum ve test, ayrıca uzak `master` commit’inin CI sonucu ve anonim erişimi kontrol edilir. Aşağıdaki kanıtlar, belirtilen sürümlere aittir.

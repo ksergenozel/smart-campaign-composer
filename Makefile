@@ -1,4 +1,4 @@
-.PHONY: test test-browser test-frontend lint typecheck format format-check check frontend-tools backend-tools eval
+.PHONY: test test-browser journey test-frontend lint typecheck format format-check check frontend-tools backend-tools eval
 
 go_build_cache = $(if $(GO_BUILD_CACHE_VOLUME),--volume "$(GO_BUILD_CACHE_VOLUME):/root/.cache/go-build")
 
@@ -19,6 +19,10 @@ test: backend-tools test-frontend
 
 test-browser:
 	sh tests/browser/run.sh
+
+# Rebuilds the README images with Claude; needs ANTHROPIC_API_KEY.
+journey:
+	sh tests/journey/run.sh
 
 test-frontend: frontend-tools
 	docker run --rm smart-campaign-composer-frontend-tools npm test

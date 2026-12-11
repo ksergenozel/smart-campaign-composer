@@ -2,6 +2,33 @@
 
 Pazarlamacı bir kampanya brief’i yazar; uygulama hedef kitleyi önizler, SMS ve e-posta taslaklarını oluşturur, insan onayından sonra gönderimi kuyruğa alır ve sonucu canlı gösterir. **Alıcılar sentetiktir; gerçek SMS veya e-posta gönderilmez.**
 
+![Dolu kampanya listesinden yeni kampanya açılır. Claude dört koşullu segmenti çıkarır ve iki dilde A/B taslakları yazar. Kullanıcı Claude’un SMS’ine alıcının adını ekler, onaylar ve 63 sahte gönderimin sonucunu izler.](docs/assets/journey.gif)
+
+<sub>Claude açıkken tek kampanya baştan sona kaydedildi. Sabit 1280×800 kadraj, kesintisiz kayıt, yaklaşık 1,8× oynatma. [Görselleri yeniden üret](#readme-görselleri).</sub>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/assets/list.png" alt="Kampanya listesi: kayıttaki kampanya ve geri kazanım tamamlandı, erken erişim zamanlandı, lansman taslak"></td>
+<td width="33%"><img src="docs/assets/segment.png" alt="Kocaeli ve üç davranış koşulunu sağlayan 81 kişilik kitle; 69 kişi SMS’e, 81 kişi e-postaya uygun"></td>
+<td width="33%"><img src="docs/assets/drafts.png" alt="Türkçe A taslağı hazır; Claude Türkçe B taslağının SMS metnini yazıyor"></td>
+</tr>
+<tr>
+<td><b>Kampanyalar.</b> Durum onay, plan saati ve iş sonuçlarından sunucuda hesaplanır.</td>
+<td><b>Segment.</b> Sunucu Claude’un önerdiği kuralları doğrular ve eşleşen 81 kişiyi PostgreSQL’den sayar.</td>
+<td><b>Taslaklar.</b> Her dil ve varyant ayrı akışla yazılır; metin ekrana geldikçe görünür.</td>
+</tr>
+<tr>
+<td><img src="docs/assets/preview.png" alt="Türkçe SMS önizlemesi: A varyantı örnek alıcıya Ahmet diye hitap ediyor; uzunluk kontrolü tüm alıcılar için geçti"></td>
+<td><img src="docs/assets/delivery.png" alt="Gönderim ekranında 63 sahte mesaj gönderildi; başarısız, belirsiz ve atlanan iş sayısı sıfır"></td>
+<td><img src="docs/assets/summary.png" alt="Kampanya özeti: kanallar, dil yönlendirmesi ve onaylanan Fransızca A/B metinleri, gönderimden sonra salt okunur"></td>
+</tr>
+<tr>
+<td><b>Önizleme ve onay.</b> Uzunluklar her alıcının adıyla oluşan son metinde ölçülür.</td>
+<td><b>Canlı gönderim.</b> Kuyruk kanal başına 100/sn sınırla çalışır; A/B sonuçları ayrı izlenir.</td>
+<td><b>Kampanya özeti.</b> Gönderilen kampanyanın ayarları ve onaylanan metinleri salt okunur kalır.</td>
+</tr>
+</table>
+
 [Hızlı başlangıç](#hızlı-başlangıç) · [Demo](#beş-adımda-dene) · [Mimari](#mimari) · [LLM modları](#llm-modları) · [Testler](#testler) · [Eval ve ölçümler](#eval-ve-ölçümler) · [Sınırlamalar](#bilinen-sınırlamalar) · [Belge rehberi](#belge-rehberi)
 
 ## Case ne istiyor?
@@ -114,6 +141,10 @@ Varsayılan model **Haiku 5.5**, effort **`low`**. Modeli değiştirmek için `A
 
 Claude’a brief ve üretim yönergeleri gider; alıcı kayıtları gönderilmez. Canlı denemede sentetik brief kullan.
 
+### README görselleri
+
+Baştaki GIF ve altı ekran görüntüsü `make journey` ile üretilir. Komut `.env` içindeki anahtarla portsuz, geçici bir Compose projesi kurar. Üç arka plan kampanyasını arayüzden hazırlar, sonra dördüncü kampanyanın akışını sabit 1280×800 pencerede kaydeder. Görseller yalnız tüm kontroller geçerse [`docs/assets/`](docs/assets/) altında yenilenir. Anahtar yoksa komut açık hatayla durur. Örnek kampanyalar ürünün başlangıç verisine eklenmez; çalışan demo değişmez.
+
 ## Testler
 
 Testler Docker içinde ve API anahtarı olmadan çalışır. Aşağıdaki komutlar için `make` gerekir; yerelde Go veya Node kurulumu gerekmez.
@@ -123,6 +154,7 @@ Testler Docker içinde ve API anahtarı olmadan çalışır. Aşağıdaki komutl
 | `make test` | Vitest ve gerçek PostgreSQL üzerinde Go testleri. Claude entegrasyonu yerel HTTP/SSE yanıtlarıyla sınanır. |
 | `make check` | Testlere ek olarak biçim, lint, tip ve derleme kontrolleri. GitHub Actions bu komutu çalıştırır. |
 | `make test-browser` | Yalıtılmış Docker Chromium ile brief → kitle → taslak → onay → sahte gönderim. Yerel plan saatini, duyarlı kampanya kartlarını ve 550 mesajlık demoyu da kapsar. Çalışan demo verisine ve portuna dokunmaz. |
+| `make journey` | [README görsellerini](#readme-görselleri) Claude açıkken yeniden üretir. Anahtar ister; test değildir. |
 
 CI, gönderimin tamamlanmasını, hatasız yük senaryosunda işlerin tek denemede bitmesini ve kanal limitlerini sınar. Makineye bağlı asgari hız hedefi ayrı ölçülür: `sh tests/compose/delivery-throughput.sh`.
 
