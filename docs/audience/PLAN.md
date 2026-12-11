@@ -1,5 +1,24 @@
 # Kitle uygulama planı
 
+## Erken erişim örneğinde canlı Claude belirsizliği
+
+**Belirti:** README çekiminde Claude **Sadık müşteriye erken erişim** brief’ini bazen `clarify` ile reddetti; bir çekimde iki deneme üst üste reddedildi. Anahtarsız modda sorun yoktu, çünkü kural katalogdan gelir.
+
+**Ölçüm:** Üretimdeki kitle yönergesi ve şeması geçici bir test dosyasıyla doğrudan çağrıldı (`claude-haiku-5-5`, `low`). Bu dosya depoya eklenmedi.
+
+| Brief | Deneme | `segment` | `clarify` |
+| --- | --- | --- | --- |
+| Eski erken erişim brief’i | 10 | 7 | 3 |
+| Sepet hatırlatması | 10 | 10 | 0 |
+| “sadık” kelimesi çıkarılmış | 20 | 20 | 0 |
+| “sadakatleri için teşekkür et” | 20 | 20 | 0 |
+
+**Kök neden:** Brief kitleyi “sadık müşterilerimize” diye tanımlıyordu. Yönerge, desteklenmeyen veya belirsiz her kitle koşulunda `clarify` ister. Model “sadık”ı ayrıca tanımlanmamış bir kitle koşulu olarak okuyabiliyor. Gerçek koşullar zaten açık: üç şehir, son 30 günde alışveriş ve son 30 günde sepet.
+
+**Düzeltme:** Örnek brief “müşterilere sadakatleri için teşekkür et” oldu. Sadakat artık mesajın tonunda, kitle tanımında değil. Yönerge değişmedi; belirsiz bir kitle hâlâ `clarify` almalıdır. Anahtarsız demo metni ve draft konu testi aynı brief’i kullanır.
+
+**Doğrulama:** Yeni brief beş denemede katalogdaki üç koşulu birebir verdi. Katalogdaki altı brief’in her biri on kez çalıştırıldı: 60 deneme, 60 `segment`, sıfır `clarify`. `ANTHROPIC_API_KEY= make check` geçti (23 Vitest testi, yedi Go paketi). Sonraki `make journey` çekiminde zamanlanan erken erişim kampanyası ilk denemede kitle buldu ve 15 Claude çağrısının hepsi başarılı oldu.
+
 ## Seçilmeyen dil gruplarında varsayılan
 
 - `tests/browser/smoke.cjs` ilk kitle ekranında, bir dil kaldırıldığında ve sayfa yenilendiğinde **Gönderme** seçili olmasını bekler. Eski arayüzde ilk kontrol başarısız olmalı. Yedek dil seçimi ve doğrudan gönderim prova kapsamındadır.

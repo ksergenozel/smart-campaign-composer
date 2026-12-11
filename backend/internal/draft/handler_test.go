@@ -97,7 +97,7 @@ func TestDemoDraftDoesNotAddDiscountToFreeBrief(t *testing.T) {
 func TestDemoDraftMatchesExampleTopic(t *testing.T) {
 	for _, tc := range []struct{ brief, want string }{
 		{"Samsun, Kocaeli veya Eskişehir'de son 90 günde alışveriş yapmış ama son 30 günde alışveriş yapmamış, son 45 günde sepete ürün eklemiş ve son 7 günde sepete dönmemiş müşterileri ücretsiz kargo fırsatıyla geri kazan.", "ücretsiz kargo"},
-		{"Samsun, Kocaeli veya Eskişehir'de son 30 günde hem alışveriş yapmış hem sepetine ürün eklemiş sadık müşterilerimize teşekkür et ve yeni koleksiyona erken erişim davetini ilet.", "erken erişim"},
+		{"Samsun, Kocaeli veya Eskişehir'de son 30 günde hem alışveriş yapmış hem sepetine ürün eklemiş müşterilere sadakatleri için teşekkür et ve yeni koleksiyona erken erişim davetini ilet.", "erken erişim"},
 		{"Kocaeli'de son 45 günde sepetine ürün ekleyen, son 21 günde alışveriş yapmayan ve son 2 günde sepete dönmeyen müşterilere yeni koleksiyonu kendi dillerinde tanıt.", "koleksiyon"},
 		{"Samsun'da son 7 günde alışveriş yapmamış ve son 3 günde sepete ürün eklememiş müşterilere yeni koleksiyonu duyur.", "koleksiyon"},
 	} {

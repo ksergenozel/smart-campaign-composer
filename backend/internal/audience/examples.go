@@ -38,7 +38,7 @@ var Examples = []Example{
 		ID:      "vip-early-access",
 		Title:   "Sadık müşteriye erken erişim",
 		Summary: "3 şehir · son 30 günde hem alışveriş hem sepet",
-		Brief:   "Samsun, Kocaeli veya Eskişehir'de son 30 günde hem alışveriş yapmış hem sepetine ürün eklemiş sadık müşterilerimize teşekkür et ve yeni koleksiyona erken erişim davetini ilet.",
+		Brief:   "Samsun, Kocaeli veya Eskişehir'de son 30 günde hem alışveriş yapmış hem sepetine ürün eklemiş müşterilere sadakatleri için teşekkür et ve yeni koleksiyona erken erişim davetini ilet.",
 		Segment: json.RawMessage(`{"conditions":[{"field":"city","op":"in","values":["Samsun","Kocaeli","Eskişehir"]},{"event":"purchase","op":"exists","window":{"type":"last_days","days":30}},{"event":"cart_add","op":"exists","window":{"type":"last_days","days":30}}]}`),
 	},
 	{
